@@ -25,6 +25,7 @@ describe('the window after a raid', () => {
   it('asks how many battle pass documents the raid brought out and adds them to today', () => {
     const id = renderPrompt()
     expect(screen.queryByRole('dialog')).toBeNull()
+    act(() => setDocumentsAfterRaid(true))
     raidOver()
     const dialog = screen.getByRole('dialog', { name: 'Документы за рейд' })
     expect(dialog).toHaveTextContent('Сколько документов вынесли?')
@@ -43,6 +44,7 @@ describe('the window after a raid', () => {
 
   it('«Пропустить» adds nothing; the next raid asks again', () => {
     const id = renderPrompt()
+    act(() => setDocumentsAfterRaid(true))
     const ended = Date.now()
     raidOver(ended)
     fireEvent.click(screen.getByRole('button', { name: 'Документом больше' }))
@@ -61,9 +63,8 @@ describe('the window after a raid', () => {
     expect(takeRaidToAsk(ended + 2 * 60_000, ended + 2 * 60_000 + ASK_WITHIN_MS + 1)).toBe(false)
   })
 
-  it('does not ask with «Спрашивать после рейда» off, nor once the limit of the day is reached', () => {
+  it('does not ask with «Спрашивать после рейда» off (as it comes), nor once the limit of the day is reached', () => {
     const id = renderPrompt()
-    act(() => setDocumentsAfterRaid(false))
     raidOver(Date.now() + 1)
     expect(screen.queryByRole('dialog')).toBeNull()
     act(() => { addDocumentsFound(id, 25); setDocumentsAfterRaid(true) })
@@ -71,16 +72,18 @@ describe('the window after a raid', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('the switch in «Настройки карты»: on until turned off, on the PC only', () => {
+  it('the switch in «Настройки карты»: off until turned on, on the PC only (owner, 28.11.2026)', () => {
     const { container, rerender } = render(<DocumentsAfterRaidSetting />)
     expect(container).toBeEmptyDOMElement()
     window.tarkovDesktop = {} as NonNullable<Window['tarkovDesktop']>
     rerender(<DocumentsAfterRaidSetting />)
     expect(screen.getByRole('group', { name: 'Документы боевого пропуска' })).toBeInTheDocument()
     const toggle = () => screen.getByRole('switch', { name: 'Спрашивать после рейда' })
+    expect(toggle()).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(toggle())
+    expect(readDocumentsAfterRaid()).toBe(true)
     expect(toggle()).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(toggle())
     expect(readDocumentsAfterRaid()).toBe(false)
-    expect(toggle()).toHaveAttribute('aria-checked', 'false')
   })
 })

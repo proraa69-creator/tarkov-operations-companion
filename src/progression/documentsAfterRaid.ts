@@ -3,7 +3,11 @@ import { useSyncExternalStore } from 'react'
 /**
  * «Настройки карты» → «Документы боевого пропуска» → «Спрашивать после рейда» (owner, 27.11.2026: «по окончанию рейда вылезает окно
  * и предлагает добавить документы, сколько их. Сколько вынес за рейд, столько и добавляешь. И можно включить, чтобы эта функция
- * появлялась и чтобы она не появлялась в настройках карты»): on until turned off, on this device, as the other switches there.
+ * появлялась и чтобы она не появлялась в настройках карты»): on this device, as the other switches there.
+ *
+ * Off until it is turned on (owner, 28.11.2026: «сделай уведомление о добавлении документов боевого пропуска по умолчанию
+ * выключено»): the window asks nobody who has not asked for it. The stored value is now 'on' / 'off', so a player who switched
+ * it off before keeps it off, and one who never touched it gets the new default.
  */
 const KEY = 'raidos-documents-after-raid'
 const EVENT = 'raidos-documents-after-raid-changed'
@@ -13,12 +17,12 @@ const ASKED_KEY = 'raidos-documents-after-raid-asked'
 export const ASK_WITHIN_MS = 30 * 60_000
 
 export function readDocumentsAfterRaid() {
-  try { return localStorage.getItem(KEY) !== 'off' } catch { return true }
+  try { return localStorage.getItem(KEY) === 'on' } catch { return false }
 }
 
 export function setDocumentsAfterRaid(on: boolean) {
   try {
-    if (on) localStorage.removeItem(KEY)
+    if (on) localStorage.setItem(KEY, 'on')
     else localStorage.setItem(KEY, 'off')
   } catch { /* storage unavailable */ }
   window.dispatchEvent(new Event(EVENT))
@@ -32,7 +36,7 @@ function subscribe(listener: () => void) {
 }
 
 export function useDocumentsAfterRaid() {
-  return useSyncExternalStore(subscribe, readDocumentsAfterRaid, () => true)
+  return useSyncExternalStore(subscribe, readDocumentsAfterRaid, () => false)
 }
 
 /** Whether to ask about the raid that ended at `ended`: once per raid, and only soon after it. */
