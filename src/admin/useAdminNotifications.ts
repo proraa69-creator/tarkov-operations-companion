@@ -24,8 +24,26 @@ function saveSnapshot(snapshot: Snapshot) {
   try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot)) } catch { /* private mode */ }
 }
 
+/** What a notification is about: the Windows app gives each its own sound (admin-app/win/banner.html). */
+export type AdminNoticeKind = 'payment' | 'attempt' | 'chat' | 'report' | 'account' | 'info'
+
+/** The Windows app's shell (admin-app/win/preload.cjs): its own macOS-style banners instead of Windows toasts. */
+export interface AdminDesktopBridge {
+  notify(notice: { title: string; body: string; kind: AdminNoticeKind; reportId?: number }): void
+  onOpenReport(listener: (reportId: number) => void): () => void
+}
+
+declare global {
+  interface Window { raidosAdminDesktop?: AdminDesktopBridge }
+}
+
 /** `reportId`: tapping it opens that report in «Отчёты». */
-async function notify(title: string, body: string, reportId?: number) {
+async function notify(title: string, body: string, kind: AdminNoticeKind, reportId?: number) {
+  const desktop = typeof window !== 'undefined' ? window.raidosAdminDesktop : undefined
+  if (desktop) {
+    desktop.notify({ title, body, kind, ...(reportId ? { reportId } : {}) })
+    return
+  }
   if (Capacitor.isNativePlatform()) {
     let permission = await LocalNotifications.checkPermissions()
     if (permission.display === 'prompt') permission = await LocalNotifications.requestPermissions()
@@ -45,8 +63,8 @@ async function notify(title: string, body: string, reportId?: number) {
 const PLAN_NAMES: Record<string, string> = { '1m': '1 месяц', '3m': '3 месяца', '6m': '6 месяцев', '12m': '12 месяцев' }
 
 function paymentNotice(payment: AdminPayment, previous?: PaymentStatus) {
-  if (payment.status === 'succeeded' && previous !== 'succeeded') return { title: 'Raid OS · Новая оплата', body: `+${payment.amount} ₽ · ${PLAN_NAMES[payment.plan] ?? payment.plan} · ${payment.email}` }
-  if (previous === undefined && payment.status === 'pending') return { title: 'Raid OS · Попытка оплаты', body: `${payment.email} · ${payment.plan}` }
+  if (payment.status === 'succeeded' && previous !== 'succeeded') return { kind: 'payment' as const, title: 'Raid OS · Новая оплата', body: `+${payment.amount} ₽ · ${PLAN_NAMES[payment.plan] ?? payment.plan} · ${payment.email}` }
+  if (previous === undefined && payment.status === 'pending') return { kind: 'attempt' as const, title: 'Raid OS · Попытка оплаты', body: `${payment.email} · ${payment.plan}` }
   return null
 }
 
@@ -69,24 +87,27 @@ export function useAdminNotifications(enabled: boolean) {
         saveSnapshot(next)
         if (!previous) return
         const newUsers = Math.max(0, next.users - previous.users)
-        if (newUsers) await notify('Raid OS · Новый аккаунт', newUsers === 1 ? 'Зарегистрировался новый пользователь' : `Новых пользователей: ${newUsers}`)
+        if (newUsers) await notify('Raid OS · Новый аккаунт', newUsers === 1 ? 'Зарегистрировался новый пользователь' : `Новых пользователей: ${newUsers}`, 'account')
         // A new number, not a higher count: the count falls and rises with the owner's own buttons. A snapshot from before
         // the number knows nothing about it, so nothing is announced on its account.
-        if (newest && next.latestReport > previous.latestReport) await notify(`Raid OS · ${newest.kind === 'idea' ? 'Новое предложение' : 'Новый отчёт'} №${newest.id}`, newest.topic, newest.id)
+        if (newest && next.latestReport > previous.latestReport) await notify(`Raid OS · ${newest.kind === 'idea' ? 'Новое предложение' : 'Новый отчёт'} №${newest.id}`, newest.topic, 'report', newest.id)
         const newChats = Math.max(0, next.unreadChats - previous.unreadChats)
-        if (newChats) await notify('Raid OS · Новое сообщение', newChats === 1 ? 'Пользователь написал в чат' : `Новых непрочитанных чатов: ${newChats}`)
+        if (newChats) await notify('Raid OS · Новое сообщение', newChats === 1 ? 'Пользователь написал в чат' : `Новых непрочитанных чатов: ${newChats}`, 'chat')
         for (const payment of [...paymentList.payments].reverse()) {
           const notice = paymentNotice(payment, previous.payments[payment.id])
-          if (notice) await notify(notice.title, notice.body)
+          if (notice) await notify(notice.title, notice.body, notice.kind)
         }
       } catch { /* offline or a revoked owner session: try again after resume/poll */ }
       finally { busy = false }
     }
 
+    // A click on a report's banner in the Windows app opens that report, as a notification's click does elsewhere.
+    const stopOpening = window.raidosAdminDesktop?.onOpenReport((reportId) => window.dispatchEvent(new CustomEvent(OPEN_REPORT_EVENT, { detail: reportId })))
+
     void check()
     const timer = window.setInterval(() => void check(), POLL_MS)
     const visible = () => { if (document.visibilityState === 'visible') void check() }
     document.addEventListener('visibilitychange', visible)
-    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
+    return () => { active = false; stopOpening?.(); window.clearInterval(timer); document.removeEventListener('visibilitychange', visible) }
   }, [enabled])
 }

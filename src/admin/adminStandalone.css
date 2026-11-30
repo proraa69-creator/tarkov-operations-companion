@@ -55,3 +55,8 @@ body { margin: 0; min-width: 320px; background: #060807; }
 :root[data-admin-mac] body::before { content: ''; position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: 30px; -webkit-app-region: drag; }
 :root[data-admin-mac] .admin-standalone-session { padding-left: 86px; -webkit-app-region: drag; }
 :root[data-admin-mac] .admin-standalone-session button { -webkit-app-region: no-drag; }
+/* The Windows app (data-admin-win): Windows draws its three window buttons over the top right corner, 34 px high. The
+   session bar leaves them room and drags the window; a strip along the top does it on the sign-in page. */
+:root[data-admin-win] body::before { content: ''; position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: 34px; -webkit-app-region: drag; }
+:root[data-admin-win] .admin-standalone-session { padding-right: 150px; -webkit-app-region: drag; }
+:root[data-admin-win] .admin-standalone-session button { -webkit-app-region: no-drag; }

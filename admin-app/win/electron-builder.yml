@@ -1,0 +1,33 @@
+# «Админ панель» for Windows: the standalone admin app (dist-admin) in its Windows shell (admin-app/win/main.cjs), one
+# portable exe. Built by `npm run win:admin` (scripts/win/build-admin.mjs). Never part of a Raid OS release.
+appId: com.raidos.adminpanel.win
+productName: Админ панель
+executableName: RaidOSAdmin
+directories:
+  app: admin-app
+  output: release-win-admin
+  buildResources: admin-app/win
+electronDist: node_modules/electron/dist
+files:
+  - package.json
+  - win/*.cjs
+  - win/banner.html
+  - win/sounds/*.wav
+  - mac/serve.cjs
+  - mac/icon.png
+  # admin-app/node_modules holds the phone app's plugins: nothing the Windows shell needs.
+  - "!node_modules{,/**/*}"
+  - from: ../dist-admin
+    to: dist-admin
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+win:
+  target: portable
+  # The iPhone admin app's icon, as on the Mac (admin-app/mac/icon.png).
+  icon: ../mac/icon.png
+  artifactName: Raid OS Админ панель ${version}.exe
+  signAndEditExecutable: true
+portable:
+  # Unpacked once into the user's temp and reused: the second start is fast.
+  unpackDirName: RaidOSAdminPanel

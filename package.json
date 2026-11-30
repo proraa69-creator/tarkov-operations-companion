@@ -29,6 +29,7 @@
     "build:local-server": "node scripts/build-local-server.mjs",
     "build:admin": "tsc -b && vite build --config vite.admin.config.ts",
     "mac:admin": "bash scripts/mac/install-admin.sh",
+    "win:admin": "node scripts/win/build-admin.mjs",
     "mac:ios": "bash scripts/mac/run-ios-client.sh"
   },
   "build": {

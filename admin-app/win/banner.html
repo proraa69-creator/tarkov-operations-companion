@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Уведомление</title>
+<!--
+  A notification banner in the style of macOS (admin-app/win/banners.cjs): glass (owner, 01.12.2026: «уведомления должны
+  быть прозрачные стеклянные») — the screen under it, blurred and brightened, under a thin tint, no rim. It
+  follows the system's light or dark theme, slides in from the right with its sound, and leaves by itself; the mouse on
+  it holds it, a click opens the panel, the × in its corner (on hover, as on a Mac) closes it.
+-->
+<style>
+  /* The glass takes the tone of what lies under it (data-tone, measured below), as a Mac's does: light glass and dark
+     words over a light window, dark glass and light words over a dark one. Without the screen's picture: the system's
+     own light or dark theme, solid. */
+  :root, :root[data-tone="dark"] {
+    --tint: rgba(24, 24, 28, .46);
+    --solid: rgba(40, 40, 43, .94);
+    --glass: blur(22px) saturate(1.3) brightness(.72);
+    --shine: rgba(255, 255, 255, .13);
+    --text: #f5f5f7;
+    --muted: rgba(235, 235, 245, .7);
+    --close: rgba(60, 60, 64, .82);
+    --shadow: 0 10px 30px rgba(0, 0, 0, .34), 0 1px 3px rgba(0, 0, 0, .24);
+    --ink: 0 1px 2px rgba(0, 0, 0, .45);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-tone]) {
+      --tint: rgba(255, 255, 255, .5);
+      --solid: rgba(246, 246, 248, .96);
+      --glass: blur(22px) saturate(1.3) brightness(1.08);
+      --shine: rgba(255, 255, 255, .34);
+      --text: #1d1d1f;
+      --muted: rgba(60, 60, 67, .72);
+      --close: rgba(255, 255, 255, .86);
+      --shadow: 0 10px 30px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .12);
+      --ink: none;
+    }
+  }
+  :root[data-tone="light"] {
+    --tint: rgba(255, 255, 255, .5);
+    --solid: rgba(246, 246, 248, .96);
+    --glass: blur(22px) saturate(1.3) brightness(1.08);
+    --shine: rgba(255, 255, 255, .34);
+    --text: #1d1d1f;
+    --muted: rgba(60, 60, 67, .72);
+    --close: rgba(255, 255, 255, .86);
+    --shadow: 0 10px 30px rgba(0, 0, 0, .18), 0 1px 3px rgba(0, 0, 0, .12);
+    --ink: none;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; cursor: default; }
+  body { box-sizing: border-box; padding: 14px; font: 13px/17px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .banner {
+    position: relative;
+    transform: translateX(calc(100% + 28px)); opacity: .2;
+    transition: transform .52s cubic-bezier(.2, 1.12, .32, 1), opacity .3s ease-out;
+  }
+  .banner.in { transform: none; opacity: 1; }
+  .banner.out { transform: translateX(calc(100% + 28px)); opacity: 0; transition: transform .34s cubic-bezier(.5, 0, .9, .4), opacity .34s ease-in; }
+  .banner:active { transform: scale(.985); transition-duration: .08s; }
+
+  .card {
+    position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box;
+    display: grid; grid-template-columns: 38px 1fr; gap: 0 11px; align-items: center;
+    height: 74px; padding: 11px 14px 11px 12px; border-radius: 18px;
+    color: var(--text); background: var(--solid); box-shadow: var(--shadow);
+  }
+  .card.glass { background: var(--tint); }
+  /* The screen under the banner, blurred: its own part of the corner's picture (banners.cjs). */
+  .backdrop { position: absolute; z-index: -2; background-repeat: no-repeat; filter: var(--glass); }
+  /* A soft light across the glass's top; no white rim (owner, 01.12.2026: «сделай окно уведомления без белой рамки»). */
+  .card::after {
+    content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(160deg, var(--shine), transparent 46%);
+  }
+  .icon { width: 38px; height: 38px; border-radius: 9px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  .text { min-width: 0; text-shadow: var(--ink); }
+  .head { display: flex; align-items: baseline; gap: 8px; }
+  .title { flex: 1; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+  .time { flex: none; color: var(--muted); font-size: 12px; }
+  .body { display: -webkit-box; overflow: hidden; margin-top: 1px; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .close {
+    position: absolute; z-index: 1; top: -6px; left: -6px; display: grid; width: 20px; height: 20px; place-items: center; padding: 0;
+    border: 0; border-radius: 50%; color: var(--muted); background: var(--close);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+    opacity: 0; transform: scale(.8); transition: opacity .15s, transform .15s;
+  }
+  .close svg { width: 8px; height: 8px; }
+  .banner:hover .close { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<div class="banner" id="banner" role="alert">
+  <button class="close" id="close" type="button" aria-label="Закрыть">
+    <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1l6 6M7 1L1 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </button>
+  <div class="card" id="card">
+    <div class="backdrop" id="backdrop"></div>
+    <img class="icon" src="../mac/icon.png" alt="">
+    <div class="text">
+      <div class="head"><span class="title" id="title"></span><span class="time">сейчас</span></div>
+      <div class="body" id="body"></div>
+    </div>
+  </div>
+</div>
+<audio id="sound" preload="auto"></audio>
+<script>
+  // Each kind its own sound (sounds/*.wav, made for Raid OS by scripts/win/make-admin-sounds.py).
+  const SOUNDS = { payment: 'chime', attempt: 'glass', chat: 'pop', report: 'glass', account: 'glass', info: 'glass' }
+  const STAY_MS = 6000
+  // The card's place in the window (body's padding).
+  const INSET = 14
+  const query = new URLSearchParams(location.search)
+  const box = document.getElementById('banner')
+  const card = document.getElementById('card')
+  const backdrop = document.getElementById('backdrop')
+  // The icon says whose banner it is, as on a Mac: the title goes without «Raid OS ·».
+  document.getElementById('title').textContent = (query.get('title') || '').replace(/^Raid OS\s*·\s*/, '')
+  document.getElementById('body').textContent = query.get('body') || ''
+
+  let leaving = false
+  let started = false
+  let timer = 0
+  function leave() {
+    if (leaving) return
+    leaving = true
+    clearTimeout(timer)
+    box.classList.remove('in')
+    box.classList.add('out')
+    setTimeout(() => window.banner.gone(), 360)
+  }
+
+  function start() {
+    if (started) return
+    started = true
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      box.classList.add('in')
+      if (query.get('sound') === '1') {
+        const sound = document.getElementById('sound')
+        sound.src = `sounds/${SOUNDS[query.get('kind')] || 'glass'}.wav`
+        sound.volume = 0.7
+        void sound.play().catch(() => {})
+      }
+      timer = setTimeout(leave, STAY_MS)
+    }))
+  }
+
+  // The screen's picture and the banner's place on it (banners.cjs). The tone is measured from the very part under the
+  // card: its average brightness.
+  let picture = null
+  let image = null
+  let offset = null
+  const probe = document.createElement('canvas')
+  function measure() {
+    if (!image || !image.complete || !offset) return
+    const width = card.offsetWidth
+    const height = card.offsetHeight
+    probe.width = width
+    probe.height = height
+    const context = probe.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, offset.x - INSET, offset.y - INSET, picture.width, picture.height)
+    const pixels = context.getImageData(0, 0, width, height).data
+    let sum = 0
+    for (let i = 0; i < pixels.length; i += 16) sum += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]
+    const brightness = sum / (pixels.length / 16) / 255
+    document.documentElement.dataset.tone = brightness > 0.58 ? 'light' : 'dark'
+    start()
+  }
+
+  window.banner.onBackdrop((next) => {
+    if (!next || !next.url) return start()
+    picture = next
+    backdrop.style.backgroundImage = `url("${picture.url}")`
+    backdrop.style.width = `${picture.width}px`
+    backdrop.style.height = `${picture.height}px`
+    backdrop.style.backgroundSize = `${picture.width}px ${picture.height}px`
+    card.classList.add('glass')
+    image = new Image()
+    image.onload = measure
+    image.src = picture.url
+  })
+  window.banner.onPlace((next) => {
+    offset = next
+    backdrop.style.left = `${offset.x - INSET}px`
+    backdrop.style.top = `${offset.y - INSET}px`
+    measure()
+  })
+  // No word from the shell in time: the banner comes all the same, in its solid colour.
+  setTimeout(start, 1500)
+
+  box.addEventListener('mouseenter', () => clearTimeout(timer))
+  box.addEventListener('mouseleave', () => { if (!leaving && started) timer = setTimeout(leave, 2500) })
+  card.addEventListener('click', () => { if (!leaving) window.banner.click() })
+  document.getElementById('close').addEventListener('click', leave)
+  window.banner.onLeave(leave)
+</script>
+</body>
+</html>

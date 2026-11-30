@@ -12,6 +12,8 @@ alwaysUseWebAccount()
 // The Mac app (admin-app/mac/main.cjs opens the page with «?mac»): room for the window buttons on the left and a bar to
 // drag the window by (adminStandalone.css).
 if (new URLSearchParams(window.location.search).has('mac')) document.documentElement.setAttribute('data-admin-mac', '')
+// The Windows app (admin-app/win/main.cjs, «?win»): room for the window buttons on the right.
+if (new URLSearchParams(window.location.search).has('win')) document.documentElement.setAttribute('data-admin-win', '')
 // The owner's phone app: no page zoom on an accidental double tap or pinch either.
 installNoPageZoom()
 

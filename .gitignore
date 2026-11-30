@@ -35,4 +35,5 @@ release-test/
 *.p12
 *.pem
 release-mac-admin/
+release-win-admin/
 build/ios-simulator/
