@@ -69,6 +69,11 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.setName('Админ панель')
+  // The app's name goes into the User-Agent, and a header takes Latin-1 only: with «Админ панель» there the page's first
+  // request failed in serve.cjs and the window stayed black (owner's Mac, 30.11.2026). The header gets a Latin name.
+  app.userAgentFallback = app.userAgentFallback
+    .split(`${app.getName()}/${app.getVersion()}`).join(`RaidOSAdmin/${app.getVersion()}`)
+    .replace(/[^\x20-\x7e]/g, '')
   app.on('second-instance', () => {
     if (!win) return createWindow()
     if (win.isMinimized()) win.restore()
