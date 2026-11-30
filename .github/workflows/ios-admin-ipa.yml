@@ -2,7 +2,7 @@ name: Admin Panel iOS IPA
 
 on:
   push:
-    branches: [codex/yookassa-sbp]
+    branches: [claude/admin-apps]
   workflow_dispatch:
 
 permissions:
@@ -72,7 +72,7 @@ jobs:
         env:
           IOS_BUILD_NUMBER: ${{ github.run_number }}
         run: |
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="$(node -p "require('./package.json').version.split('-')[0]")"
           xcodebuild \
             -project ios-admin/App/App.xcodeproj \
             -scheme App \
@@ -95,7 +95,7 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="$(node -p "require('./package.json').version.split('-')[0]")"
           SHORT_SHA="${RELEASE_SHA:0:8}"
           APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/App.app"
           PLIST="$APP/Info.plist"

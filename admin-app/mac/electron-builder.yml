@@ -1,0 +1,26 @@
+# «Админ панель» for macOS: the standalone admin app (dist-admin) in Electron's own shell (admin-app/mac/main.cjs).
+# Built on the Mac itself by scripts/mac/install-admin.sh, which also signs it ad hoc, installs it and puts it in the Dock.
+appId: com.raidos.adminpanel.mac
+productName: Админ панель
+executableName: RaidOSAdmin
+directories:
+  app: admin-app
+  output: release-mac-admin
+  buildResources: admin-app/mac
+electronDist: node_modules/electron/dist
+files:
+  - package.json
+  - mac/*.cjs
+  - from: ../dist-admin
+    to: dist-admin
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+mac:
+  category: public.app-category.business
+  target: dir
+  # Signed ad hoc right after the build (scripts/mac/install-admin.sh): enough to run on this Mac, no Apple account needed.
+  identity: null
+  darkModeSupport: true
+  extendInfo:
+    NSUserNotificationAlertStyle: alert

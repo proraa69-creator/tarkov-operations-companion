@@ -1,0 +1,9 @@
+{
+  "name": "raidos-admin-panel",
+  "productName": "Админ панель",
+  "private": true,
+  "version": "0.6.0-355",
+  "description": "Raid OS owner admin panel (iPhone app and macOS app)",
+  "author": "Raid OS",
+  "main": "mac/main.cjs"
+}

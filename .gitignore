@@ -34,3 +34,5 @@ release-test/
 # only the files src/range/rangePack.ts RANGE_PACK_FILE packs; a build ships them as dist/range-figures.pack, never plain
 *.p12
 *.pem
+release-mac-admin/
+build/ios-simulator/
