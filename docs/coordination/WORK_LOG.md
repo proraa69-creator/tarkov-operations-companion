@@ -12279,3 +12279,15 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Tests: InfoStatCard 12/12, src/overview + i18n + Dashboard + screen 367/367, typecheck, eslint. The full run's other failures
   are this PC's: timeouts at 5 s (pass with 30 s), appVersion's «E:\E:\» path, AdminPanel's LF source check, electron updater.
 - Not in a release yet: 357 waits for the owner's word.
+
+## 2026-11-30 — «Задания для Каппы»: the path to a key task (b00da70f, claude/referral-steps)
+
+- Owner: a key task in «Задания для Каппы» → «Квесты» opens the quests leading to it as a track on top (done by the base
+  green, taken in the game brass), the picked step under it: trader, maps, what to do, the places' photos, «Открыть задание».
+  «Назад» returns to the four tasks; the window is 1080 px wide in this view.
+- Files: src/components/KappaQuestPath.tsx, kappaPath.ts (+test), src/styles/kappaPath.css, KappaProgress.tsx (`paths`),
+  collectorKeyTasks.ts (`main`), DashboardPage.tsx, uiEnglishQuests.ts, 9 locales.
+- The path: every previous task (prerequisiteIds), depth first. «Реагент. Часть 4»: Вымогатель → Реагент 1–4 (5);
+  «Тарковский стрелок. Часть 4»: 13; «Шить — не тужить. Часть 4»: 4; «Стрелок от бога»: none in the base (level only).
+- Tests: KappaQuestPath, KappaProgress, QuestTreeView, Dashboard, i18n; typecheck, eslint. Checked in the dev renderer (5207).
+- Not in a release yet: 357 waits for the owner's word. Next asked: the Quests page redesign — the owner's pick of 4 variants.
