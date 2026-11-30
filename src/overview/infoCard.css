@@ -6,10 +6,14 @@
 
 .info-card-chooser { position: relative; flex: none; }
 .info-card-gear { width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 7px; }
-.info-card-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; display: grid; gap: 2px; min-width: 190px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf-1, #121815); box-shadow: 0 14px 30px rgb(0 0 0 / 45%); }
+.info-card-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; display: grid; gap: 2px; min-width: 190px; width: max-content; max-width: min(300px, 86vw); padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf-1, #121815); box-shadow: 0 14px 30px rgb(0 0 0 / 45%); }
 .info-card-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 32px; padding: 0 9px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font-size: 12.5px; text-align: left; cursor: pointer; }
 .info-card-menu button:hover, .info-card-menu button:focus-visible { background: var(--surf-2); }
 .info-card-menu button.is-active { color: var(--brass); }
+.info-card-menu button > span:first-child { white-space: nowrap; }
+/* One list of ticks (owner, 30.11.2026: «все должно быть вот одним списком»): a small square box on the right of each line. */
+.info-card-tick { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--line-strong, var(--line)); border-radius: 4px; color: var(--surf-1, #121815); }
+.info-card-tick.is-on { border-color: var(--brass); background: var(--brass); }
 
 .info-clocks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .info-clock { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; row-gap: 2px; min-width: 0; }
@@ -49,6 +53,15 @@ button.info-line:hover span { color: var(--text); }
 .info-line.is-raid strong { color: var(--brass-strong); }
 .info-line.is-late strong { color: #e0806b; }
 
+/* «Сброс торговцев» (InfoStatCard.tsx ResetLines): up to three a line each; more stand in two even columns (owner, 30.11.2026:
+   «если у человека выделено много торговцев… Скомпонуй… чтобы оно все ровно, четко вылезало»), one column in a narrow card. */
+.info-tarkov-time .info-lines { container-type: inline-size; }
+.info-resets { display: grid; gap: 4px; }
+.info-resets.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 3px; }
+.info-resets.is-many .info-line { gap: 6px; font-size: 12px; }
+.info-resets.is-many .info-line strong { font-size: 13.5px; }
+@container (max-width: 250px) { .info-resets.is-many { grid-template-columns: minmax(0, 1fr); } }
+
 /* The clocks never wrap (owner, 20.11.2026, the iPhone's half-wide card: «Нужно что бы время стояло нормально без переноса на строку ниже,
    сделай шрифт меньше»): the time's size follows the card's width (the clocks' row is the measure), never under 13 px. */
 .info-clock strong { white-space: nowrap; }
@@ -71,7 +84,6 @@ button.info-line:hover span { color: var(--text); }
 :root[data-layout="mobile"] .info-restock .info-empty { min-height: 54px; }
 
 /* «Боевой пропуск» (InfoStatCard.tsx DocumentsLine): today's documents, «−  10 из 40  +»; in a narrow card only the icon names it. */
-.info-card-menu-sep { height: 1px; margin: 3px 4px; background: var(--line); }
 .info-line.is-documents { container-type: inline-size; }
 .info-line .info-documents { display: inline-flex; align-items: center; gap: 6px; overflow: visible; }
 .info-documents-step { width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 6px; }

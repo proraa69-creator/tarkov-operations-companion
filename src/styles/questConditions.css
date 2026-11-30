@@ -15,8 +15,9 @@
 }
 .qc-main:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 6px; }
 .qc-title { display: flex; align-items: center; gap: 7px; min-width: 0; }
+/* The trader twice as big (owner, 30.11.2026: «кругляшок с торговцем сделай в 2 раза больше»). */
 .qc-trader {
-  flex: none; width: 20px; height: 20px; border: 1px solid color-mix(in srgb, var(--brass) 35%, var(--line-strong)); border-radius: 50%;
+  flex: none; width: 40px; height: 40px; border: 1px solid color-mix(in srgb, var(--brass) 35%, var(--line-strong)); border-radius: 50%;
   background: #111413; object-fit: cover; box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
 }
 .qc-name { display: block; min-width: 0; overflow: hidden; font-size: 13.5px; font-weight: 750; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; transition: color .15s var(--ease-soft); }
@@ -288,3 +289,11 @@ img.qc-icon, .qc-part .qc-part-picture img { padding: 0; border: 0; border-radiu
    рамку… и на ПК, и на телефоне»): the picture itself is clipped round, its own square frame included; nothing is drawn
    around it. The weapons too. */
 img.qc-icon, .qc-part .qc-part-picture img, .qc-weapon-card img, .qc-variant img, .gs-part.qc-part img { border-radius: 8px; overflow: hidden; }
+
+/* No light lines along the edges (owner, 30.11.2026: «у модулей… края стертые, но остаются полоски светлые такие по краям. Убери эти
+   полоски… темный силуэт»): the game's icon carries a 1 px grey frame of its cell, which the rounded corners left as thin light
+   stripes. The picture is cut in by it, so only the dark cell and the item stay. */
+img.qc-icon, .qc-part .qc-part-picture img, .qc-variant:not(.is-weapon) img, .gs-part.qc-part img { clip-path: inset(2.5% round 7px); }
+@supports (object-view-box: inset(1px)) {
+  img.qc-icon, .qc-part .qc-part-picture img, .qc-variant:not(.is-weapon) img, .gs-part.qc-part img { clip-path: none; object-view-box: inset(2.5%); }
+}

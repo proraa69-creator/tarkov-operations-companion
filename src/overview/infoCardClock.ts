@@ -15,14 +15,57 @@ const DOCUMENTS_KEY = 'raidos-overview-info-documents'
 const VIEW_EVENT = 'raidos-overview-info-card-changed'
 const VIEWS: readonly InfoCardView[] = ['tarkov-time', 'restock', 'raid-timer', 'screen']
 
-/** The block's view on this device; «screen» only on the phone (the PC's presets left the block). */
+/**
+ * The block's view on this device: the time in Tarkov always (owner, 30.11.2026: «время в Таркове… оно не убирается… галочку убери»),
+ * or on the phone its «Пресеты экрана» instead. The old «Сброс торговцев» and «Таймер рейда» views are lines under the time now
+ * (readInfoCardLines).
+ */
 export function readInfoCardView(phone: boolean): InfoCardView {
+  const saved = savedView()
+  if (phone && saved === 'screen') return 'screen'
+  // before a choice: the phone keeps its presets, the PC shows the time in Tarkov
+  if (phone && saved === undefined) return 'screen'
+  return 'tarkov-time'
+}
+
+function savedView(): InfoCardView | undefined {
   let saved: string | null = null
   try { saved = localStorage.getItem(VIEW_KEY) } catch { /* storage unavailable */ }
-  const view = VIEWS.find((entry) => entry === saved)
-  if (view && (phone || view !== 'screen')) return view
-  // before a choice: the phone keeps its presets, the PC shows the time in Tarkov
-  return phone ? 'screen' : 'tarkov-time'
+  return VIEWS.find((entry) => entry === saved)
+}
+
+/**
+ * What is ticked under the time (owner, 30.11.2026: «Добавь только те пункты, которые можно добавить или убрать. Вот сброс торговцев,
+ * нажимаешь галочку, оно появилось. И таймер рейда… все должно быть вот одним списком»). `restock` undefined: never chosen — shown
+ * when traders are picked in Settings, as the block did before. The raid timer is on until it is taken off.
+ */
+export interface InfoCardLines { restock?: boolean; raid: boolean }
+export type InfoCardLine = 'restock' | 'raid'
+
+const LINE_KEYS: Record<InfoCardLine, string> = { restock: 'raidos-overview-info-restock', raid: 'raidos-overview-info-raid' }
+
+function savedLine(line: InfoCardLine): boolean | undefined {
+  let saved: string | null = null
+  try { saved = localStorage.getItem(LINE_KEYS[line]) } catch { /* storage unavailable */ }
+  return saved === 'on' ? true : saved === 'off' ? false : undefined
+}
+
+let linesCache: InfoCardLines = { raid: true }
+export function readInfoCardLines(): InfoCardLines {
+  const old = savedView()
+  const restock = savedLine('restock') ?? (old === 'restock' ? true : undefined)
+  const raid = savedLine('raid') ?? true
+  if (linesCache.restock !== restock || linesCache.raid !== raid) linesCache = { ...(restock === undefined ? {} : { restock }), raid }
+  return linesCache
+}
+
+export function setInfoCardLine(line: InfoCardLine, on: boolean) {
+  try { localStorage.setItem(LINE_KEYS[line], on ? 'on' : 'off') } catch { /* storage unavailable */ }
+  window.dispatchEvent(new Event(VIEW_EVENT))
+}
+
+export function useInfoCardLines(): InfoCardLines {
+  return useSyncExternalStore(subscribeView, readInfoCardLines, readInfoCardLines)
 }
 
 export function setInfoCardView(view: InfoCardView) {
@@ -31,7 +74,7 @@ export function setInfoCardView(view: InfoCardView) {
 }
 
 function subscribeView(listener: () => void) {
-  const onStorage = (event: StorageEvent) => { if (event.key === null || event.key === VIEW_KEY || event.key === DOCUMENTS_KEY) listener() }
+  const onStorage = (event: StorageEvent) => { if (event.key === null || event.key === VIEW_KEY || event.key === DOCUMENTS_KEY || Object.values(LINE_KEYS).includes(event.key)) listener() }
   window.addEventListener(VIEW_EVENT, listener)
   window.addEventListener('storage', onStorage)
   return () => { window.removeEventListener(VIEW_EVENT, listener); window.removeEventListener('storage', onStorage) }
@@ -153,4 +196,34 @@ function subscribeLast(listener: () => void) {
 
 export function useLastRaid(): LastRaid | null {
   return useSyncExternalStore(subscribeLast, lastSnapshot, () => null)
+}
+
+/**
+ * When this run of the app began: held in sessionStorage, so an interface update loaded into the open window keeps it; the app
+ * closed and opened again starts a new one.
+ */
+const SESSION_KEY = 'raidos-app-session-started'
+let sessionStarted: number | undefined
+export function appSessionStarted(): number {
+  if (sessionStarted !== undefined) return sessionStarted
+  let saved = Number.NaN
+  try { saved = Number(sessionStorage.getItem(SESSION_KEY)) } catch { /* storage unavailable */ }
+  sessionStarted = Number.isFinite(saved) && saved > 0 ? saved : Date.now()
+  try { sessionStorage.setItem(SESSION_KEY, String(sessionStarted)) } catch { /* storage unavailable */ }
+  return sessionStarted
+}
+/** Tests only: forget this run's start. */
+export function resetAppSessionForTests() { sessionStarted = undefined }
+
+/**
+ * The raid before by its date only when it ended before this run of the app (owner, 30.11.2026: «Пиши число только тогда, когда
+ * приложение выключено, а потом запущено заново… если человек в этот день зашел в рейд… 3 минуты рейд был, не пиши дату»).
+ */
+export const lastRaidFromEarlierRun = (raid: LastRaid) => raid.ended < appSessionStarted()
+
+/** «23 нояб.» / «Nov 23»; with the year when it is not this one. */
+export function formatRaidDate(at: number, locale: 'ru' | 'en' = 'ru', now = Date.now()) {
+  const date = new Date(at)
+  const year = date.getFullYear() !== new Date(now).getFullYear()
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'ru-RU', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).format(date)
 }

@@ -29,6 +29,7 @@ import { installRichMotion } from './app/richMotion'
 import { installNoPageZoom } from './mobile/noPageZoom'
 import { installTarkovFetchGuard } from './data/tarkovApi'
 import { purgeLegacyPlaintextCaches } from './data/gameDataCache'
+import { appSessionStarted } from './overview/infoCardClock'
 import { isBenignWindowError } from './app/windowErrors'
 import { installNativeConfirm } from './app/nativeConfirm'
 import { removeStartupIntro } from './startup/startupIntro'
@@ -111,6 +112,8 @@ window.addEventListener('unhandledrejection', (event) => onWindowError(event.rea
 // Players' app: tarkov.dev only through our server with a subscription; no plaintext game data left from older versions
 // (docs/subscription-protection.md). Both are no-ops in the owner's app and in development.
 installTarkovFetchGuard()
+// this run of the app begins now: a raid that ended before it shows its date in «Время в Таркове» (overview/infoCardClock.ts)
+appSessionStarted()
 void purgeLegacyPlaintextCaches()
 installLayoutAttributes()
 // Soft presses and gliding blocks on the phone; off with SOFT_MOTION = false in src/app/softMotion.ts (owner, 12.11.2026).
