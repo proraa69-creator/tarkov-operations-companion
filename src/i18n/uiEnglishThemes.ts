@@ -5,7 +5,7 @@ export const THEME_PHRASES: Array<[string, string]> = [
   ['Смена дня и ночи', 'Day and night'],
   // the winter schemes (src/winter) and their snow in the scheme menu
   ['Северное сияние', 'Northern lights'], ['Лёд', 'Ice'], ['Зима', 'Winter'],
-  ['Снег', 'Snow'], ['Включить снег', 'Turn the snow on'], ['Выключить снег', 'Turn the snow off'], ['Звуки', 'Sounds'], ['Включить звуки темы', 'Turn the theme sounds on'], ['Выключить звуки темы', 'Turn the theme sounds off'],
+  ['Снег', 'Snow'], ['Включить снег', 'Turn the snow on'], ['Выключить снег', 'Turn the snow off'], ['Гирлянда', 'Garland'], ['Включить гирлянду', 'Turn the garland on'], ['Выключить гирлянду', 'Turn the garland off'], ['Звуки', 'Sounds'], ['Включить звуки темы', 'Turn the theme sounds on'], ['Выключить звуки темы', 'Turn the theme sounds off'],
   ['Цветовая схема меняется в зависимости от вашего времени суток.', 'The colour scheme changes with your time of day.'],
   ['Перфорация', 'Perforated steel'],
   ['Ржавая сталь', 'Rusted steel'],

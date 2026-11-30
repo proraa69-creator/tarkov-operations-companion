@@ -72,7 +72,8 @@ function read(key: string) {
  */
 export const STYLES = [
   { id: 'plain', label: 'Обычный' },
-  { id: 'glass', label: 'Стекло' },
+  // shown as «Прозрачный» since 01.12.2026 (owner: «режим стекло переименуй в прозрачный»); the id stays, so choices stay
+  { id: 'glass', label: 'Прозрачный' },
 ] as const
 export type AppStyle = typeof STYLES[number]['id']
 const STYLE_KEY = 'tarkov-app-style'

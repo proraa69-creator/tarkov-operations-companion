@@ -17,7 +17,7 @@ import { SupportButtons } from '../components/SupportButtons'
 import { TopbarRestock } from '../restock/RestockWidgets'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { useNewYearSeason } from '../newYear/newYear'
+import { useGarlandShown, useNewYearSeason } from '../newYear/newYear'
 
 // The New Year test build's garland (src/newYear): its own chunk, never loaded by the other builds.
 const GarlandOverlay = lazy(() => import('../newYear/GarlandOverlay').then((module) => ({ default: module.GarlandOverlay })))
@@ -161,6 +161,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mobile = useMobileLayout()
   // the garland over the Overview's title and round the menu's chosen button: 1 December to 14 January (src/newYear)
   const newYearSeason = useNewYearSeason()
+  // «Гирлянда» in the scheme menu: off, the garland is gone from the window (owner, 01.12.2026)
+  const garlandShown = useGarlandShown()
   // The page left is scrolled back where it was on the phone and on the PC («Назад», owner 17.10 / 20.10.2026).
   useScrollMemory(true)
   // A new game screenshot opens «Карты» on the raid's map from any page, on the PC and the phone (owner, 20.10.2026).
@@ -476,7 +478,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       )}
 
-      {newYearSeason && !mobile && <Suspense fallback={null}><GarlandOverlay /></Suspense>}
+      {newYearSeason && garlandShown && !mobile && <Suspense fallback={null}><GarlandOverlay /></Suspense>}
       {!mobile && <Suspense fallback={null}><WinterLayer /></Suspense>}
       {/* «Смена дня и ночи»: the starry night sky behind the page, as strong as the night is (styles/theme-daynight.css) */}
       {!mobile && <div className="daynight-sky" aria-hidden="true" />}

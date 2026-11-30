@@ -76,6 +76,31 @@ export function useGarland() {
 }
 
 /**
+ * Whether the garland is in the window at all («Гирлянда» in the scheme menu, owner 01.12.2026: «если выключить то она
+ * исчезает»), apart from its lights (the remote's buttons). On until the player turns it off; kept on this PC.
+ */
+const GARLAND_SHOWN_KEY = 'raidos-new-year-garland-shown-v1'
+function readGarlandShown() {
+  try { return localStorage.getItem(GARLAND_SHOWN_KEY) !== '0' } catch { return true }
+}
+let garlandShown = readGarlandShown()
+const shownListeners = new Set<() => void>()
+const garlandShownNow = () => garlandShown
+function subscribeGarlandShown(listener: () => void) {
+  shownListeners.add(listener)
+  return () => { shownListeners.delete(listener) }
+}
+export function setGarlandShown(shown: boolean) {
+  garlandShown = shown
+  try { localStorage.setItem(GARLAND_SHOWN_KEY, shown ? '1' : '0') } catch { /* kept for this run */ }
+  for (const listener of shownListeners) listener()
+}
+export const toggleGarlandShown = () => setGarlandShown(!garlandShown)
+export function useGarlandShown() {
+  return useSyncExternalStore(subscribeGarlandShown, garlandShownNow, garlandShownNow)
+}
+
+/**
  * The header garland's wire in window coordinates, every few pixels along it (the winter layer hangs icicles on it); [] while
  * there is none (another page, the phone). Listeners hear when it moves (scroll, resize, another page).
  */

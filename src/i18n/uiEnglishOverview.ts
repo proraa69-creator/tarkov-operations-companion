@@ -51,7 +51,7 @@ export const OVERVIEW_PHRASES: Array<[string, string]> = [
   ['Уведомления', 'Notifications'], ['Уведомлений пока нет.', 'No notifications yet.'],
   // «Уведомления» → «Настроить» (src/notifications/NotificationSettings.tsx)
   ['Настройка уведомлений', 'Notification settings'], ['Сообщение, когда закончилась загрузка рейда', 'A message when the raid has loaded'],
-  ['Стиль', 'Style'], ['Стекло', 'Glass'], ['Обычный или стеклянный, для любой цветовой схемы', 'Standard or glass, for any colour scheme'],
+  ['Стиль', 'Style'], ['Прозрачный', 'Transparent'], ['Обычный или прозрачный, для любой цветовой схемы', 'Standard or transparent, for any colour scheme'],
   ['Для текущих квестов не нужен', 'Not needed for current quests'],
   // «Ключи рядом» and «Настройки карты» (src/maps/NearbyKeysPanel.tsx, src/maps/MapPanels.tsx)
   ['Ключи рядом', 'Keys nearby'], ['Показывать только нужные спавны', 'Show only the spawns I need'], ['Где', 'Where'], ['Настройки карты', 'Map settings'], ['Показывать уведомления о ближайших ключах', 'Tell me of keys spawning nearby'],

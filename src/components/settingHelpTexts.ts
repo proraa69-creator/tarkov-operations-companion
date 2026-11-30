@@ -52,8 +52,8 @@ export const SETTING_HELP = {
     en: 'The look of the whole app. Tap a scheme: it applies and saves at once.',
   },
   style: {
-    ru: 'Обычный или стеклянный вид. Работает с любой цветовой схемой.',
-    en: 'A standard or glass look. Works with any colour scheme.',
+    ru: 'Обычный или прозрачный вид. Работает с любой цветовой схемой.',
+    en: 'A standard or transparent look. Works with any colour scheme.',
   },
   stitch: {
     ru: 'Цвет ниток на швах. Есть только в схеме «Алькантара».',

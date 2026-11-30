@@ -61,7 +61,7 @@ import { useMobileLayout } from '../platform'
 import { PositionSetupNotice } from '../overlay/PositionSetupCard'
 import { ScourgeEventButton } from '../events/ScourgeEventButton'
 import { HalloweenEventButton } from '../events/HalloweenEventButton'
-import { useNewYearSeason } from '../newYear/newYear'
+import { useGarlandShown, useNewYearSeason } from '../newYear/newYear'
 import { PromoCodesButton } from '../promo/PromoCodesButton'
 import '../styles/overviewEdit.css'
 
@@ -83,6 +83,7 @@ export function DashboardPage() {
   // The phone: one column where every block moves up or down (overview/phoneLayout.ts).
   const mobile = useMobileLayout()
   const newYearSeason = useNewYearSeason()
+  const garlandShown = useGarlandShown()
   const phone = usePhoneOverview()
   const layoutEditor = mobile ? phone : editor
   // «Админ панель» → «Блоки»: the owner's own headings (RU / EN) for every player; hidden blocks are not in the layouts.
@@ -373,7 +374,7 @@ export function DashboardPage() {
   // stands at the right end of the heading (owner, 21.11.2026), «Промокоды» and «Открыть карту» share the row under it.
   const blocksButton = <button type="button" className={`button overview-blocks-button${layoutEditor.editing ? ' primary' : ''}`} aria-pressed={layoutEditor.editing} aria-label={uiLabel(layoutEditor.editing ? 'Готово' : 'Настроить блоки')} title={uiLabel(layoutEditor.editing ? 'Готово' : 'Настроить блоки')} onClick={layoutEditor.toggleEditing}>{layoutEditor.editing ? <Check size={16} /> : <LayoutDashboard size={16} />}</button>
   return <TakenItemsProvider profileId={state.activeProfile.id} mode={state.raidMode} isKey={isRaidKey}><div className={`page${layoutEditor.editing ? ' overview-editing' : ''}${mobile ? ' overview-phone' : ''}`}>
-    <header className="page-header" {...(newYearSeason && !mobile ? { 'data-new-year-garland': '' } : {})}>
+    <header className="page-header" {...(newYearSeason && garlandShown && !mobile ? { 'data-new-year-garland': '' } : {})}>
       <div><div className="eyebrow">{uiText("Оперативный штаб · ")}{uiText(new Date().toLocaleDateString(languageTag(locale), { day: 'numeric', month: 'long' }))} · {uiText(state.raidMode.toUpperCase())}</div><div className="overview-title-row"><h1 className="page-title">{uiText("Следующий рейд начинается здесь")}</h1>{!layoutEditor.editing && <><ScourgeEventButton /><HalloweenEventButton /></>}</div></div>
       {mobile && blocksButton}
       <div className="overview-header-actions">

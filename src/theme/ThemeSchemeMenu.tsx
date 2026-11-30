@@ -7,6 +7,7 @@ import { prepareTheme } from './themeTransition'
 import { StyleSwitch } from './StyleSwitch'
 import './themeSchemeMenu.css'
 import { WinterSnowToggle } from '../winter/WinterSnowToggle'
+import { GarlandToggle } from '../newYear/GarlandToggle'
 import { WinterSoundToggle } from '../winter/WinterSoundToggle'
 
 /** «Смена дня и ночи» was turned on once on this device: its window is not shown again. */
@@ -56,7 +57,7 @@ export function ThemeSchemeMenu({ x, y, current, onPick, onClose }: { x: number;
   return createPortal(<div ref={box} className="theme-scheme-menu" role="menu" aria-label={uiText('Цветовая схема')} style={place ?? { left: x, top: y, visibility: 'hidden' }} onContextMenu={(event) => event.preventDefault()}>
     {/* the style first, then the schemes it applies to (owner, 19.11.2026) */}
     {/* «Снег» on or off, any scheme, left of «Обычный / Стекло» (owner, 26.11.2026) */}
-    <div className="theme-scheme-style"><span>{uiText('Стиль')}</span><span className="theme-scheme-style-tools"><WinterSnowToggle key={current} theme={current} /><StyleSwitch /></span></div>
+    <div className="theme-scheme-style"><span>{uiText('Стиль')}</span><span className="theme-scheme-style-tools"><GarlandToggle /><WinterSnowToggle key={current} theme={current} /><StyleSwitch /></span></div>
     <div className="theme-scheme-divider" role="separator" />
     {themes.map((theme, index) => <Fragment key={theme.id}>
       {/* the winter schemes under a line of their own (owner, 26.11.2026) */}
