@@ -20,8 +20,29 @@ export const COPIED_EVENT = 'raidos-name-copied'
 
 interface CopiedAt { x: number; y: number }
 
+/**
+ * How long a name the game's flea market search takes (owner, 30.11.2026: «в самой игре при вводе есть ограничения на количество
+ * символов… у всех длинных предметов копируй основное название»). Not published anywhere: change it here if the game takes more.
+ */
+export const SEARCH_NAME_LIMIT = 30
+
+/**
+ * The name to paste into the game's search: a short one whole, a long one by its end — the model, the part that tells the
+ * item («Оптический прицел Schmidt & Bender PM II 1-8x24» → «Schmidt & Bender PM II 1-8x24»), whole words only.
+ */
+export function searchName(name: string, limit = SEARCH_NAME_LIMIT): string {
+  const text = name.replace(/\s+/g, ' ').trim()
+  if (text.length <= limit) return text
+  const words = text.split(' ')
+  for (let start = 1; start < words.length; start += 1) {
+    const tail = words.slice(start).join(' ')
+    if (tail.length <= limit) return tail
+  }
+  return text.slice(-limit).trim()
+}
+
 export async function copyName(name: string, at: CopiedAt): Promise<boolean> {
-  const text = name.trim()
+  const text = searchName(name)
   if (!text) return false
   const done = await copyText(text)
   if (done) window.dispatchEvent(new CustomEvent<CopiedAt>(COPIED_EVENT, { detail: at }))

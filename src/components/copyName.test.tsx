@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CopiedNotice, CopyNameButton, copyNameProps, itemNameIndex, namedItem } from './copyName'
+import { CopiedNotice, CopyNameButton, copyNameProps, itemNameIndex, namedItem, SEARCH_NAME_LIMIT, searchName } from './copyName'
 
 let written: string[] = []
 beforeEach(() => {
@@ -21,7 +21,7 @@ describe('report 263 and the owner\'s double click: an item\'s name to the clipb
     const opened = vi.fn()
     render(<><CopiedNotice /><div onClick={opened}><CopyNameButton name="Защищённая кассета с магнитной плёнкой" /></div></>)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Скопировать название' })) })
-    expect(written).toEqual(['Защищённая кассета с магнитной плёнкой'])
+    expect(written).toEqual(['кассета с магнитной плёнкой'])
     expect(opened).not.toHaveBeenCalled()
   })
 
@@ -29,6 +29,20 @@ describe('report 263 and the owner\'s double click: an item\'s name to the clipb
     render(<><CopiedNotice /><p>Просто текст</p></>)
     await act(async () => { fireEvent.doubleClick(screen.getByText('Просто текст')) })
     expect(written).toEqual([])
+  })
+})
+
+// Owner, 30.11.2026: «в самой игре при вводе есть ограничения на количество символов… копируй просто основное название».
+describe('a long name is copied by its main part, so the game takes it', () => {
+  it('short names whole, long ones by their end in whole words', async () => {
+    expect(searchName('Жгут Эсмарха')).toBe('Жгут Эсмарха')
+    expect(searchName('Оптический прицел Schmidt & Bender PM II 1-8x24')).toBe('Schmidt & Bender PM II 1-8x24')
+    expect(searchName('Модератор звука Гексагон 5.45x39 для АК-74')).toBe('Гексагон 5.45x39 для АК-74')
+    expect(searchName('Ременно-плечевая система WARTECH "TV-109 + TV-106"')).toBe('WARTECH "TV-109 + TV-106"')
+    expect(searchName('Оптический прицел Schmidt & Bender PM II 1-8x24').length).toBeLessThanOrEqual(SEARCH_NAME_LIMIT)
+    render(<CopyNameButton name="Оптический прицел Schmidt & Bender PM II 1-8x24" />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Скопировать название' })) })
+    expect(written).toEqual(['Schmidt & Bender PM II 1-8x24'])
   })
 })
 
