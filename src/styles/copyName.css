@@ -1,0 +1,17 @@
+/* An item's name to the clipboard (components/copyName.tsx, report 263). */
+.copy-name-button {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; margin-left: 6px; vertical-align: middle;
+  border: 1px solid var(--line-soft); border-radius: 5px; background: rgb(255 255 255 / 4%); color: var(--text-muted); cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+.copy-name-button:hover { border-color: color-mix(in srgb, var(--brass, #c9b26a) 60%, var(--line-soft)); color: var(--brass-strong, #e6cf8a); }
+.copy-name-button.is-copied { border-color: #5fa86b; color: #9fe0a6; }
+[data-copy-name] { cursor: copy; }
+.location-key[data-copy-name], .location-key[data-copy-name] button { cursor: pointer; }
+.copied-notice {
+  position: fixed; z-index: 6000; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; pointer-events: none;
+  border: 1px solid #3f6b47; border-radius: 999px; background: rgb(14 26 17 / 95%); color: #bfe8c4; font-size: 11.5px; font-weight: 700;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 40%); animation: copied-notice-in .16s ease-out;
+}
+@keyframes copied-notice-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .copied-notice { animation: none; } }

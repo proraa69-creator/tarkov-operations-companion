@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useMemo, type ReactNode } from 'react'
+import { useAdminTextSelection } from '../admin/adminTextSelection'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { BellRing, ClipboardList, FileText, House, LayoutDashboard, LayoutGrid, Megaphone, MessagesSquare, Newspaper, Power, ShieldCheck, Target, UserRound } from 'lucide-react'
 import { uiLabel } from '../i18n/renderText'
@@ -77,6 +78,7 @@ const isSection = (value: string | null): value is AdminSectionId => ADMIN_SECTI
  * The section is in the address (?tab=…), so a link can open it.
  */
 export function AdminPanelPage() {
+  useAdminTextSelection()
   const access = useOwnerAccess()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab')

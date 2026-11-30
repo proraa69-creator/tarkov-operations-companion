@@ -156,13 +156,43 @@ export function itemPriceCategory(item: Item): PriceCategory | undefined {
 }
 
 /**
- * One item's tier in its category's price list, as «Тир-листы» rank it in this mode (owner, 08.11.2026: «при нажатии «Информация о
- * предмете» в появляющемся окне пиши букву тир-листа предмета… буковка S с красным фоном… все с соответствием с тир-листом»).
+ * The gear kind each list of «Тир-листы» ranks by its stats (src/data/gearStats.ts): armor, rigs, plates and helmets by
+ * protection level, backpacks by their cells (LEVEL_GROUPS), headsets by their stats (they also have a price list).
  */
-export function itemTier(items: readonly Item[], mode: RaidMode, itemId: string): Tier | undefined {
+export const GEAR_GROUPS: Partial<Record<PriceCategory, GearGroup>> = { armor: 'armor', rig: 'rig', plates: 'plate', helmet: 'helmet', headphones: 'headphones', backpacks: 'backpack' }
+
+/** What a list needs beyond the catalog: the items file's gear and food stats, the ammo table's rounds. */
+export interface TierExtras {
+  gear?: ReadonlyMap<string, GearStats>
+  food?: ReadonlyMap<string, FoodStats>
+  rounds?: readonly AmmoStats[]
+}
+
+/** The items «Тир-листы» show: a figurine always, anything else with a picture (TierListPanel.tsx). */
+export const shownInTierLists = (item: Item) => isFigurine(item) || tilePictures(item).length > 0
+
+/**
+ * One item's tier as «Тир-листы» show it on opening, in this mode (owner, 08.11.2026: «при нажатии «Информация о предмете» в
+ * появляющемся окне пиши букву тир-листа предмета… все с соответствием с тир-листом»). The list the item stands in ranks it
+ * the way that list does (report 260, 30.11.2026: a plate was A in «Бронеплиты» and C in the card): gear by its stats, food
+ * by the price of its energy, rounds by penetration, the rest by the price per slot. `items` with the prices the list uses
+ * (livePrices.ts withLivePrices). Undefined while a list's stats have not come, and for an item no list ranks.
+ */
+export function itemTier(items: readonly Item[], mode: RaidMode, itemId: string, extras: TierExtras = {}): Tier | undefined {
   const item = items.find((entry) => entry.id === itemId)
   const category = item ? itemPriceCategory(item) : undefined
-  return category ? slotTierRows(items, mode, category).find((row) => row.item.id === itemId)?.tier : undefined
+  if (!category) return undefined
+  const rows = tierRowsOf(items.filter(shownInTierLists), mode, category, extras)
+  return rows?.find((row) => row.item.id === itemId)?.tier
+}
+
+/** A list's rows as it shows them on opening (stats, energy), or undefined while what it needs has not come. */
+export function tierRowsOf(items: readonly Item[], mode: RaidMode, category: PriceCategory, extras: TierExtras = {}): TierRow[] | undefined {
+  if (category === 'ammo') return extras.rounds ? ammoTierRows(extras.rounds) : undefined
+  if (category === 'food') return extras.food ? foodTierRows(items, mode, 'energy', extras.food) : undefined
+  const group = GEAR_GROUPS[category]
+  if (group) return gearTierRows(items, mode, group, extras.gear ?? new Map())
+  return slotTierRows(items, mode, category)
 }
 
 /** Penetration, the lower bound of S, A, B and C: the armor class a round still pierces (ballistics.ts effectiveArmorClass). */

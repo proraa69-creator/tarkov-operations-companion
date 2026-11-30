@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { copyNameProps } from '../components/copyName'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, GripHorizontal, KeyRound, MapPin, X } from 'lucide-react'
@@ -149,7 +150,7 @@ function KeysWindowBody() {
               and the price under it */}
           {list.map(({ keyId, item, doors }) => {
             const worth = tiers.get(keyId)
-            return <div key={keyId} className="location-key" role="listitem" title={[keyName(item, keyId), worth ? formatPrice(worth.price) : ''].filter(Boolean).join(' · ')}>
+            return <div key={keyId} className="location-key" role="listitem" {...(item ? copyNameProps(keyName(item, keyId)) : {})} title={[keyName(item, keyId), worth ? formatPrice(worth.price) : ''].filter(Boolean).join(' · ')}>
               <button type="button" className="location-key-open" aria-label={keyName(item, keyId)} onClick={() => item && setCard(item)} disabled={!item} />
               <span className="location-key-picture">
                 {item?.iconUrl ? <img src={item.iconUrl} alt="" loading="lazy" /> : <KeyRound size={18} />}

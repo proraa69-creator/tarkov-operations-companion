@@ -257,6 +257,13 @@ interface TarkovDesktopApi {
   getVersion: () => Promise<string>
   /** A system notification (trader restock reminders); false when the OS does not support them. */
   notify?: (title: string, body: string, icon?: string, silent?: boolean) => Promise<boolean>
+  /** Report 261: the window to the tray, «Автозапуск», the cross's question (electron/windowClose.ts). Missing when the main process is older. */
+  windowPrefs?: () => Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>
+  setWindowPrefs?: (patch: { close?: 'ask' | 'tray' | 'quit'; autostart?: boolean }) => Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>
+  onCloseAsk?: (callback: () => void) => () => void
+  closeAsked?: () => void
+  answerClose?: (action: 'tray' | 'quit', remember: boolean) => Promise<boolean>
+  setTrayLabels?: (labels: { open: string; quit: string }) => void
   /** window.confirm() as a main-process dialog (src/app/nativeConfirm.ts). Missing when the main process is older. */
   confirm?: (message: string, locale: 'ru' | 'en') => boolean
   refreshPlayerProfile: (mode: RaidMode, accountId: number) => Promise<PlayerProfileSnapshot>

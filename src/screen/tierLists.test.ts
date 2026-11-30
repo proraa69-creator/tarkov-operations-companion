@@ -295,8 +295,8 @@ describe('tier lists: armor and headsets', () => {
 // Owner, 08.11.2026: «при нажатии «Информация о предмете» в появляющемся окне пиши букву тир-листа предмета… все с соответствием с тир-листом».
 describe('one item’s tier, as «Тир-листы» rank it', () => {
   it('is its place in its own category, in this mode', () => {
-    const barter = Array.from({ length: 10 }, (_, index) => item(`b${index}`, { flea: { pvp: (index + 1) * 10_000, pve: (10 - index) * 10_000 } }))
-    const defib = item('defib', { types: ['meds'], category: 'Медицина', flea: { pvp: 500_000 } })
+    const barter = Array.from({ length: 10 }, (_, index) => item(`b${index}`, { iconUrl: `https://x/b${index}.webp`, flea: { pvp: (index + 1) * 10_000, pve: (10 - index) * 10_000 } }))
+    const defib = item('defib', { types: ['meds'], category: 'Медицина', iconUrl: 'https://x/defib.webp', flea: { pvp: 500_000 } })
     const items = [...barter, defib]
     expect(itemTier(items, 'pvp', 'b9')).toBe('S')
     expect(itemTier(items, 'pvp', 'b0')).toBe('D')
@@ -304,5 +304,26 @@ describe('one item’s tier, as «Тир-листы» rank it', () => {
     // alone in «Медицина»: the best of it
     expect(itemTier(items, 'pvp', 'defib')).toBe('S')
     expect(itemTier(items, 'pvp', 'nothing')).toBeUndefined()
+  })
+})
+
+// Report 260 (30.11.2026): «Гранит Бр4» was A in «Бронеплиты» (class 5) and C in the item card (its price per slot).
+describe('report 260: the card ranks an item as the list it stands in', () => {
+  const plate = (id: string, armorClass: number, price: number) => item(id, { types: ['armorPlate'], iconUrl: `https://x/${id}.webp`, flea: { pvp: price }, gear: { kind: 'plate', armorClass } as Item['gear'] })
+  const cheap = Array.from({ length: 9 }, (_, index) => plate(`p${index}`, 3, 200_000 + index * 10_000))
+
+  it('a plate by its class, not by its price per slot', () => {
+    const items = [...cheap, plate('granit-br4', 5, 19_573)]
+    expect(slotTierRows(items, 'pvp', 'plates').find((row) => row.item.id === 'granit-br4')?.tier).toBe('D')
+    expect(itemTier(items, 'pvp', 'granit-br4')).toBe('A')
+    expect(itemTier(items, 'pvp', 'p0')).toBe('C')
+  })
+
+  it('food waits for its energy, ammo for its rounds; neither falls back to the price list', () => {
+    const tin = item('tin', { types: ['provisions'], iconUrl: 'https://x/tin.webp', flea: { pvp: 10_000 } })
+    expect(itemTier([tin], 'pvp', 'tin')).toBeUndefined()
+    expect(itemTier([tin], 'pvp', 'tin', { food: new Map([['tin', { energy: 50, hydration: 0 }]]) })).toBe('S')
+    const round = item('m995', { types: ['ammo'], iconUrl: 'https://x/m995.webp', flea: { pvp: 900 } })
+    expect(itemTier([round], 'pvp', 'm995')).toBeUndefined()
   })
 })

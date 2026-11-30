@@ -11,6 +11,8 @@ import { featureEnabled, type ArchivedFeature } from './archivedFeatures'
 import { BrandEmblem, BrandName } from '../components/BrandMark'
 import { UpdateButton } from '../components/UpdateButton'
 import { InstallerOffer } from '../components/InstallerOffer'
+import { WindowCloseAsk } from '../components/WindowCloseAsk'
+import { CopiedNotice } from '../components/copyName'
 import { SupportButtons } from '../components/SupportButtons'
 import { TopbarRestock } from '../restock/RestockWidgets'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -455,6 +457,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <TopbarRestock />
         <UpdateButton />
         <InstallerOffer />
+        <WindowCloseAsk />
+        <CopiedNotice />
         <SubscriptionExpiryNotice />
         <ThemeButton />
         <ServerQuickButton />

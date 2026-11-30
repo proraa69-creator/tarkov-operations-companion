@@ -133,7 +133,8 @@ describe('The Lighthouse quests of reports №77 and №78 and their chain', () 
     expect(photos).toHaveLength(16)
     for (const photo of photos) {
       for (const objectiveId of [photo.objectiveId, ...(photo.alsoFor ?? [])]) {
-        if (objectiveId) expect(tasks[photo.quest].objectives.some((objective) => objective.id === objectiveId), objectiveId).toBe(true)
+        // a 24-hex id is the game's objective (report 265: tarkov.dev's own quest carries the game's ids)
+        if (objectiveId && !/^[0-9a-f]{24}$/.test(objectiveId)) expect(tasks[photo.quest].objectives.some((objective) => objective.id === objectiveId), objectiveId).toBe(true)
       }
       expect(data.files[photo.id].url).toMatch(/^https:\/\/minio\.tarkov\.help\/production\/img\/articles\/[0-9a-f-]{36}\.(jpg|webp|png)$/)
       expect(`${photo.caption} ${photo.captionEn}`).not.toMatch(/(^|[^а-яё])карт(а|е|у|ой|ы|ах|ами)?(?![а-яё])|\bmaps?\b/i)
@@ -146,5 +147,49 @@ describe('The Lighthouse quests of reports №77 and №78 and their chain', () 
     for (const { quest } of curatedQuestsFor('pvp', [BALANCE_SHIFT, LIGHTHOUSE_BTR])) {
       for (const line of [quest.note.ru, quest.note.en, ...quest.objectives.flatMap((objective) => [objective.text.ru, objective.text.en])]) expect(line).not.toMatch(research)
     }
+  })
+})
+
+describe('report 265: tarkov.dev lists the quest itself, with no places', () => {
+  // As json.tarkov.dev/regular/tasks has «Облегчить переезд» (30.11.2026): the game's objective ids, empty zones.
+  const feedTask = (id: string, types: string[]) => ({
+    id, name: `${id} name`, trader: PEACEKEEPER, taskRequirements: [], traderRequirements: [], experience: 20_000,
+    objectives: types.map((type, index) => ({ id: `game-objective-${index}`, type, description: `game-objective-${index}`, count: 1, optional: false, maps: ['5704e4dad2720bb55b8b4567'], zones: [] })),
+  })
+
+  it('keeps tarkov.dev\'s quest and objective ids and lends it the series\' places', () => {
+    const built = withCuratedTasks({ tasks: { [B.easeTheMove]: feedTask(B.easeTheMove, ['mark', 'mark', 'mark']) } }, { mode: 'pvp', locale: 'ru', maps, traders, series: [BALANCE_SHIFT] })
+    const task = (built.tasks.tasks as Record<string, Task>)[B.easeTheMove]
+    expect(built.added.has(B.easeTheMove)).toBe(false)
+    expect(task.objectives.map((objective) => objective.id)).toEqual(['game-objective-0', 'game-objective-1', 'game-objective-2'])
+    expect(task.objectives.map((objective) => objective.zones.length)).toEqual([3, 2, 1])
+    for (const objective of task.objectives) for (const zone of objective.zones) expect(inMap(zone.position.x, zone.position.z)).toBe(true)
+  })
+
+  it('leaves alone a quest whose objectives do not line up, and places tarkov.dev already has', () => {
+    const odd = feedTask(B.easeTheMove, ['mark', 'visit', 'mark'])
+    const placed = feedTask(B.scopeTheClearing, ['plantItem', 'plantItem', 'plantItem'])
+    placed.objectives[0] = { ...placed.objectives[0], zones: [{ id: 'own', position: { x: 1, y: 2, z: 3 } }] as never }
+    const built = withCuratedTasks({ tasks: { [B.easeTheMove]: odd, [B.scopeTheClearing]: placed } }, { mode: 'pvp', locale: 'ru', maps, traders, series: [BALANCE_SHIFT] })
+    const tasks = built.tasks.tasks as Record<string, Task>
+    expect(tasks[B.easeTheMove].objectives.every((objective) => objective.zones.length === 0)).toBe(true)
+    expect(tasks[B.scopeTheClearing].objectives[0].zones.map((zone) => zone.id)).toEqual(['own'])
+    expect(tasks[B.scopeTheClearing].objectives[1].zones.length).toBe(1)
+  })
+})
+
+describe('report 265: «все на английском» — tarkov.dev\'s Russian file has English goals', () => {
+  it('Russian takes the curated words where tarkov.dev left English; English and Russian words stay', () => {
+    const feed = (description: string, name: string) => ({ tasks: { [B.easeTheMove]: {
+      id: B.easeTheMove, name, trader: PEACEKEEPER, taskRequirements: [], traderRequirements: [], experience: 20_000,
+      objectives: [0, 1, 2].map((index) => ({ id: `g${index}`, type: 'mark', description, count: 1, optional: false, maps: [], zones: [] })),
+    } } })
+    const ru = (withCuratedTasks(feed('Locate and mark the Rogue stash', 'Ease the Move'), { mode: 'pvp', locale: 'ru', maps, traders, series: [BALANCE_SHIFT] }).tasks.tasks as Record<string, Task>)[B.easeTheMove]
+    expect(ru.name).toBe('Облегчить переезд')
+    expect(ru.objectives[0].description).toMatch(/^Найти и пометить маяком MS2000 первый схрон/)
+    const kept = (withCuratedTasks(feed('Пометить схрон', 'Облегчить переезд'), { mode: 'pvp', locale: 'ru', maps, traders, series: [BALANCE_SHIFT] }).tasks.tasks as Record<string, Task>)[B.easeTheMove]
+    expect(kept.objectives[0].description).toBe('Пометить схрон')
+    const en = (withCuratedTasks(feed('Locate and mark the Rogue stash', 'Ease the Move'), { mode: 'pvp', locale: 'en', maps, traders, series: [BALANCE_SHIFT] }).tasks.tasks as Record<string, Task>)[B.easeTheMove]
+    expect(en.objectives[0].description).toBe('Locate and mark the Rogue stash')
   })
 })

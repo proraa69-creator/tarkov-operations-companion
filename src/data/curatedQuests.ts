@@ -1664,7 +1664,15 @@ export function withCuratedTasks(tasksRoot: JsonRecord, context: CuratedTaskCont
   // A quest tarkov.dev already lists under its own id (our id is not the game's): the same title in this language.
   const titles = new Set(Object.values(tasks).map((task) => text(asRecord(task).name).trim().toLowerCase()).filter(Boolean))
   for (const { quest } of curatedQuestsFor(context.mode, context.series ?? CURATED_SERIES, context.now ?? Date.now())) {
-    if (tasks[quest.id] || !traderIds.has(quest.trader)) continue
+    if (tasks[quest.id]) {
+      // Report 265 (30.11.2026): tarkov.dev now lists «Облегчить переезд» and its neighbours under the game's ids, with no
+      // places and English goals in its Russian file. Its quest stays (the game's objective ids count progress from the logs);
+      // ours lends the places and the Russian words it lacks.
+      const placed = withCuratedZones(asRecord(tasks[quest.id]), quest, context.locale, spots)
+      if (placed) next[quest.id] = placed
+      continue
+    }
+    if (!traderIds.has(quest.trader)) continue
     if ([quest.name[context.locale], ...(quest.aliases ?? [])].some((title) => titles.has(title.trim().toLowerCase()))) continue
     next[quest.id] = rawTask(quest, context.mode, context.locale, spots)
     added.add(quest.id)
@@ -1811,6 +1819,33 @@ function zoneAt(spot: CuratedSpot, spots: SpotIndex): JsonRecord | undefined {
     ...(typeof place.top === 'number' ? { top: place.top } : {}),
     ...(typeof place.bottom === 'number' ? { bottom: place.bottom } : {}),
   }
+}
+
+/**
+ * A quest tarkov.dev lists without places that a curated series has them for: each objective with no zones takes the
+ * curated objective's in the same position, when both lists have the same objectives (count and kinds). In Russian, a name
+ * or goal tarkov.dev left in English takes the curated words. Null — nothing to add.
+ */
+function withCuratedZones(task: JsonRecord, quest: CuratedQuest, locale: AppLocale, spots: SpotIndex): JsonRecord | null {
+  const objectives = asArray(task.objectives).map(asRecord)
+  if (objectives.length !== quest.objectives.length) return null
+  if (objectives.some((objective, index) => text(objective.type) !== quest.objectives[index].type)) return null
+  let changed = false
+  const untranslated = (value: unknown) => locale === 'ru' && !/[а-яё]/i.test(text(value))
+  const next = objectives.map((objective, index) => {
+    const curated = quest.objectives[index]
+    let filled = objective
+    if (untranslated(objective.description) && curated.text.ru) filled = { ...filled, description: curated.text.ru }
+    if (!asArray(objective.zones).length) {
+      const zones = asArray(rawObjective(quest.id, index, curated, locale, spots).zones)
+      if (zones.length) filled = { ...filled, zones }
+    }
+    if (filled !== objective) changed = true
+    return filled
+  })
+  const name = untranslated(task.name) ? { name: quest.name.ru } : {}
+  if (name.name) changed = true
+  return changed ? { ...task, ...name, objectives: next } : null
 }
 
 function rawTask(quest: CuratedQuest, mode: RaidMode, locale: AppLocale, spots: SpotIndex): JsonRecord {

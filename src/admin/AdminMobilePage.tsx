@@ -1,4 +1,5 @@
 import { EftCasesTable } from '../reports/EftCasesTable'
+import { useAdminTextSelection } from './adminTextSelection'
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
@@ -107,6 +108,7 @@ async function prepareSupportImage(file: File): Promise<SupportImageUpload> {
 }
 
 export function AdminMobilePage() {
+  useAdminTextSelection()
   const [section, setSection] = useState<Section>('summary')
   // Open requests and unread chats for the bottom bar, and the banner when a new one comes while the app is open.
   const [badges, setBadges] = useState<{ requests: number; chats: number } | null>(null)

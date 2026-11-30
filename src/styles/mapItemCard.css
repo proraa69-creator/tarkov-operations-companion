@@ -48,3 +48,13 @@
 .map-item-card-tier.tier-b { background: #e9cf5d; }
 .map-item-card-tier.tier-c { background: #93cf6b; }
 .map-item-card-tier.tier-d { background: #7fb2d9; }
+
+/* Report 258 (owner, 30.11.2026): «информация о предмете была приоритетом» — over «Выходы» and the HUD's menus; on the PC it is
+   carried with the mouse (components/movableSpot.ts) and then stands where it was left, over everything, on every tab. */
+.map-item-card-row { position: relative; z-index: 40; }
+.map-item-card { z-index: 40; }
+:root:not([data-layout="mobile"]) .map-item-card { cursor: grab; }
+.map-item-card-free { position: fixed; z-index: 3050; width: 310px; max-width: calc(100vw - 16px); }
+.map-item-card-free .map-item-card { width: 100%; }
+.map-item-card.is-carried { animation: none; box-shadow: 0 16px 36px rgb(0 0 0 / 55%); }
+:root.is-carrying-window, :root.is-carrying-window * { cursor: grabbing !important; user-select: none !important; }

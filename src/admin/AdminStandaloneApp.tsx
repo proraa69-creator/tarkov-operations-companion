@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useAdminTextSelection } from './adminTextSelection'
 import { LoaderCircle, LogIn, LogOut, RefreshCw, Server, ShieldAlert, ShieldCheck } from 'lucide-react'
 import type { PendingSecondFactor, ServerAccountStatus } from '../electron.d'
 import { onServerAnswer, webAdminAccountLogin, webAdminAccountLoginConfirm, webAdminAccountLogout, webAdminAccountStatus, webServiceRequest, webStoredSessionEmail } from '../sync/webAccount'
@@ -30,6 +31,7 @@ const RETRY_MS = [1_500, 5_000, 10_000, 20_000, 30_000]
  * session alive while it is used (server/src/services/accountStore.ts OWNER_SESSION_TTL_MS).
  */
 export function AdminStandaloneApp() {
+  useAdminTextSelection()
   const [status, setStatus] = useState<ServerAccountStatus | null>(() => {
     const email = webStoredSessionEmail()
     return email && readOwner() === email ? { signedIn: true, email, owner: true, online: false, persistent: true } as ServerAccountStatus : null

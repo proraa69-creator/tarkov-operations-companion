@@ -57,3 +57,8 @@
 .update-overlay-note-closable > span { flex: 1; }
 .update-overlay-note-close { display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin: -2px -4px 0 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
 .update-overlay-note-close:hover, .update-overlay-note-close:focus-visible { opacity: 1; background: color-mix(in srgb, var(--danger) 22%, transparent); }
+
+/* Report 261: «Свернуть или закрыть?» (components/WindowCloseAsk.tsx) — the same card, a box under the two buttons. */
+.window-close-ask .update-overlay-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.window-close-remember { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--text-muted); font-size: 12.5px; cursor: pointer; }
+.window-close-remember input { width: 15px; height: 15px; margin: 0; accent-color: var(--brass, #c9b26a); }

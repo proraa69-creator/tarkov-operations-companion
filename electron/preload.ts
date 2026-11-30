@@ -108,6 +108,13 @@ contextBridge.exposeInMainWorld('tarkovDesktop', {
   saveProfileBackup: (json: string) => ipcRenderer.invoke('profile:save-backup', json) as Promise<boolean>,
   openProfileBackup: () => ipcRenderer.invoke('profile:open-backup') as Promise<string | null>,
   getVersion: () => ipcRenderer.invoke('app:version') as Promise<string>,
+  /** Report 261: the window to the tray, «Автозапуск», the cross's question (electron/windowClose.ts). */
+  windowPrefs: () => ipcRenderer.invoke('app:window-prefs') as Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>,
+  setWindowPrefs: (patch: { close?: 'ask' | 'tray' | 'quit'; autostart?: boolean }) => ipcRenderer.invoke('app:set-window-prefs', patch) as Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>,
+  onCloseAsk: (callback: () => void) => subscribe('app:close-ask', () => callback()),
+  closeAsked: () => ipcRenderer.send('app:close-asked'),
+  answerClose: (action: 'tray' | 'quit', remember: boolean) => ipcRenderer.invoke('app:close-answer', { action, remember: remember === true }) as Promise<boolean>,
+  setTrayLabels: (labels: { open: string; quit: string }) => ipcRenderer.send('app:tray-labels', { open: String(labels?.open ?? ''), quit: String(labels?.quit ?? '') }),
   notify: (title: string, body: string, icon?: string, silent?: boolean) => ipcRenderer.invoke('app:notify', String(title ?? ''), String(body ?? ''), icon, silent === true) as Promise<boolean>,
   confirm: (message: string, locale: string) => ipcRenderer.sendSync('app:confirm', String(message ?? ''), locale === 'en' ? 'en' : 'ru') === true,
   refreshPlayerProfile: (mode: string, accountId: number) => ipcRenderer.invoke('profile:refresh', mode, accountId),

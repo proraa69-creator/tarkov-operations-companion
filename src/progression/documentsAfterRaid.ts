@@ -16,6 +16,22 @@ const ASKED_KEY = 'raidos-documents-after-raid-asked'
 /** A raid over longer ago than this (the app was opened later) is not asked about. */
 export const ASK_WITHIN_MS = 30 * 60_000
 
+/**
+ * Owner, 30.11.2026: «у всех отключи, если обновление даже тоже обновлено, у всех отключи появление окна… после отключи, люди
+ * сами смогут дать». Once on every device, whatever was chosen before: the window goes off; turned on after that, it stays on.
+ */
+const RESET_KEY = 'raidos-documents-after-raid-reset'
+const RESET_MARK = '2026-11-30'
+
+export function resetDocumentsAfterRaidOnce() {
+  try {
+    if (localStorage.getItem(RESET_KEY) === RESET_MARK) return
+    localStorage.setItem(KEY, 'off')
+    localStorage.setItem(RESET_KEY, RESET_MARK)
+  } catch { /* storage unavailable: off anyway */ }
+}
+resetDocumentsAfterRaidOnce()
+
 export function readDocumentsAfterRaid() {
   try { return localStorage.getItem(KEY) === 'on' } catch { return false }
 }

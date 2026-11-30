@@ -38,6 +38,11 @@ export const MAP_PHRASES: Array<[string, string]> = [
   // «Сектора обстрела» (report №110).
   // Report 239: the raid's time under «Отложенные квесты» and «Выходы» under «Ключи» (src/maps/MapRaidInfo.tsx).
   ['Выходы', 'Exits'], ['Оставшееся время рейда', 'Raid time remaining'], ['Список выходов', 'Exit list'], ['Дважды O в игре — выходы рейда', "Double-tap O in the game to read this raid's exits"], ['сигнальный патрон', 'flare'],
+  // Exits' car tag, the window's cross and the tray (report 261), «Автозапуск», copying a name (report 263)
+  ['машина', 'car'], ['Есть ли машина, видно после двойного O в игре', 'Whether the car is there shows after a double O in the game'],
+  ['Открыть Raid OS', 'Open Raid OS'], ['Свернуть или закрыть?', 'Minimize or close?'], ['Свернуть в трей', 'Minimize to tray'], ['Закрыть приложение', 'Close the app'],
+  ['Больше не спрашивать', "Don't ask again"], ['Автозапуск', 'Autostart'], ['Запускать Raid OS вместе с Windows', 'Start Raid OS with Windows'],
+  ['При закрытии окна', 'When the window closes'], ['Спрашивать', 'Ask'], ['В трей', 'To tray'], ['Закрывать', 'Close'], ['Скопировать название', 'Copy the name'],
   ['Сектора обстрела', 'Fire sectors'], ['На карте', 'On the map'], ['Зона обстрела', 'Fire zone'], ['Пулемёты «Утёс» на вышках стреляют по подходам к переходу на Терминал.', 'Utyos machine guns on the towers fire at the approaches to the Terminal transit.'], ['Мост к острову Смотрителя', 'Bridge to Lightkeeper Island'], ['Зрячий и его свита стреляют, а клейморы срабатывают, если:', 'Zryachiy and his followers shoot and the claymores go off if:'], ['• в спецслоте нет закодированного передатчика DSP;', '• there is no encoded DSP transmitter in your special slot;'], ['• вы попали по Зрячему или его людям — передатчик теряет код.', '• you hit Zryachiy or his men — the transmitter loses its code.'],
   // «Ключи» (report №108): a loose key spot.
   ['Может лежать здесь.', 'May lie here.'],

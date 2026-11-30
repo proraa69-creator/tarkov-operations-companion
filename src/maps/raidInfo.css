@@ -22,3 +22,11 @@
 .map-exits-tag.is-car { background: rgb(210 180 100 / 18%); color: #e2cb8c; }
 .map-exits-row.is-closed .map-exits-tag.is-car { background: rgb(120 120 120 / 18%); color: #9aa39c; }
 .map-exits-hint { padding: 3px 4px; color: #a7b1a9; font-size: 11px; }
+
+/* Report 258: «Выходы» carried over the map (MapRaidInfo.tsx) stands where it was left, the open list under the button and the
+   whole block in sight; under the HUD, so the item card stays over it. */
+.map-exits.is-free { position: absolute; z-index: 590; width: max-content; pointer-events: auto; }
+.map-exits.is-free .map-exits-list { position: static; margin-top: 5px; }
+.map-exits.is-carried { filter: drop-shadow(0 12px 24px rgb(0 0 0 / 50%)); }
+:root:not([data-layout="mobile"]) .map-exits-list { cursor: grab; }
+.map-exits-anchor { display: none !important; }

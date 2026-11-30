@@ -12220,3 +12220,20 @@ Not pushed, not released, nothing uploaded.
   at the village point. Checked: /v1/guide-images/wiki-e5def8c9123abd69.png is 200, 90 214 bytes (the wiki original).
 - Local test runs on this Windows copy still fail where they always do (owner-exe updater on /tmp, appVersion on E:E:,
   AdminPanelPage on CRLF, map/chat tests under load); the Linux gate passed.
+
+## 2026-11-30 — Claude: live admin chat; «Админ панель» for macOS; the players' iPhone app in the Simulator
+
+- Owner, 30.11.2026: a Mac admin app like the iPhone one (all functions, statistics, reports, chats), chats must update by
+  themselves (on the iPhone a notification came but the open chat stayed old); install it and put it in the Dock; also run the
+  players' iPhone app for testing (Xcode is on the Mac).
+- Live chat, claude/referral-steps 3556bb5e (not released yet): AdminMobilePage listens to the report events on every tab, and
+  the open chat reloads the moment the server signals, and when the app comes back to the front; 30 s check kept as fallback.
+  No server change: the owner's report signal already moves on every support chat message. AdminMobilePage.test 30/30.
+- Mac app, branch claude/admin-apps 8d3b9c80 (pushed; never into release/production, the gate refuses these paths):
+  admin-app/, ios-admin/, vite.admin.config.ts restored from the archived codex/yookassa-sbp; admin-app/mac/main.cjs +
+  serve.cjs (dist-admin served as https://localhost, an origin the server allows); scripts/mac/install-admin.sh
+  (`npm run mac:admin`: build, ad-hoc sign, /Applications, Dock, open); scripts/mac/run-ios-client.sh (`npm run mac:ios`:
+  players' app in the newest iPhone simulator); docs/mac.md. The iPhone admin IPA workflow now builds on that branch.
+- Checked on this PC: dist-admin builds; an offscreen Electron window loads https://localhost/index.html, shows the sign-in,
+  https://raidos.app/health answers 200 from that origin, a missing file is 404. Not checked: the Mac build itself, the Dock,
+  the simulator — they need the Mac (this PC can't reach it).

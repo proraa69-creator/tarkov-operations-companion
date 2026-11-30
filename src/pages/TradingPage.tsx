@@ -22,6 +22,7 @@ import { boardRows, currentPrice, feeOptionsFor, freshestFirst, justRenewed, kno
 import { useMinuteClock } from '../trading/tradingClock'
 import { positionStatus, removePosition, savePosition, useAllPositions, type PositionStatus, type TradingPosition } from '../trading/tradingPositions'
 import { TRADING_PROFIT_STEPS, useTradingSettings, writeTradingSettings } from '../trading/tradingSettings'
+import { CopyNameButton, copyNameProps } from '../components/copyName'
 import '../styles/economy.css'
 import '../styles/trading.css'
 
@@ -445,7 +446,7 @@ function BoughtView({ positions, items, mode, fee, histories, selected, onOpen, 
                 <div className="trading-item">
                   {item && <img src={item.iconUrl} alt="" loading="lazy" className="economy-thumb" />}
                   <span className="economy-line-text">
-                    <button type="button" className="trading-name" aria-expanded={open} onClick={(event) => { event.stopPropagation(); onOpen(position.itemId) }}>{item ? uiText(item.name) : position.itemId} {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button>
+                    <button type="button" className="trading-name" aria-expanded={open} onClick={(event) => { event.stopPropagation(); onOpen(position.itemId) }}>{item ? uiText(item.name) : position.itemId} {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button>{item && <CopyNameButton name={uiText(item.name)} />}
                     {status.ready && <small className="price-up">{t('можно продавать', 'can sell')}</small>}
                   </span>
                 </div>
@@ -586,7 +587,7 @@ function ModulesView({ modules, items, mode, fee, level, positions, selected, on
                       <div className="trading-item">
                         <img src={entry.item.iconUrl} alt="" loading="lazy" className="economy-thumb" />
                         <span className="economy-line-text">
-                          <button type="button" className="trading-name" aria-expanded={open} onClick={(event) => { event.stopPropagation(); onOpen(entry.module.id) }}>{uiText(entry.item.name)} {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button>
+                          <button type="button" className="trading-name" aria-expanded={open} onClick={(event) => { event.stopPropagation(); onOpen(entry.module.id) }}>{uiText(entry.item.name)} {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button><CopyNameButton name={uiText(entry.item.name)} />
                           {entry.questNames.length > 0 && <small className="dim">{t('Для', 'For')}: {entry.questNames.map((name) => uiText(name)).join(', ')}</small>}
                           {position && <small className="dim">{t('куплено', 'bought')}</small>}
                         </span>
@@ -639,7 +640,7 @@ function TraderSalesView({ sales, listed, positions, onContext, clock, locale }:
                   <div className="trading-item">
                     <img src={sale.item.iconUrl} alt="" loading="lazy" className="economy-thumb" />
                     <span className="economy-line-text">
-                      <strong className="trading-sale-name">{uiText(sale.item.name)}</strong>
+                      <strong className="trading-sale-name" {...copyNameProps(uiText(sale.item.name))}>{uiText(sale.item.name)}<CopyNameButton name={uiText(sale.item.name)} /></strong>
                       <small className="dim trading-sale-trader">{uiText(sale.traderName)}</small>
                       {positions.some((position) => position.itemId === sale.item.id) && <small className="dim">{t('куплено', 'bought')}</small>}
                     </span>
@@ -681,7 +682,7 @@ function RowView({ entry, expanded, bought, onToggle, onContext, children, clock
         <div className="trading-item">
           <img src={entry.item.iconUrl} alt="" loading="lazy" className="economy-thumb" />
           <span className="economy-line-text">
-            <button type="button" className="trading-name" aria-expanded={expanded} onClick={(event) => { event.stopPropagation(); onToggle() }}>{uiText(entry.item.name)} {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button>
+            <button type="button" className="trading-name" aria-expanded={expanded} onClick={(event) => { event.stopPropagation(); onToggle() }}>{uiText(entry.item.name)} {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button><CopyNameButton name={uiText(entry.item.name)} />
             {(signal || bought) && <small className={signal?.kind === 'buy' ? 'price-up' : signal?.kind === 'sell' ? 'price-down' : 'dim'}>
               {signal?.kind === 'buy' ? t('можно покупать', 'can buy') : signal?.kind === 'sell' ? t('можно продавать', 'can sell') : ''}
               {signal && bought ? ' · ' : ''}{bought ? t('куплено', 'bought') : ''}
