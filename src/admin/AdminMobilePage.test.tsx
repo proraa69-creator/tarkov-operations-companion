@@ -108,6 +108,20 @@ describe('mobile admin dashboard', () => {
     expect(await screen.findByText('Пока вас не было')).toBeInTheDocument()
   })
 
+  // Owner, 30.11.2026: «чтобы уведомления быстро приходили». The server's signal checks the dots and the banner at once.
+  it('shows «Новое сообщение в чате» the moment the server signals it, not at the next 20-second round', async () => {
+    let signal: (() => void) | undefined
+    mocks.watchReports.mockImplementation((onChange: () => void) => { signal = onChange; return new Promise(() => {}) })
+    render(<AdminMobilePage />)
+    await waitFor(() => expect(mocks.watchReports).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.supportThreads).toHaveBeenCalled())
+    expect(screen.queryByText('Новое сообщение в чате')).toBeNull()
+
+    mocks.supportThreads.mockResolvedValue({ threads: [], total: 1, unread: 1 })
+    act(() => signal!())
+    expect(await screen.findByText('Новое сообщение в чате', {}, { timeout: 3000 })).toBeInTheDocument()
+  })
+
   it('filters users by billing region and answers or permanently deletes a support chat', async () => {
     const user = userEvent.setup()
     const accountId = 'b'.repeat(24)

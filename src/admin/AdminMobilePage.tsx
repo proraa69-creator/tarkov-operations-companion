@@ -147,6 +147,7 @@ export function AdminMobilePage() {
   // open chat reads its messages again at once (owner, 30.11.2026: «появляются уведомления, что у меня новое сообщение,
   // а чат сам не обновился. Нужно, чтобы чат обновлялся сам в реальном времени»).
   const [liveTick, setLiveTick] = useState(0)
+  const badgeCheck = useRef<(() => void) | null>(null)
   const [sheet, setSheet] = useState<'streamers' | 'referrals' | 'ads' | 'news' | 'stickers' | null>(null)
   // «Пригласи друга» appears once the server has «Привлечение друзей» (an older one answers 404); known from the last time.
   const [referrals, setReferrals] = useState(() => adminKept(adminPaths.referrals('', 'invited')) !== null)
@@ -292,12 +293,18 @@ export function AdminMobilePage() {
         setBadges({ requests: next.requests, chats: next.chats })
       } catch { /* offline: the dots stay as they were */ }
     }
+    badgeCheck.current = () => void check()
     void check()
     const timer = window.setInterval(() => void check(), ADMIN_BADGE_POLL_MS)
     const onVisible = () => { if (document.visibilityState === 'visible') void check() }
     document.addEventListener('visibilitychange', onVisible)
-    return () => { active = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
+    return () => { active = false; badgeCheck.current = null; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible) }
   }, [])
+  // The banner and the dots at once (owner, 30.11.2026: «чтобы уведомления быстро приходили»): the server's signal of a new
+  // message or report checks them now, not at the next 20-second round, which stays as a fallback.
+  useEffect(() => {
+    if (liveTick) badgeCheck.current?.()
+  }, [liveTick])
 
   useEffect(() => {
     if (!banner) return
