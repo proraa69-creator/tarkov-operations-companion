@@ -18,9 +18,13 @@ command -v codesign >/dev/null || { echo "Нет codesign: установите 
 
 say "Зависимости"
 # node_modules of another system (a copy from Windows) would pack a broken app: always Mac's own.
+[ -f node_modules/electron/install.js ] || npm ci
+# Electron 44 no longer fetches its own program on npm ci (no install script): its install.js does, once.
 if [ ! -x node_modules/electron/dist/Electron.app/Contents/MacOS/Electron ]; then
-  npm ci
+  rm -rf node_modules/electron/dist
+  node node_modules/electron/install.js
 fi
+[ -x node_modules/electron/dist/Electron.app/Contents/MacOS/Electron ] || { echo "Electron не скачался: повторите команду."; exit 1; }
 
 say "Сборка панели"
 VITE_TARKOV_API_URL=https://raidos.app npm run build:admin
