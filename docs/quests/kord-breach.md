@@ -64,8 +64,23 @@ for Season only: `src/data/kordBreachQuests.ts`, series `KORD_BREACH` in `CURATE
 ## Not done yet
 
 - **Map points:** the transits (18, 19), the two Ground Zero exits (3), the four WI-FI camera spots (4, 6) and the reception
-  desk of «Звонки без ответа» (3) — found in the offline copy of the game by tarkov.help's pictures, 20.11.2026. The case spots, transmitters, fence breaches and
-  stash spots have no point yet: the same search runs for them (E:\SPT-photo\approved\kord-breach\places.json).
+  desk of «Звонки без ответа» (3) — found in the offline copy of the game by tarkov.help's pictures, 20.11.2026, as were two of
+  the case's three spots (1), the chimney transmitter (16) and the first fence breach (15).
+- **Points added 30.11.2026:**
+  - «Найти кейс» (1): the two case spots found in the offline copy (weather station, power station).
+  - The other two fence breaches (15): the arrows of the English wiki's «Stay Clear of Blast Zone Map.png», fitted to game metres by
+    10 of the map's exits (up to 7 m off) and shifted by the offset its first-breach arrow has from the breach found in the game
+    (+1.5, −9.5 m); the east one also lies on the ray through the breach of the offline copy's frame that matches the wiki's
+    «East Fence» picture. No heights.
+  - The Burger Spot panel (19): tarkov.dev's switch «…_00064_urinal (3)» (Interchange, maps file, Season). The saferoom (19):
+    tarkov.dev's «Saferoom Exfil» extract (the English wiki: the #11SR swipe at the urinal opens it).
+  - The marked room on Customs (21): the door of the dorm room 314 marked key in tarkov.dev's maps file.
+- **Still no point** (no source with a place precise enough): the Sordi tower shack (1); the laptop in Fence's stash behind the
+  Nikitskaya diner (12); the power line tower on Customs, the mountain top and the cell tower on Woods (16: the wiki's maps are
+  Re3mr's oblique render and Jindouz's Woods map, which is up to 47 m off at the BTR stops); Container 14 and its carbon fiber
+  case (19: tarkov.dev has only its lever in the saferoom), the Pinewood restaurant balcony and the fallen tram (19); the circle in
+  the cultists' house of the dilapidated village on Woods (21: about 50 m from tarkov.dev's outdoor ritual circle
+  `place_peacemaker_007_2_N2_1`, not the same place) and in Nikitskaya St. 8 (21).
 - **Quest items** of the line (the case, Therapist's letter, the laptops, the carbon fiber case) have no item ids in
   tarkov.dev. The objectives name them in their text only.
 

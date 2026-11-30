@@ -134,8 +134,32 @@ const CASE_SPOTS = {
 }
 /** «Разрыв цепи»: the transmitter on the top of the tall factory chimney by the unfinished building on Customs, matching the guide. */
 const CHIMNEY_TRANSMITTER = foundSpots(['customs'], 'transmitter-chimney', 124.84, 68.01, -63.57)
-/** «Капкан»: the first fence breach by the health resort's west wing, matching the guide's picture (the second one was not found). */
+/** «Капкан»: the first fence breach by the health resort's west wing, matching the guide's picture. */
 const WEST_WING_BREACH = foundSpots(SHORELINE, 'breach-west-wing-1', -128.23, -4.26, -98.77)
+/**
+ * «Капкан», the other two breaches: the arrows of the English wiki's «Stay Clear of Blast Zone Map.png» (Jindouz's Shoreline map),
+ * carried over to game metres by 10 of the map's exits (up to 7 m off; the resort's «East Wing Gym» exit, left out of the fit,
+ * lands 1.6 m from its place). The arrow of the first breach lands 9.5 m off WEST_WING_BREACH, the same way as the east one off
+ * the offline copy's frame of the east breach (that frame matches the wiki's «East Fence» picture; the breach lies on the ray
+ * through it at the fence line). Both points take that offset (+1.5, -9.5). No heights: the map has none.
+ */
+const markedSpot = (map: string, id: string, x: number, z: number): CuratedSpot[] => [{ map, point: { id: `kb-${id}`, x, z } }]
+const RESORT_BREACHES = {
+  /** The wiki's «North side fence»: the west fence on the other side of the west wing's end. */
+  westWing2: markedSpot('shoreline', 'breach-west-wing-2', -128.0, -67.3),
+  /** The wiki's «East side fence»: the fence by the east wing's end. */
+  eastWing: markedSpot('shoreline', 'breach-east-wing', -377.8, -96.0),
+}
+/**
+ * «Во имя человечества...» on Interchange, places of tarkov.dev's maps file (Season): the hidden keycard panel is the Burger Spot
+ * urinal switch («switch_Shopping_Mall_DesignStuff_00064_urinal (3)», its position and height); the hidden TerraGroup saferoom is the
+ * «Saferoom Exfil» extract (the English wiki: the Object #11SR keycard swiped at the urinal opens it). Container 14 has no place in
+ * the files: only its lever (switch 00061 inside the saferoom), not the container under IDEA.
+ */
+const BURGER_SPOT_PANEL: CuratedSpot[] = [{ map: 'interchange', point: { id: 'kb-burger-spot-panel', x: -51.55, y: 36.86, z: -125.44 } }]
+const INTERCHANGE_SAFEROOM: CuratedSpot[] = [{ map: 'interchange', extract: '7bdf4ff52b59f4bb8d60cc0ec90a932596b0f6ac' }]
+/** «Исторические перспективы»: the marked room on Customs (dorm room 314), the door of its key in tarkov.dev's maps file. */
+const CUSTOMS_MARKED_ROOM: CuratedSpot[] = [{ map: 'customs', lockKey: '5780cf7f2459777de4559322' }]
 
 const BD = { targets: ['blackDivision'] }
 
@@ -153,7 +177,7 @@ const quests: CuratedQuest[] = [
     aliases: ['Незваные гости. Часть 1', 'Uninvited Guests - Part 1'],
     experience: 6_000,
     objectives: [
-      { type: 'findQuestItem', maps: SHORELINE, text: { ru: 'Найти кейс с военным оборудованием', en: 'Locate and obtain the case with military equipment' } },
+      { type: 'findQuestItem', maps: SHORELINE, spots: [...CASE_SPOTS.weatherStation, ...CASE_SPOTS.powerStation], text: { ru: 'Найти кейс с военным оборудованием', en: 'Locate and obtain the case with military equipment' } },
       { type: 'visit', optional: true, maps: SHORELINE, text: { ru: 'Осмотреть помещение рядом с вышкой Sordi на локации Берег', en: 'Investigate the shack next to the Sordi tower on Shoreline' } },
       { type: 'visit', optional: true, maps: SHORELINE, spots: CASE_SPOTS.weatherStation, text: { ru: 'Осмотреть второй этаж здания метеостанции на локации Берег', en: 'Investigate the second floor of the weather station building on Shoreline' } },
       { type: 'visit', optional: true, maps: SHORELINE, spots: CASE_SPOTS.powerStation, text: { ru: 'Осмотреть ГЭС на локации Берег', en: 'Investigate the hydroelectric power station on Shoreline' } },
@@ -425,8 +449,8 @@ const quests: CuratedQuest[] = [
     experience: 30_000,
     objectives: [
       { type: 'plantItem', maps: SHORELINE, spots: WEST_WING_BREACH, items: [TP200], text: { ru: 'Заложить тротиловую шашку ТП-200 у первого пролома в заборе рядом с западным крылом санатория «Лазурный берег»', en: 'Plant a TP-200 TNT brick at the first fence breach by the west wing of the Health Resort on Shoreline' } },
-      { type: 'plantItem', maps: SHORELINE, items: [TP200], text: { ru: 'Заложить тротиловую шашку ТП-200 у второго пролома в заборе рядом с западным крылом санатория «Лазурный берег»', en: 'Plant a TP-200 TNT brick at the second fence breach by the west wing of the Health Resort on Shoreline' } },
-      { type: 'plantItem', maps: SHORELINE, items: [TP200], text: { ru: 'Заложить тротиловую шашку ТП-200 у пролома в заборе рядом с восточным крылом санатория «Лазурный берег»', en: 'Plant a TP-200 TNT brick at the fence breach by the east wing of the Health Resort on Shoreline' } },
+      { type: 'plantItem', maps: SHORELINE, spots: RESORT_BREACHES.westWing2, items: [TP200], text: { ru: 'Заложить тротиловую шашку ТП-200 у второго пролома в заборе рядом с западным крылом санатория «Лазурный берег»', en: 'Plant a TP-200 TNT brick at the second fence breach by the west wing of the Health Resort on Shoreline' } },
+      { type: 'plantItem', maps: SHORELINE, spots: RESORT_BREACHES.eastWing, items: [TP200], text: { ru: 'Заложить тротиловую шашку ТП-200 у пролома в заборе рядом с восточным крылом санатория «Лазурный берег»', en: 'Plant a TP-200 TNT brick at the fence breach by the east wing of the Health Resort on Shoreline' } },
     ],
     rewards: [[ROUBLES, 300_000], [G28, 1], [HK417_MAG_10, 3], [M62_PACK_20, 2]],
     note: {
@@ -498,8 +522,8 @@ const quests: CuratedQuest[] = [
     experience: 70_000,
     objectives: [
       { type: 'shoot', count: 3, maps: ['interchange'], shoot: { targets: ['Any'], fromHour: 20, untilHour: 8 }, text: { ru: 'Устранить любые цели в период с 20:00 до 08:00 на локации Развязка (за один рейд)', en: 'Eliminate any targets during 20:00-08:00 on Interchange (In one raid)' } },
-      { type: 'visit', maps: ['interchange'], text: { ru: 'Найти скрытую панель для ключ-карты в туалете закусочной «Burger Spot» на локации Развязка (за один рейд)', en: 'Locate the hidden keycard panel in the Burger Spot bathroom on Interchange (In one raid)' } },
-      { type: 'visit', maps: ['interchange'], text: { ru: 'Найти скрытую безопасную комнату TerraGroup на локации Развязка (за один рейд)', en: 'Locate the hidden TerraGroup saferoom on Interchange (In one raid)' } },
+      { type: 'visit', maps: ['interchange'], spots: BURGER_SPOT_PANEL, text: { ru: 'Найти скрытую панель для ключ-карты в туалете закусочной «Burger Spot» на локации Развязка (за один рейд)', en: 'Locate the hidden keycard panel in the Burger Spot bathroom on Interchange (In one raid)' } },
+      { type: 'visit', maps: ['interchange'], spots: INTERCHANGE_SAFEROOM, text: { ru: 'Найти скрытую безопасную комнату TerraGroup на локации Развязка (за один рейд)', en: 'Locate the hidden TerraGroup saferoom on Interchange (In one raid)' } },
       { type: 'visit', maps: ['interchange'], text: { ru: 'Найти контейнер №14 и получить к нему доступ на локации Развязка (за один рейд)', en: 'Locate and access Container 14 on Interchange (In one raid)' } },
       { type: 'findQuestItem', maps: ['interchange'], text: { ru: 'Забрать кейс из углеволокна из контейнера №14 на локации Развязка (за один рейд)', en: 'Obtain the carbon fiber case from Container 14 on Interchange (In one raid)' } },
       { type: 'transit', maps: ['interchange'], spots: [{ map: 'interchange', transit: '7' }], text: { ru: 'Воспользоваться переходом с локации Развязка на локацию Улицы Таркова (за один рейд)', en: 'Use the transit from Interchange to Streets of Tarkov (In one raid)' } },
@@ -531,7 +555,7 @@ const quests: CuratedQuest[] = [
     experience: 100_000,
     objectives: [
       { type: 'shoot', count: 3, maps: ['customs'], shoot: { targets: ['AnyPmc'], fromHour: 22, untilHour: 8 }, text: { ru: 'Убить бойцов ЧВК в период с 22:00 до 8:00 на локации Таможня', en: 'Eliminate PMC operatives during 22:00-08:00 on Customs' } },
-      { type: 'plantItem', count: 3, maps: ['customs'], items: [DOGTAG_BEAR, DOGTAG_USEC], text: { ru: 'Заложить жетоны ЧВК в меченой комнате на локации Таможня', en: 'Stash PMC dogtags in the marked room on Customs' } },
+      { type: 'plantItem', count: 3, maps: ['customs'], items: [DOGTAG_BEAR, DOGTAG_USEC], spots: CUSTOMS_MARKED_ROOM, text: { ru: 'Заложить жетоны ЧВК в меченой комнате на локации Таможня', en: 'Stash PMC dogtags in the marked room on Customs' } },
       { type: 'shoot', count: 3, maps: ['woods'], shoot: { targets: ['AnyPmc'], fromHour: 22, untilHour: 8 }, text: { ru: 'Убить бойцов ЧВК в период с 22:00 до 8:00 на локации Лес', en: 'Eliminate PMC operatives during 22:00-08:00 on Woods' } },
       { type: 'plantItem', count: 3, maps: ['woods'], items: [DOGTAG_BEAR, DOGTAG_USEC], text: { ru: 'Заложить жетоны ЧВК в круге сектантов в заброшенной деревне на локации Лес', en: 'Stash PMC dogtags at the abandoned village marked circle on Woods' } },
       { type: 'shoot', count: 3, maps: STREETS, shoot: { targets: ['AnyPmc'], fromHour: 22, untilHour: 8 }, text: { ru: 'Убить бойцов ЧВК в период с 22:00 до 8:00 на локации Улицы Таркова', en: 'Eliminate PMC operatives during 22:00-08:00 on Streets of Tarkov' } },

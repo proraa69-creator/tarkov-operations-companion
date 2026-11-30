@@ -510,11 +510,25 @@ describe('«KORD BREACH» (Season 1): the season line tarkov.dev lacks', () => {
     expect(zones).toEqual([{ id: 'point-kb-camera-ural', mapId: 'shoreline', position: { x: -180.39, y: -38.31, z: 141.08 } }])
   })
 
-  it('the case of «Незваные гости» at the weather station and the power station, the first breach of «Капкан», the chimney transmitter', () => {
+  it('the case of «Незваные гости» at the weather station and the power station, the breaches of «Капкан», the chimney transmitter', () => {
     const quest = (id: string) => KORD_BREACH.quests.find((entry) => entry.id === id)!
     const spots = (id: string) => quest(id).objectives.map((objective) => (objective.spots ?? []).map((spot) => ('point' in spot ? `${spot.map} ${spot.point.x} ${spot.point.y} ${spot.point.z}` : '')))
-    expect(spots(KORD_BREACH_IDS.uninvitedGuests1)).toEqual([[], [], ['shoreline -506.08 -21.48 234.41'], ['shoreline -220.27 -34.11 195.17']])
+    const weatherStation = 'shoreline -506.08 -21.48 234.41'
+    const powerStation = 'shoreline -220.27 -34.11 195.17'
+    expect(spots(KORD_BREACH_IDS.uninvitedGuests1)).toEqual([[weatherStation, powerStation], [], [weatherStation], [powerStation]])
     expect(spots(KORD_BREACH_IDS.breakTheChain).flat()).toContain('customs 124.84 68.01 -63.57')
-    expect(spots(KORD_BREACH_IDS.stayClear)).toEqual([['shoreline -128.23 -4.26 -98.77'], [], []])
+    // the other two breaches come from the wiki's map (no height)
+    expect(spots(KORD_BREACH_IDS.stayClear)).toEqual([['shoreline -128.23 -4.26 -98.77'], ['shoreline -128 undefined -67.3'], ['shoreline -377.8 undefined -96']])
+  })
+
+  it('«Во имя человечества...» and «Исторические перспективы»: the Burger Spot panel, the saferoom exit, the marked room\'s door', () => {
+    const quest = (id: string) => KORD_BREACH.quests.find((entry) => entry.id === id)!
+    const spots = (id: string) => quest(id).objectives.filter((objective) => objective.spots?.length).map((objective) => objective.spots)
+    expect(spots(KORD_BREACH_IDS.nameOfHumanity)).toEqual([
+      [{ map: 'interchange', point: { id: 'kb-burger-spot-panel', x: -51.55, y: 36.86, z: -125.44 } }],
+      [{ map: 'interchange', extract: '7bdf4ff52b59f4bb8d60cc0ec90a932596b0f6ac' }],
+      [{ map: 'interchange', transit: '7' }],
+    ])
+    expect(spots(KORD_BREACH_IDS.historicalProspects)).toEqual([[{ map: 'customs', lockKey: '5780cf7f2459777de4559322' }]])
   })
 })
