@@ -9,6 +9,7 @@ import { ThumbScroll } from './ThumbScroll'
 import type { DeferMenuState } from './QuestDeferDialog'
 import { TakenCheck, useItemTaken, useTakenItemsMarks } from '../overview/TakenItems'
 import type { FlareCard } from '../raidprep/exitFlares'
+import { RaidBlocksSettings, RaidKitBlocks } from './RaidKitBlocks'
 
 export interface RaidNeedRow {
   key: string
@@ -62,11 +63,13 @@ export function RaidRequirementsPanel({ rows, deferredQuests = [], onDefer, comp
   const title = useBlockTitle('Требования рейда')
   // The phone (owner, 11.11.2026: «два ряда по два предмета… справа будет ползунок»): two columns, `compactRows` rows in sight.
   return <section className={`panel raid-needs${compactRows ? ' is-compact' : ''}`}>
-    <div className="panel-header"><div className="panel-title">{title}</div><span className="tag"><PackageCheck size={11} /> {rows.length}</span></div>
+    <div className="panel-header"><div className="panel-title">{title}</div><span className="tag"><PackageCheck size={11} /> {rows.length}</span><RaidBlocksSettings /></div>
     <div className="panel-body">
-      {rows.length > 0 && <ThumbScroll rows={compactRows}><div className="raid-needs-grid">
+      {/* «Взять медицину», «Взять патроны», «Взять гранаты» first (owner, 30.11.2026), each switched in the panel's settings */}
+      <ThumbScroll rows={compactRows}><div className="raid-needs-grid">
+        <RaidKitBlocks />
         {rows.map((row) => <RaidNeed row={row} key={row.key} onDefer={onDefer} compact={Boolean(compactRows)} />)}
-      </div></ThumbScroll>}
+      </div></ThumbScroll>
       {!rows.length && <p className="muted">{uiText('Для текущих заданий на этой карте нет предметов, которые нужно взять с собой или заложить.')}</p>}
       {rows.length > 0 && <p className="muted raid-needs-note">{uiText('Только ключи, сигналы и предметы, которые нужно заложить или пометить. Оружие и снаряжение квестов — в «Сбор на рейд».')}</p>}
       {deferredQuests.length > 0 && <p className="muted raid-needs-note raid-needs-deferred">{uiText('Не учтены отложенные квесты:')} {deferredQuests.map(({ name, term }) => `${uiText(name)}${term ? ` (${term})` : ''}`).join(', ')}</p>}

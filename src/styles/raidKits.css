@@ -1,0 +1,43 @@
+/* «Взять медицину / патроны / гранаты» in «Требования рейда» and the panel's settings (components/RaidKitBlocks.tsx). */
+.raid-kit { cursor: default; border-color: color-mix(in srgb, var(--brass, #c9b26a) 30%, var(--line-soft)); }
+.raid-kit:hover, .raid-kit:focus-visible { border-color: color-mix(in srgb, var(--brass, #c9b26a) 60%, var(--line-soft)); outline: none; }
+.raid-kit-title { display: inline-flex; align-items: center; gap: 5px; }
+.raid-kit-title svg { color: var(--brass, #c9b26a); flex: none; }
+.raid-kit-glyph { display: grid; place-items: center; color: var(--brass, #c9b26a); }
+.raid-kit-list li { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.raid-kit-list li span { display: grid; gap: 1px; }
+.raid-kit-resource { color: var(--text-muted); font-size: 10.5px; }
+.raid-kit-note { color: #e2cb8c; font-size: 10.5px; font-weight: 700; }
+.raid-kit-tier { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: #121410; font-size: 12px; font-weight: 900; }
+.raid-kit-tier.tier-s { background: #e0605a; }
+.raid-kit-tier.tier-a { background: #ec9a52; }
+.raid-kit-tier.tier-b { background: #e9cf5d; }
+.raid-kit-tier.tier-c { background: #93cf6b; }
+.raid-kit-tier.tier-d { background: #7fb2d9; }
+
+.raid-kit-backdrop { position: fixed; inset: 0; z-index: 3200; display: grid; place-items: center; padding: 16px; background: rgb(4 7 5 / 62%); backdrop-filter: blur(3px); }
+.raid-kit-dialog { width: min(860px, 100%); max-height: min(86vh, 760px); display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--line-soft); border-top: 2px solid var(--brass, #c9b26a); border-radius: 10px; background: var(--surf-1, #121713); box-shadow: 0 24px 60px rgb(0 0 0 / 55%); }
+.raid-kit-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.raid-kit-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.raid-kit-close:hover { background: rgb(255 255 255 / 8%); color: var(--text); }
+.raid-kit-dialog-body { overflow: auto; padding: 14px; }
+.raid-kit-hint { margin: 0 0 12px; font-size: 12px; }
+.raid-kit-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.raid-kit-choice { display: grid; align-content: start; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: 8px; background: rgb(255 255 255 / 2%); }
+.raid-kit-choice.is-chosen { border-color: color-mix(in srgb, var(--brass, #c9b26a) 70%, var(--line-soft)); background: color-mix(in srgb, var(--brass, #c9b26a) 7%, transparent); }
+.raid-kit-choice > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.raid-kit-piece { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 9px; align-items: center; padding: 5px; border-radius: 6px; cursor: default; }
+.raid-kit-piece:hover { background: rgb(255 255 255 / 5%); }
+.raid-kit-piece img { width: 40px; height: 40px; object-fit: contain; border-radius: 5px; background: var(--surf-0, #0c0f0d); }
+.raid-kit-piece span { display: grid; gap: 1px; min-width: 0; font-size: 12px; }
+.raid-kit-calibres { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.raid-kit-calibre { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: 8px; }
+.raid-kit-calibre > strong { color: var(--brass-strong, #e6cf8a); font-size: 12px; }
+
+.raid-blocks-settings { display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; padding: 0; border: 1px solid var(--line-soft); border-radius: 6px; background: rgb(255 255 255 / 4%); color: var(--text-muted); cursor: pointer; }
+.raid-blocks-settings:hover, .raid-blocks-settings.is-open { border-color: color-mix(in srgb, var(--brass, #c9b26a) 60%, var(--line-soft)); color: var(--brass-strong, #e6cf8a); }
+.raid-blocks-menu { position: fixed; z-index: 3300; width: 260px; display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--surf-1, #121713); box-shadow: 0 16px 40px rgb(0 0 0 / 50%); }
+.raid-blocks-menu .skill-timer-row span { display: grid; gap: 1px; }
+.raid-blocks-menu .skill-timer-row small { color: var(--text-muted); font-size: 10.5px; }
+.raid-kit.is-clickable { cursor: pointer; }
+.raid-blocks-menu .skill-timer-row > span { color: var(--text); font-size: 12.5px; font-weight: 600; }

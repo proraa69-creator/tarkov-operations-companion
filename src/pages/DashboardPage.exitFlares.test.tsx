@@ -54,7 +54,7 @@ function renderOverview(tasks: string[], deferred: Partial<Record<RaidMode, stri
   client.setQueryData(['tarkov-companion-data', 'pvp'], data)
   const view = render(<LocaleProvider><QueryClientProvider client={client}><AppStateProvider><DataProvider><MemoryRouter><DashboardPage /></MemoryRouter></DataProvider></AppStateProvider></QueryClientProvider></LocaleProvider>)
   const needs = view.container.querySelector('.raid-needs') as HTMLElement
-  const rows = () => [...needs.querySelectorAll('.raid-need')] as HTMLElement[]
+  const rows = () => [...needs.querySelectorAll('.raid-need:not(.raid-kit)')] as HTMLElement[]
   return { needs, rows, flareRows: () => rows().filter((row) => /РСП-30|RSP-30/.test(row.textContent ?? '')) }
 }
 
