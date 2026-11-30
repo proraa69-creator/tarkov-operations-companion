@@ -12265,3 +12265,17 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   0.6.0-356, build 1796023068056 (08:37:48 UTC), commit 1bb8bf30…-production; /api/health ok.
 - In it: reports 258, 260, 261, 263, 265; raid requirements' blocks and settings («Взять РСП»); Labs modules; AMG-10 in
   «Замена масла»; the quest audit; admin text selection, «Отправить шаблон»; the Battle Pass window off once for everyone.
+
+## 2026-11-30 17:20 — Claude: «Время в Таркове» as one list of ticks; «Сбор на рейд» trader and icon edges (claude/referral-steps dbb12145, not pushed)
+
+- Files: src/overview/InfoStatCard.tsx (+test), infoCardClock.ts, infoCard.css, src/main.tsx (the app run's start), src/styles/questConditions.css.
+- The time in Tarkov is always shown, no tick; the gear is one list: «Сброс торговцев», «Таймер рейда», «Документы боевого
+  пропуска» (phone: «Пресеты экрана» too). The old «restock» / «raid-timer» views are read as ticked lines; restock never chosen
+  shows when traders are picked in Settings. More than 3 traders: two columns (one under 250 px).
+- «Прошлый рейд · Завод»: the duration in this run of the app, the date («22 нояб.») when it ended before the app started
+  (sessionStorage `raidos-app-session-started`, set in main.tsx).
+- «Сбор на рейд»: trader circle 20 → 40 px; item icons cut in by 2.5 % (object-view-box, clip-path fallback) — the game icon's
+  1 px grey frame left light stripes at the rounded edges. Checked in an offscreen Electron window.
+- Tests: InfoStatCard 12/12, src/overview + i18n + Dashboard + screen 367/367, typecheck, eslint. The full run's other failures
+  are this PC's: timeouts at 5 s (pass with 30 s), appVersion's «E:\E:\» path, AdminPanel's LF source check, electron updater.
+- Not in a release yet: 357 waits for the owner's word.
