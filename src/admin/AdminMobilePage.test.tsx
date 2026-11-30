@@ -73,6 +73,41 @@ describe('mobile admin dashboard', () => {
     expect(await screen.findByText('0 успешных платежей')).toBeInTheDocument()
   })
 
+  // Owner, 30.11.2026: «появляются уведомления, что у меня новое сообщение, а чат сам не обновился. Нужно, чтобы чат
+  // обновлялся сам в реальном времени». The server's long polling wakes the open chat; so does the app coming back.
+  it('the open chat shows a player\'s new message the moment the server signals it, and again when the app comes back', async () => {
+    const user = userEvent.setup()
+    const accountId = 'c'.repeat(24)
+    let signal: (() => void) | undefined
+    mocks.watchReports.mockImplementation((onChange: () => void) => { signal = onChange; return new Promise(() => {}) })
+    mocks.supportThreads.mockResolvedValue({
+      threads: [{ accountId, email: 'live@example.com', lastMessage: { id: 1, author: 'user', text: 'Первое', createdAt: '2026-11-30T10:00:00.000Z', read: false }, lastAt: '2026-11-30T10:00:00.000Z', unread: 1 }],
+      total: 1, unread: 1,
+    })
+    const first = { id: 1, author: 'user', text: 'Первое', createdAt: '2026-11-30T10:00:00.000Z', read: false }
+    const second = { id: 2, author: 'user', text: 'Второе, только что', createdAt: '2026-11-30T10:00:05.000Z', read: false }
+    mocks.supportThread.mockResolvedValue({ account: { id: accountId, email: 'live@example.com' }, messages: [first] })
+
+    render(<AdminMobilePage />)
+    // one request waits on the server from the start, whatever the section
+    await waitFor(() => expect(mocks.watchReports).toHaveBeenCalled())
+    await user.click(tab('Чаты'))
+    await user.click(await screen.findByText('live@example.com'))
+    expect((await screen.findAllByText('Первое')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Второе, только что')).toBeNull()
+
+    // the player writes: the server answers the waiting request, and the open chat reads its messages again at once
+    mocks.supportThread.mockResolvedValue({ account: { id: accountId, email: 'live@example.com' }, messages: [first, second] })
+    act(() => signal!())
+    expect(await screen.findByText('Второе, только что')).toBeInTheDocument()
+
+    // the app back on the screen (a request that waited while it slept may never answer): read again at once
+    const third = { id: 3, author: 'user', text: 'Пока вас не было', createdAt: '2026-11-30T10:05:00.000Z', read: false }
+    mocks.supportThread.mockResolvedValue({ account: { id: accountId, email: 'live@example.com' }, messages: [first, second, third] })
+    act(() => { window.dispatchEvent(new Event('focus')) })
+    expect(await screen.findByText('Пока вас не было')).toBeInTheDocument()
+  })
+
   it('filters users by billing region and answers or permanently deletes a support chat', async () => {
     const user = userEvent.setup()
     const accountId = 'b'.repeat(24)

@@ -1,5 +1,5 @@
 import { EftCasesTable } from '../reports/EftCasesTable'
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
@@ -141,6 +141,10 @@ export function AdminMobilePage() {
   const [chatsTick, setChatsTick] = useState(0)
   // «Отчёты» read again: something changed on the server, or a button here.
   const [reportsTick, setReportsTick] = useState(0)
+  // Anything in the reports or the chats changed on the server (its long polling), or the app came back on the screen: the
+  // open chat reads its messages again at once (owner, 30.11.2026: «появляются уведомления, что у меня новое сообщение,
+  // а чат сам не обновился. Нужно, чтобы чат обновлялся сам в реальном времени»).
+  const [liveTick, setLiveTick] = useState(0)
   const [sheet, setSheet] = useState<'streamers' | 'referrals' | 'ads' | 'news' | 'stickers' | null>(null)
   // «Пригласи друга» appears once the server has «Привлечение друзей» (an older one answers 404); known from the last time.
   const [referrals, setReferrals] = useState(() => adminKept(adminPaths.referrals('', 'invited')) !== null)
@@ -196,14 +200,32 @@ export function AdminMobilePage() {
   const chatChanged = useCallback(() => setChatsTick((value) => value + 1), [])
   const reportsChanged = useCallback(() => setReportsTick((value) => value + 1), [])
 
-  // «Эта таблица должна в режиме онлайн пополняться» (owner, 05.11.2026): while «Отчёты» is on the screen, one request waits
-  // on the server for the next change (src/reports/reportEvents.ts); nothing asks while it is not.
+  // «Эта таблица должна в режиме онлайн пополняться» (owner, 05.11.2026), and the chats in real time (owner, 30.11.2026): while
+  // the app is open, one request waits on the server for the next change of the reports or the chats (src/reports/reportEvents.ts)
+  // and is answered the moment a player writes. It wakes the table, the list of chats and the open chat at once.
+  const liveChanged = useCallback(() => {
+    setReportsTick((value) => value + 1)
+    setChatsTick((value) => value + 1)
+    setLiveTick((value) => value + 1)
+  }, [])
   useEffect(() => {
-    if (section !== 'requests') return
     const stop = new AbortController()
-    void adminApi.watchReports(reportsChanged, stop.signal, setEftCount)
+    void adminApi.watchReports(liveChanged, stop.signal, setEftCount)
     return () => stop.abort()
-  }, [section, reportsChanged])
+  }, [liveChanged])
+  // Back on the screen (the phone woke, the Mac window came forward): a request that waited while the app slept may never
+  // answer, so everything is read again at once instead of after the next wait.
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') liveChanged() }
+    window.addEventListener('focus', liveChanged)
+    window.addEventListener('online', liveChanged)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('focus', liveChanged)
+      window.removeEventListener('online', liveChanged)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [liveChanged])
 
   // A notification, tapped or seen as the banner: «Отчёты» with its report at hand (owner, 05.11.2026: «мне приходит уведомление»).
   const openReportRow = useCallback((id: number) => {
@@ -408,7 +430,7 @@ export function AdminMobilePage() {
 
       {selected && <UserSheet detail={selected} onClose={() => setSelected(null)} onUpdated={updateSelected} onOpenChat={openChat} />}
       {selectedReport && <ReportSheet detail={selectedReport} onClose={() => setSelectedReport(null)} onOpenChat={openChat} onUpdated={(report) => { setSelectedReport(report); reportsChanged() }} />}
-      {selectedThread && <ChatSheet key={`${selectedThread}:${threadAnswer?.id ?? ''}`} accountId={selectedThread} answer={threadAnswer} onClose={() => { setSelectedThread(null); setThreadAnswer(null) }} onChanged={chatChanged} onOpenProfile={openProfile} />}
+      {selectedThread && <ChatSheet key={`${selectedThread}:${threadAnswer?.id ?? ''}`} accountId={selectedThread} answer={threadAnswer} onClose={() => { setSelectedThread(null); setThreadAnswer(null) }} onChanged={chatChanged} onOpenProfile={openProfile} liveTick={liveTick} />}
       {profileOf && <ProfileSheet accountId={profileOf.accountId} name={profileOf.name} onClose={() => setProfileOf(null)} onOpenChat={openChat} />}
       {sheet === 'streamers' && <StreamersSheet onClose={() => setSheet(null)} />}
       {sheet === 'referrals' && <ReferralsSheet onClose={() => setSheet(null)} />}
@@ -843,7 +865,7 @@ function UserSheet({ detail, onClose, onUpdated, onOpenChat }: { detail: AdminUs
   </div></SheetPortal>
 }
 
-function ChatSheet({ accountId, answer, onClose, onChanged, onOpenProfile }: { accountId: string; answer?: SupportReportAnswer | null; onClose: () => void; onChanged: () => void; onOpenProfile: (accountId: string, name?: string) => void }) {
+function ChatSheet({ accountId, answer, onClose, onChanged, onOpenProfile, liveTick = 0 }: { accountId: string; answer?: SupportReportAnswer | null; onClose: () => void; onChanged: () => void; onOpenProfile: (accountId: string, name?: string) => void; liveTick?: number }) {
   const [detail, setDetail] = useState<AdminSupportDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [deleting, setDeleting] = useState(false)
@@ -866,12 +888,20 @@ function ChatSheet({ accountId, answer, onClose, onChanged, onOpenProfile }: { a
 
   useEffect(() => {
     const initial = window.setTimeout(() => void load(), 0)
+    // A fallback only: the server's signal (`liveTick`) brings a new message within a second.
     const timer = window.setInterval(() => void load(), 30_000)
     return () => {
       window.clearTimeout(initial)
       window.clearInterval(timer)
     }
   }, [load])
+  // Real time (owner, 30.11.2026): a player's message, a reaction or an edit on the server, or the app back on the screen.
+  const seenTick = useRef(liveTick)
+  useEffect(() => {
+    if (seenTick.current === liveTick) return
+    seenTick.current = liveTick
+    void load()
+  }, [liveTick, load])
 
   // Sent at once, the box and the keyboard ready for the next one (owner, 15.11.2026: «после отправки сообщения нельзя
   // сразу отправить второе… Отправка долго думает»): the server's message joins the conversation as it comes, nothing is
