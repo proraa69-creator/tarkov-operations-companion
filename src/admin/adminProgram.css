@@ -1,0 +1,24 @@
+/*
+ * The PC app's base pieces that its admin sections use and the admin app does not have (src/styles/global.css,
+ * src/styles/pages.css, src/account/account.css), in the admin app's colours. Only inside the windows of
+ * src/admin/AdminProgramSheet.tsx: it puts this file in its `@scope (.admin-program-sheet)`.
+ */
+.panel { border-radius: 14px; }
+.panel-header { min-height: 48px; padding: 0 17px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); }
+.panel-header > div { display: grid; gap: 4px; padding: 10px 0; }
+.panel-title { color: var(--text); font-size: 12px; font-weight: 820; letter-spacing: .08em; text-transform: uppercase; }
+.panel-body { padding: 17px; }
+.eyebrow { text-transform: uppercase; }
+.brass { color: var(--green); }
+.dim { color: var(--text-dim); }
+.mono { font-family: "Roboto Mono", "Cascadia Code", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.button { cursor: pointer; font: inherit; font-weight: 700; }
+.button.small { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.button.ghost { background: transparent; }
+.input { min-width: 220px; }
+.link-button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--green); font: inherit; font-weight: 750; cursor: pointer; }
+.link-button:hover { text-decoration: underline; }
+.segmented-filter { display: flex; flex-wrap: wrap; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--surf-1); }
+.segmented-filter button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; color: var(--text-dim); background: transparent; cursor: pointer; font-size: 12px; }
+.segmented-filter button.active { color: var(--text); background: color-mix(in srgb, var(--green) 18%, var(--surf-2)); }
+textarea.input { min-height: 64px; padding: 10px 11px; resize: vertical; }

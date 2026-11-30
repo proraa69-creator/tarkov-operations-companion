@@ -60,3 +60,15 @@ body { margin: 0; min-width: 320px; background: #060807; }
 :root[data-admin-win] body::before { content: ''; position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: 34px; -webkit-app-region: drag; }
 :root[data-admin-win] .admin-standalone-session { padding-right: 150px; -webkit-app-region: drag; }
 :root[data-admin-win] .admin-standalone-session button { -webkit-app-region: no-drag; }
+
+/* Wide windows (the Mac and Windows apps): a window in the middle of the screen, not the phone's sheet from the bottom
+   (owner, 01.12.2026, «Обновление» opened small and cut off at the bottom: «смотри как открывается окно обновлений»).
+   The phone keeps its sheets. `html:root` outweighs the phone's window rules of src/styles/mobile.css. */
+@media (min-width: 900px) {
+  html:root[data-layout="mobile"] .admin-sheet-backdrop { align-items: center; padding: 48px 32px; }
+  html:root[data-layout="mobile"] .admin-sheet-backdrop > .admin-user-sheet { max-height: calc(100dvh - 96px); border-radius: 18px; animation: admin-window-in .2s ease-out; }
+  html:root[data-layout="mobile"] .admin-sheet-backdrop > .admin-wide-sheet { width: min(980px, 100%); min-height: min(620px, calc(100dvh - 96px)); }
+  html:root[data-layout="mobile"] .admin-sheet-backdrop > .admin-chat-sheet { height: min(820px, calc(100dvh - 96px)); }
+}
+@keyframes admin-window-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html:root[data-layout="mobile"] .admin-sheet-backdrop > .admin-user-sheet { animation: none; } }

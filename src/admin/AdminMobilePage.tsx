@@ -4,8 +4,8 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
-  Activity, ArrowLeft, CalendarDays, Check, ChevronDown, ChevronRight, Clock3, CreditCard, Gift, ImagePlus, LineChart, LoaderCircle,
-  Maximize2, Megaphone, MessagesSquare, MessageSquareWarning, Newspaper, Paperclip, Radio, RefreshCw, Search, Send, Shield, ShieldCheck, Smartphone, Sticker, Trash2, UserPlus, UserRound, Users, Wifi, WifiOff, X,
+  Activity, ArrowLeft, BellRing, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, CreditCard, Flag, Gift, ImagePlus, LayoutGrid, LineChart, LoaderCircle,
+  Maximize2, Megaphone, MessagesSquare, MessageSquareWarning, Newspaper, Paperclip, Power, Radio, RefreshCw, Search, Send, Shield, ShieldCheck, Smartphone, Sticker, Trash2, UserPlus, UserRound, Users, Wifi, WifiOff, X,
 } from 'lucide-react'
 import { uiLabel, uiText } from '../i18n/renderText'
 import { prepareNoticeImage } from '../notices/imageResize'
@@ -45,6 +45,16 @@ import { SheetPortal } from './SheetPortal'
  * editor load only when opened (src/admin/stickers/), with the segmenter and the fonts.
  */
 const StickerPacksSheet = lazy(() => import('./stickers/StickerPacksSheet').then((module) => ({ default: module.StickerPacksSheet })))
+// The PC app's admin sections (src/admin/AdminProgramSheet.tsx), loaded when one is opened.
+const AdminProgramSheet = lazy(() => import('./AdminProgramSheet'))
+type ProgramSheet = 'notices' | 'surveys' | 'banner' | 'features' | 'blocks'
+const PROGRAM_BUTTONS: ReadonlyArray<{ id: ProgramSheet; label: string; icon: typeof Megaphone }> = [
+  { id: 'notices', label: 'Объявления', icon: BellRing },
+  { id: 'surveys', label: 'Опросы', icon: ClipboardList },
+  { id: 'banner', label: 'Баннер', icon: Flag },
+  { id: 'features', label: 'Функции', icon: Power },
+  { id: 'blocks', label: 'Блоки', icon: LayoutGrid },
+]
 
 /**
  * The admin app's sections, one bottom bar (owner, 20.10.2026: «снизу панель управления: сводка, платежи, пользователи,
@@ -148,7 +158,7 @@ export function AdminMobilePage() {
   // а чат сам не обновился. Нужно, чтобы чат обновлялся сам в реальном времени»).
   const [liveTick, setLiveTick] = useState(0)
   const badgeCheck = useRef<(() => void) | null>(null)
-  const [sheet, setSheet] = useState<'streamers' | 'referrals' | 'ads' | 'news' | 'stickers' | null>(null)
+  const [sheet, setSheet] = useState<'streamers' | 'referrals' | 'ads' | 'news' | 'stickers' | ProgramSheet | null>(null)
   // «Пригласи друга» appears once the server has «Привлечение друзей» (an older one answers 404); known from the last time.
   const [referrals, setReferrals] = useState(() => adminKept(adminPaths.referrals('', 'invited')) !== null)
   // «Стримеры» → красный счётчик новых заявок на вывод (owner, 25.11.2026).
@@ -386,6 +396,8 @@ export function AdminMobilePage() {
           <button type="button" onClick={() => setSheet('ads')}><Megaphone size={18} /><span>{uiText('Реклама')}</span><ChevronRight size={16} /></button>
           <button type="button" onClick={() => setSheet('news')}><Newspaper size={18} /><span>{uiLabel('Обновление')}</span><ChevronRight size={16} /></button>
           <button type="button" onClick={() => setSheet('stickers')}><Sticker size={18} /><span>{uiText('Стикеры')}</span><ChevronRight size={16} /></button>
+          {/* What the PC app's «Админ панель» has (owner, 01.12.2026: «добавь сюда функции из админ приложения с самой программой»). */}
+          {PROGRAM_BUTTONS.map(({ id, label, icon: Icon }) => <button type="button" key={id} onClick={() => setSheet(id)}><Icon size={18} /><span>{uiLabel(label)}</span><ChevronRight size={16} /></button>)}
         </div>
         {!overview.data && overview.error && <AdminFailure text={overview.error} onRetry={refresh} />}
         <OverviewCards data={overview.data} refreshKey={version} />
@@ -446,6 +458,7 @@ export function AdminMobilePage() {
       {sheet === 'ads' && <AdsSheet onClose={() => setSheet(null)} />}
       {sheet === 'news' && <AdminNewsSheet request={adminApi.ownerRequest} onClose={() => setSheet(null)} />}
       {sheet === 'stickers' && <Suspense fallback={<div className="admin-sheet-backdrop"><AdminLoading /></div>}><StickerPacksSheet onClose={() => setSheet(null)} /></Suspense>}
+      {sheet && PROGRAM_BUTTONS.some((entry) => entry.id === sheet) && <Suspense fallback={<div className="admin-sheet-backdrop"><AdminLoading /></div>}><AdminProgramSheet id={sheet as ProgramSheet} request={adminApi.ownerRequest} onClose={() => setSheet(null)} /></Suspense>}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Eye, EyeOff, History, LoaderCircle, Megaphone, Pencil } from 'lucide-react'
 import { uiLabel } from '../i18n/renderText'
 import { setAnnouncement } from './announcement'
+import type { AdminRequest } from '../admin/ownerAccess'
 
 const MAX = 500
 const PATH = '/v1/accounts/me/admin/announcement'
@@ -27,8 +28,9 @@ const when = (value: string) => { try { return dateTime.format(new Date(value)) 
  * empty every time (owner, 16.10.2026: «В банере тоже не должно сохранятся предыдущее уведомление»); the past banners
  * are kept in «История баннеров». The owner writes Russian; foreign players get the English made at the save.
  */
-export function OwnerAnnouncementPanel() {
-  const request = window.tarkovDesktop?.serviceRequest
+export function OwnerAnnouncementPanel({ request: given }: { request?: AdminRequest } = {}) {
+  // The admin app (src/admin/AdminProgramSheet.tsx) gives its own; the PC app's panel goes through its gateway.
+  const request: AdminRequest | undefined = given ?? window.tarkovDesktop?.serviceRequest
   const [text, setText] = useState('')
   const [saved, setSaved] = useState<Saved | null>(null)
   const [history, setHistory] = useState<HistoryEntry[] | null>(null)

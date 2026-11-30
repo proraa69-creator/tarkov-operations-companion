@@ -106,6 +106,15 @@ const ROUTES: Array<{ methods: Method[]; path: RegExp }> = [
   { methods: ['GET'], path: /^\/v1\/accounts\/me$/ },
   // Owner mobile dashboard (server/src/routes/ownerAdmin.ts). The server returns 404 for non-owners.
   { methods: ['GET'], path: /^\/v1\/accounts\/me\/admin\/overview$/ },
+  // The PC app's admin sections in the admin app (owner, 01.12.2026: «добавь сюда функции из админ приложения с самой
+  // программой»): «Баннер», «Функции», «Блоки», «Объявления», «Опросы» — the same routes as electron/serviceGateway.ts.
+  { methods: ['GET', 'PUT'], path: /^\/v1\/accounts\/me\/admin\/(?:announcement|features|trial-features)$/ },
+  { methods: ['GET'], path: /^\/v1\/accounts\/me\/admin\/announcement\/history$/ },
+  { methods: ['GET', 'POST'], path: /^\/v1\/accounts\/me\/admin\/notices(?:\?kind=(?:announcement|survey))?$/ },
+  { methods: ['POST'], path: /^\/v1\/accounts\/me\/admin\/(?:notices\/images|notices\/\d{1,12}\/withdraw|surveys)$/ },
+  { methods: ['GET'], path: /^\/v1\/accounts\/me\/admin\/(?:notices\/\d{1,12}\/images\/\d|surveys\/\d{1,12}\/results)$/ },
+  { methods: ['GET', 'PUT'], path: /^\/v1\/accounts\/me\/admin\/overview-defaults$/ },
+  { methods: ['POST'], path: /^\/v1\/accounts\/me\/admin\/overview-defaults\/reset$/ },
   { methods: ['GET'], path: /^\/v1\/accounts\/me\/admin\/online$/ },
   { methods: ['GET'], path: /^\/v1\/accounts\/me\/admin\/online-stats\?days=\d{1,2}$/ },
   // «Телефоны» of «Сводка» (owner, 23.11.2026): phones signed in by system and who is in each app now.
@@ -326,6 +335,8 @@ function requestTimeout(method: Method, path: string, gated: boolean) {
   if (LIVE_WAIT.test(path)) return 45_000
   if (gated) return 60_000
   if (path === '/v1/bug-reports' || (method === 'POST' && path === '/v1/me/support/messages')) return 180_000
+  // A notice's photo goes whole, as in the PC app (electron/serviceGateway.ts).
+  if (path === '/v1/accounts/me/admin/notices/images') return 60_000
   // A sticker (≤ 512 KB) from the owner's phone network.
   if (method === 'POST' && /^\/v1\/accounts\/me\/admin\/stickers\/packs\/[a-f0-9]{24}\/stickers$/.test(path)) return 60_000
   if (path.startsWith('/v1/map-updates') || path.startsWith('/v1/announcement') || path.startsWith('/v1/me/social-events') || path.startsWith('/v1/accounts/me/admin/requests/events')) return 45_000
