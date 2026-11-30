@@ -34,7 +34,9 @@ describe('«Модули на лабе» (owner, 30.11.2026)', () => {
     const point = both[0]
     expect(point.itemId).toBe(point.moduleItems![0].itemId)
     expect(point.moduleItems![0].chance).toBeGreaterThanOrEqual(point.moduleItems![1].chance)
-    expect(point.description).toMatch(/^Передовой (блок усилителя GPS сигнала|преобразователь тока): .+ % за рейд · Передовой/)
+    // the names only, no chances (owner, 30.11.2026)
+    expect(point.description).toMatch(/^Передовой (блок усилителя GPS сигнала|преобразователь тока) · Передовой (блок усилителя GPS сигнала|преобразователь тока)$/)
+    expect(point.description).not.toMatch(/%/)
     expect(point.possibleSpawn).toBe(true)
   })
 

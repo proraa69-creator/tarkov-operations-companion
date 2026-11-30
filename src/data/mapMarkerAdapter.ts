@@ -959,7 +959,8 @@ function adaptLabModules(map: GameMap, items: Map<string, Item>): MapMarker[] {
       type: 'cache',
       layerId: 'loot.module',
       title: name(modules[0].itemId),
-      description: modules.map((module) => `${name(module.itemId)}: ${chanceText(module.chance)} за рейд`).join(' · '),
+      // the names only (owner, 30.11.2026: «убери все вот эти надписи… без этого описания с процентами»)
+      description: modules.map((module) => name(module.itemId)).join(' · '),
       meta: items.get(modules[0].itemId)?.shortName,
       itemId: modules[0].itemId,
       moduleItems: modules,
