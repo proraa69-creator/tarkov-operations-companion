@@ -34,3 +34,8 @@ npm run mac:ios -- "iPhone 17"  # a simulator by name
 ## iPhone admin app
 
 `.github/workflows/ios-admin-ipa.yml` builds an unsigned IPA from `ios-admin/` on every push to `claude/admin-apps`.
+
+To install it, take the artifact of the run (`Admin-Panel-iOS-<version>-<sha>`, kept 14 days) and sideload the IPA with
+Sideloadly and the owner's Apple ID, as before: the phone by cable, the IPA dropped in, Start. With a free Apple ID it
+has to be installed again every 7 days. The same bundle id (`com.raidos.adminpanel`) replaces the old copy and keeps
+its sign-in. Notifications come while the app is open (the server's long polling): a sideloaded app gets no pushes.
