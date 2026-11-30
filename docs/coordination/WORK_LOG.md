@@ -12255,3 +12255,13 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   31 zone points in 11 quests were hidden behind one zone id; «Разведка боем» stand-in zone; 6 KORD BREACH points.
 - Still without a point (no source has the place): «Судовая электрика» ×4 (Icebreaker), 10 KORD BREACH objectives.
 - Local test failures as before only (owner-exe /tmp, Linux updater, appVersion E:\E:\, AdminPanelPage CRLF, map tests under load).
+
+## 2026-11-30 15:43 — Claude: release 0.6.0.356 is out
+
+- Owner: «Да, отправляй», then «стоп» / «не публикуй» (the service and the timer were stopped; nothing went out), then the raid
+  requirements' blocks and «можешь публиковать все вместе», «публикуй приложение сейчас».
+- The first gate (1d61b7e6) failed on tests of the moved exit-flare switch and the phone's window rule; fixed in 1bb8bf30.
+- Gate green 15:32, `systemctl start raidos-release.service` by hand (owner's word), timer started again. version.json
+  0.6.0-356, build 1796023068056 (08:37:48 UTC), commit 1bb8bf30…-production; /api/health ok.
+- In it: reports 258, 260, 261, 263, 265; raid requirements' blocks and settings («Взять РСП»); Labs modules; AMG-10 in
+  «Замена масла»; the quest audit; admin text selection, «Отправить шаблон»; the Battle Pass window off once for everyone.
