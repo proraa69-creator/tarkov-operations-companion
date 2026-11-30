@@ -138,7 +138,10 @@ export function createDataRouter(gateway: DataGateway, guard: express.RequestHan
       entry.references ??= priceReferences(entry.raw.toString('utf8'))
       const references = entry.references
       const body = req.body && typeof req.body === 'object' ? req.body as { sightings?: unknown } : {}
-      res.json(players.submit(String(res.locals.accountId), mode, body.sightings, (itemId) => references.get(itemId)))
+      const result = players.submit(String(res.locals.accountId), mode, body.sightings, (itemId) => references.get(itemId))
+      // One line per sending (owner, 30.11.2026: a price read on the flea did not reach the item card): counts only, no account.
+      console.log(`${new Date().toISOString()} [flea] sightings ${mode}: accepted ${result.accepted}, pending ${result.pending}, rejected ${result.rejected}`)
+      res.json(result)
     } catch (error) { next(error) }
   })
   // «Торговля»: the statistics built a few times a day (services/tradingStats.ts), the same bytes for everyone.

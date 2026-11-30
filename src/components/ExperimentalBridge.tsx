@@ -3,7 +3,7 @@ import { uiText } from '../i18n/renderText'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTarkovData } from '../data/DataProvider'
 import { useQueryClient } from '@tanstack/react-query'
-import { refreshLivePrices, useLivePrices, withLivePrice } from '../data/livePrices'
+import { currentLivePrices, useLivePrices, withLivePrice } from '../data/livePrices'
 import { useAppState } from '../state/AppState'
 import { createItemMatcher, matchNearest } from '../overlay/itemMatch'
 import { createTooltipMatcher, foldTooltipText, type ItemNameVariant, type TooltipCandidate, type TooltipMatcher } from '../overlay/tooltipMatch'
@@ -205,15 +205,18 @@ export function ExperimentalBridge() {
     return api.onQuery((query) => {
       const { data, state, matcher, tooltipMatcher, itemsById, keepRows, live, queryClient } = latest.current
       const progress = state.activeProfile.modes[state.raidMode]
-      // The next look has the server's prices of now.
-      refreshLivePrices(queryClient, state.raidMode)
+      // The card waits for the server's prices of now (owner, 30.11.2026: «и когда человек запрашивает информацию о
+      // предмете, эта цена должна быть тоже обновлена сразу»): at most a moment, then what the app keeps.
+      const pricesNow = currentLivePrices(queryClient, state.raidMode).catch(() => live)
       // Two independent parts of the card: the keep badge («Что не продавать») and who of the friends / squad needs the item.
-      const card = (item: Item, source?: ItemOverlayInfo['source']): ItemOverlayPayload => ({
+      const cardWith = (prices: typeof live, item: Item, source?: ItemOverlayInfo['source']): ItemOverlayPayload => ({
         // «Значок «Каппа» только на недостающих» (Kappa page): no Kappa badge on items already checked in this mode.
-        ...describeItem(withLivePrice(item, state.raidMode, live), data.quests, progress, state.raidMode, keepBadge(keepRows.get(item.id)), isKappaBadgeMissingOnly() ? loadCollected(state.raidMode) : undefined),
+        ...describeItem(withLivePrice(item, state.raidMode, prices ?? live), data.quests, progress, state.raidMode, keepBadge(keepRows.get(item.id)), isKappaBadgeMissingOnly() ? loadCollected(state.raidMode) : undefined),
         ...(mateNeedsItem(state.raidMode, item.id) ? { mate: true, mateNames: mateNamesFor(state.raidMode, item.id) ?? [] } : {}),
         ...(source ? { source } : {}),
       })
+      const answer = (id: number, item: Item | null | undefined, missing: ItemOverlayPayload, source?: ItemOverlayInfo['source']) =>
+        void pricesNow.then((prices) => api.answer(id, item ? cardWith(prices, item, source) : missing))
       if (query.kind === 'item') {
         const { input } = query
         if (input.language) noteGameLanguage(input.language)
@@ -228,12 +231,12 @@ export function ExperimentalBridge() {
           source = remembered ? 'memory' : input.remember ? 'retry' : undefined
           if (item && !remembered && input.remember?.length) rememberReadings(tooltipMatcher, input.remember, item)
         } else item = (input.lines?.length ? matchNearest(matcher, input.lines) : null) ?? matcher(input.text)
-        void api.answer(query.id, item ? card(item, source) : { state: 'not-found', text: input.text } satisfies ItemOverlayPayload)
+        answer(query.id, item, { state: 'not-found', text: input.text } satisfies ItemOverlayPayload, source)
         return
       }
       if (query.kind === 'item-id') {
         const item = itemsById.get(query.input.id)
-        void api.answer(query.id, item ? card(item, 'picture') : { state: 'not-found' } satisfies ItemOverlayPayload)
+        answer(query.id, item, { state: 'not-found' } satisfies ItemOverlayPayload, 'picture')
         return
       }
       if (query.kind === 'item-candidates') {
@@ -247,10 +250,10 @@ export function ExperimentalBridge() {
       }
       if (query.kind === 'item-picture') {
         const { input } = query
-        void checkPicture(tooltipMatcher, itemsById, input).then(({ item, reason, report }) => {
+        void Promise.all([checkPicture(tooltipMatcher, itemsById, input), pricesNow]).then(([{ item, reason, report }, prices]) => {
           // Found only by its picture: the readings are remembered as this item.
           if (item) rememberReadings(tooltipMatcher, input.texts, item)
-          const answer: PictureAnswer<ItemOverlayPayload> = { payload: item ? card(item, 'picture') : { state: 'not-found', text: input.texts[0] ?? '' }, reason, candidates: report }
+          const answer: PictureAnswer<ItemOverlayPayload> = { payload: item ? cardWith(prices, item, 'picture') : { state: 'not-found', text: input.texts[0] ?? '' }, reason, candidates: report }
           return api.answer(query.id, answer)
         }).catch(() => api.answer(query.id, null))
       }

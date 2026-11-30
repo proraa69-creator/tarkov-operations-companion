@@ -13,10 +13,11 @@ import { onSightingsSent, useScreenPricesVersion, withScreenPrices } from './scr
  * minute (server/src/services/priceMirror.ts, ~90 KB compressed; 60 requests at once cost ~0.3 s measured on the owner's PC), while the whole catalog comes every 10 minutes
  * (catalogRefresh.ts). Only through our server: a development build keeps the catalog's prices.
  */
-// Every 30 s while a page with prices is open (owner, 26.11.2026: «все это должно происходить моментально»): another
-// player's price read on his screen reaches it within half a minute; this app's own at once (screenFleaPrices.ts), and
-// the server's are asked again as soon as it took them. The item card asks on its looks instead (refreshLivePrices).
-export const LIVE_PRICES_MS = 30_000
+// Every 15 s while a page with prices is open (owner, 26.11.2026: «все это должно происходить моментально»; 30.11.2026:
+// «все игроки берут новую цену уже с сервера»): another player's price read on his screen reaches it within that; this
+// app's own at once (screenFleaPrices.ts), and the server's are asked again as soon as it took them. The item card asks
+// on each look instead (currentLivePrices).
+export const LIVE_PRICES_MS = 15_000
 const MINUTE_MS = 60_000
 
 export interface LivePrices {
@@ -53,7 +54,7 @@ const livePricesQuery = (mode: RaidMode) => ({
 /**
  * This mode's minute prices while a page that shows them is open (null until the first answer, or off the server), with
  * the prices the player's own screen showed over them (src/data/screenFleaPrices.ts). Not `enabled`: never asked for by
- * itself, only what a page or refreshLivePrices asked for.
+ * itself, only what a page or currentLivePrices asked for.
  */
 export function useLivePrices(mode: RaidMode, enabled = true): LivePrices | null {
   const screen = useScreenPricesVersion()
@@ -66,11 +67,16 @@ export function useLivePrices(mode: RaidMode, enabled = true): LivePrices | null
 }
 
 /**
- * A mode's minute prices asked for again when older than a period (or once the app's own were sent), not waited for:
- * the item card does this on its looks instead of asking every half minute all the time — its next look has them.
+ * This mode's prices as they are now, for the item card (owner, 30.11.2026: «как только я зашел в барахолку, подхватывается
+ * цена… сервер уже моментально отдает новую цену»): the server asked when its answer is over ten seconds old, waited for at
+ * most `waitMs` (then what is kept), with the player's own screen prices over it.
  */
-export function refreshLivePrices(client: QueryClient, mode: RaidMode) {
-  if (dataRoute() === 'gateway') void client.prefetchQuery({ ...livePricesQuery(mode), staleTime: LIVE_PRICES_MS })
+export async function currentLivePrices(client: QueryClient, mode: RaidMode, waitMs = 1_500): Promise<LivePrices | null> {
+  const kept = () => (client.getQueryData(['live-prices', mode]) as LivePrices | undefined) ?? null
+  if (dataRoute() !== 'gateway') return withScreenPrices(kept(), mode)
+  const asked = client.fetchQuery({ ...livePricesQuery(mode), staleTime: 10_000 }).catch(() => null)
+  const fresh = await Promise.race([asked, new Promise<null>((resolve) => setTimeout(() => resolve(null), waitMs))])
+  return withScreenPrices(fresh ?? kept(), mode)
 }
 
 /** The item with this mode's flea quote at the minute's price: the lowest offer now, else the 24-hour average (steadyFleaPrice). */
