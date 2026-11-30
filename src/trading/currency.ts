@@ -1,21 +1,22 @@
 import type { FleaRates } from '../import/fleaScreen'
 
-export type Currency = '₽' | '$' | '€'
-export const CURRENCIES: Currency[] = ['₽', '$', '€']
-
-/** Roubles one unit of the currency costs at the game's traders (a rouble is one); none when the rate is not known. */
-const inRoubles = (currency: Currency, rates: FleaRates) => currency === '₽' ? 1 : rates[currency]
+/**
+ * The exchanges the game has (report 266; owner, 30.11.2026: «можно менять только те валюты, которые можно поменять…
+ * Только такие вариации, которые можно обменять в самой игре»): Peacekeeper sells dollars and Skier euros for roubles;
+ * no trader buys money (every trader's `buyProhibited` lists roubles, dollars and euros), and none sells a dollar for euros.
+ */
+export type BoughtCurrency = '$' | '€'
+export const BOUGHT_CURRENCIES: BoughtCurrency[] = ['$', '€']
+export const CURRENCY_SELLER: Record<BoughtCurrency, { ru: string; en: string }> = { '$': { ru: 'Миротворец', en: 'Peacekeeper' }, '€': { ru: 'Лыжник', en: 'Skier' } }
 
 /**
- * `amount` of one currency in another at the game's rates (Peacekeeper's dollar, Skier's euro): through roubles, any to
- * any (report 266; owner, 30.11.2026: «Выбираешь валюту, которая у тебя, и валюту, которая тебе нужна… Любую валюту на
- * любую»). Undefined while a rate is not known.
+ * What `roubles` buy of the currency at the trader's rate: whole units only, as the game sells them, the roubles they cost
+ * and what is left. Undefined while the rate is not known.
  */
-export function convertCurrency(amount: number, from: Currency, to: Currency, rates: FleaRates): number | undefined {
-  const [a, b] = [inRoubles(from, rates), inRoubles(to, rates)]
-  if (!a || !b || !Number.isFinite(amount)) return undefined
-  return (amount * a) / b
+export function buyCurrency(roubles: number, currency: BoughtCurrency, rates: FleaRates): { units: number; spent: number; left: number } | undefined {
+  const rate = rates[currency]
+  if (!rate || !Number.isFinite(roubles) || roubles < 0) return undefined
+  const units = Math.floor(roubles / rate)
+  const spent = Math.round(units * rate)
+  return { units, spent, left: Math.round(roubles) - spent }
 }
-
-/** Roubles whole, dollars and euros to the cent. */
-export const roundCurrency = (currency: Currency, value: number) => currency === '₽' ? Math.round(value) : Math.round(value * 100) / 100

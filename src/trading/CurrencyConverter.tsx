@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Coins } from 'lucide-react'
+import { ArrowRight, Coins } from 'lucide-react'
 import type { RaidMode } from '../domain/types'
 import { fleaRatesOf } from '../data/screenFleaPrices'
 import type { FleaRates } from '../import/fleaScreen'
-import { convertCurrency, CURRENCIES, roundCurrency, type Currency } from './currency'
+import { BOUGHT_CURRENCIES, buyCurrency, CURRENCY_SELLER, type BoughtCurrency } from './currency'
 import './currencyConverter.css'
 
 /**
- * «Обмен валют» in «Торговля», left of «Купленные» (report 266): the amount, the currency the player has and the one he
- * needs, swapped by the arrow; the result at the rates of the mode played.
+ * «Обмен валют» in «Торговля», left of «Купленные» (report 266): roubles to dollars at Peacekeeper's or to euros at Skier's,
+ * the game's only exchanges (src/trading/currency.ts), at the rates of the mode played; whole units and the roubles left.
  */
 export function CurrencyConverter({ mode, locale }: { mode: RaidMode; locale: string }) {
   const t = (ru: string, en: string) => locale === 'en' ? en : ru
   const [open, setOpen] = useState(false)
-  const [amount, setAmount] = useState('1000')
-  const [from, setFrom] = useState<Currency>('₽')
-  const [to, setTo] = useState<Currency>('$')
+  const [amount, setAmount] = useState('100000')
+  const [to, setTo] = useState<BoughtCurrency>('$')
   const root = useRef<HTMLDivElement>(null)
   // the rates of the mode, asked for once the panel opens (fleaRatesOf keeps them an hour)
   const [rates, setRates] = useState<FleaRates | undefined>()
@@ -33,9 +32,10 @@ export function CurrencyConverter({ mode, locale }: { mode: RaidMode; locale: st
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key) }
   }, [open])
-  const number = Number(amount.replace(/\s/g, '').replace(',', '.'))
-  const result = rates ? convertCurrency(number, from, to, rates) : undefined
-  const format = (value: number, currency: Currency) => `${roundCurrency(currency, value).toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU')} ${currency}`
+  const roubles = Number(amount.replace(/\s/g, ''))
+  const bought = rates ? buyCurrency(roubles, to, rates) : undefined
+  const number = (value: number) => value.toLocaleString(locale === 'en' ? 'en-US' : 'ru-RU')
+  const seller = (currency: BoughtCurrency) => locale === 'en' ? CURRENCY_SELLER[currency].en : CURRENCY_SELLER[currency].ru
   const label = t('Обмен валют', 'Currency exchange')
   return <div className="currency-converter" ref={root}>
     <div className="mode-switch">
@@ -43,15 +43,18 @@ export function CurrencyConverter({ mode, locale }: { mode: RaidMode; locale: st
     </div>
     {open && <div className="currency-converter-panel" role="dialog" aria-label={label}>
       <div className="currency-converter-row">
-        <input className="input" inputMode="decimal" value={amount} aria-label={t('Сумма', 'Amount')} onChange={(event) => setAmount(event.target.value.replace(/[^\d\s.,]/g, ''))} />
-        <select className="select" value={from} aria-label={t('Из валюты', 'From')} onChange={(event) => setFrom(event.target.value as Currency)}>{CURRENCIES.map((entry) => <option key={entry}>{entry}</option>)}</select>
-        <button type="button" className="icon-button currency-converter-swap" aria-label={t('Поменять местами', 'Swap')} title={t('Поменять местами', 'Swap')} onClick={() => { setFrom(to); setTo(from) }}><ArrowLeftRight size={14} aria-hidden="true" /></button>
-        <select className="select" value={to} aria-label={t('В валюту', 'To')} onChange={(event) => setTo(event.target.value as Currency)}>{CURRENCIES.map((entry) => <option key={entry}>{entry}</option>)}</select>
+        <input className="input" inputMode="numeric" value={amount} aria-label={t('Рубли', 'Roubles')} onChange={(event) => setAmount(event.target.value.replace(/[^\d\s]/g, ''))} />
+        <span className="currency-converter-unit">₽</span>
+        <ArrowRight size={14} aria-hidden="true" className="currency-converter-arrow" />
+        <div className="mode-switch currency-converter-to" role="group" aria-label={t('В валюту', 'To')}>
+          {BOUGHT_CURRENCIES.map((currency) => <button key={currency} type="button" className={to === currency ? 'active' : ''} aria-pressed={to === currency} onClick={() => setTo(currency)}>{currency}</button>)}
+        </div>
       </div>
-      <strong className="currency-converter-result mono">{result !== undefined ? format(result, to) : rates ? t('Курс не известен', 'Rate not known') : t('Загрузка курса…', 'Loading the rate…')}</strong>
+      <strong className="currency-converter-result mono">{bought ? `${number(bought.units)} ${to}` : rates ? t('Курс не известен', 'Rate not known') : t('Загрузка курса…', 'Loading the rate…')}</strong>
+      {bought && <small className="currency-converter-left">{t('Потратите', 'You spend')} {number(bought.spent)} ₽ · {t('останется', 'left')} {number(bought.left)} ₽</small>}
       {rates && <small className="currency-converter-rates">
-        {rates['$'] ? <span>1 $ = {format(rates['$'], '₽')} · {t('Миротворец', 'Peacekeeper')}</span> : null}
-        {rates['€'] ? <span>1 € = {format(rates['€'], '₽')} · {t('Лыжник', 'Skier')}</span> : null}
+        {BOUGHT_CURRENCIES.map((currency) => rates[currency] ? <span key={currency}>1 {currency} = {number(Math.round(rates[currency]!))} ₽ · {seller(currency)}</span> : null)}
+        <span>{t('Торговцы валюту не покупают: обмен только за рубли.', 'Traders do not buy money: roubles only.')}</span>
       </small>}
     </div>}
   </div>
