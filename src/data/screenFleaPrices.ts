@@ -132,17 +132,39 @@ const RATES_MS = 60 * 60_000
 const rates = new Map<RaidMode, { at: number; value: Promise<FleaRates> }>()
 
 /**
- * The game's rates of a mode (fleaRates: what Peacekeeper and Skier ask for a dollar and a euro), asked for once an hour
- * through our server's data gateway (two items, cached there for every player). None when it does not answer: the offers
- * in dollars and euros then give no price.
+ * The rates from the traders' offers in the data our server mirrors (json.tarkov.dev's items, `buyFromTrader`): what
+ * Peacekeeper asks for a dollar and Skier for a euro. For when tarkov.dev's GraphQL does not answer (owner, 01.12.2026:
+ * «почему он не рабочий» — the GraphQL answered «server unavailable» for hours and «Обмен валют» showed no rate).
  */
-export function fleaRatesOf(mode: RaidMode, now = Date.now(), ask: typeof tarkovGraphql = tarkovGraphql): Promise<FleaRates> {
+async function mirroredRates(mode: RaidMode): Promise<FleaRates> {
+  const { fetchEconomySnapshot } = await import('./economyApi')
+  const { items } = await fetchEconomySnapshot(GAME_MODE[mode] === 'pve' ? 'pve' : 'pvp', 'ru')
+  return traderRates(items)
+}
+
+/** The lowest trader price of a dollar and a euro among the items (the flea's offers left out: currency is not sold there). */
+export function traderRates(items: Readonly<Record<string, { buyFor?: ReadonlyArray<{ kind?: string; price?: number }> } | undefined>>): FleaRates {
+  const rate = (id: string) => {
+    const prices = (items[id]?.buyFor ?? []).flatMap((offer) => offer.kind === 'trader' && typeof offer.price === 'number' && Number.isFinite(offer.price) && offer.price > 0 ? [offer.price] : [])
+    return prices.length ? Math.min(...prices) : undefined
+  }
+  const [dollar, euro] = [rate(DOLLARS_ID), rate(EUROS_ID)]
+  return { ...(dollar ? { '$': dollar } : {}), ...(euro ? { '€': euro } : {}) }
+}
+
+/**
+ * The game's rates of a mode (fleaRates: what Peacekeeper and Skier ask for a dollar and a euro), asked for once an hour
+ * through our server's data gateway (two items, cached there for every player); when that gives none, from the data the
+ * server mirrors (mirroredRates). None when neither answers: the offers in dollars and euros then give no price.
+ */
+export function fleaRatesOf(mode: RaidMode, now = Date.now(), ask: typeof tarkovGraphql = tarkovGraphql, fallback: (mode: RaidMode) => Promise<FleaRates> = mirroredRates): Promise<FleaRates> {
   const known = rates.get(mode)
   if (known && now - known.at < RATES_MS) return known.value
   const query = `{ items(ids: ["${DOLLARS_ID}", "${EUROS_ID}"], gameMode: ${GAME_MODE[mode]}) { id buyFor { vendor { normalizedName } priceRUB } } }`
   const value = ask<{ items?: Parameters<typeof fleaRates>[0] }>(query)
     .then((answer) => fleaRates(answer.data?.items ?? []))
     .catch((): FleaRates => ({}))
+    .then(async (found) => (found['$'] && found['€'] ? found : { ...await fallback(mode).catch((): FleaRates => ({})), ...found }))
   value.then((found) => { if (!found['€'] && !found['$']) rates.delete(mode) }).catch(() => {})
   rates.set(mode, { at: now, value })
   return value

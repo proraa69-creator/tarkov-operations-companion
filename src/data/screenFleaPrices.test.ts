@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Item } from '../domain/types'
 import type { FleaReading, FleaReadRow } from '../import/fleaReading'
-import { EUROS_ID } from '../import/fleaScreen'
-import { clearScreenPrices, fleaRatesOf, noteFleaReading as note, onSightingsSent, PLAYER_PRICE_MS, screenPrices, setFleaCatalog, withScreenPrices } from './screenFleaPrices'
+import { DOLLARS_ID, EUROS_ID } from '../import/fleaScreen'
+import { clearScreenPrices, fleaRatesOf, noteFleaReading as note, onSightingsSent, PLAYER_PRICE_MS, screenPrices, setFleaCatalog, traderRates, withScreenPrices } from './screenFleaPrices'
 import type { LivePrices } from './livePrices'
 
 const item = (id: string, name: string, extra: Partial<Item> = {}): Item => ({ id, name, shortName: name, category: 'Бартер', description: '', prices: [], ...extra })
@@ -67,16 +67,37 @@ describe('flea prices from the player\'s screen', () => {
       queries.push(query)
       return { data: { items: [{ id: EUROS_ID, buyFor: [{ vendor: { normalizedName: 'skier' }, priceRUB: 188 }] }] } }
     }) as unknown as Parameters<typeof fleaRatesOf>[2]
-    expect(await fleaRatesOf('seasonal', 0, ask)).toEqual({ '€': 188 })
-    expect(await fleaRatesOf('seasonal', 59 * 60_000, ask)).toEqual({ '€': 188 })
+    // no mirrored data here: the gateway's answer alone
+    const none = async () => ({})
+    expect(await fleaRatesOf('seasonal', 0, ask, none)).toEqual({ '€': 188 })
+    expect(await fleaRatesOf('seasonal', 59 * 60_000, ask, none)).toEqual({ '€': 188 })
     expect(queries).toHaveLength(1)
     expect(queries[0]).toContain('gameMode: regular')
-    await fleaRatesOf('pve', 0, ask)
+    await fleaRatesOf('pve', 0, ask, none)
     expect(queries[1]).toContain('gameMode: pve')
-    // A gateway that fails: no rates, asked again next time.
+    // A gateway that fails, and no mirrored data: no rates, asked again next time.
     const failing = (async () => { throw new Error('down') }) as unknown as Parameters<typeof fleaRatesOf>[2]
-    expect(await fleaRatesOf('pvp', 0, failing)).toEqual({})
-    expect(await fleaRatesOf('pvp', 1, ask)).toEqual({ '€': 188 })
+    expect(await fleaRatesOf('pvp', 0, failing, none)).toEqual({})
+    expect(await fleaRatesOf('pvp', 1, ask, none)).toEqual({ '€': 188 })
+  })
+
+  // Owner, 01.12.2026: «что у нас с конвертером валют почему он не рабочий» — tarkov.dev's GraphQL was down for hours
+  it('the rates from the server\'s mirrored data when the gateway gives none, the gateway\'s own first', async () => {
+    const failing = (async () => { throw new Error('GraphQL server unavailable') }) as unknown as Parameters<typeof fleaRatesOf>[2]
+    const asked: string[] = []
+    const mirrored = async (mode: string) => { asked.push(mode); return { '$': 168, '€': 188 } }
+    expect(await fleaRatesOf('pve', 10 * 60 * 60_000, failing, mirrored)).toEqual({ '$': 168, '€': 188 })
+    expect(asked).toEqual(['pve'])
+    const euroOnly = (async () => ({ data: { items: [{ id: EUROS_ID, buyFor: [{ vendor: { normalizedName: 'skier' }, priceRUB: 190 }] }] } })) as unknown as Parameters<typeof fleaRatesOf>[2]
+    expect(await fleaRatesOf('seasonal', 10 * 60 * 60_000, euroOnly, mirrored)).toEqual({ '$': 168, '€': 190 })
+  })
+
+  it('a trader\'s price of a dollar and a euro in the mirrored items, the flea left out', () => {
+    expect(traderRates({
+      [DOLLARS_ID]: { buyFor: [{ kind: 'flea', price: 150 }, { kind: 'trader', price: 168 }] },
+      [EUROS_ID]: { buyFor: [{ kind: 'trader', price: 188 }, { kind: 'trader', price: 0 }] },
+    })).toEqual({ '$': 168, '€': 188 })
+    expect(traderRates({})).toEqual({})
   })
 
   // Owner, 18.11.2026: «если у него 40 использований, должно быть 40… Если у него там 8 из 10 использований… не рассматриваем»;
