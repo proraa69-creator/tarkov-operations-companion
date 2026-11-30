@@ -1,5 +1,53 @@
 [
   {
+    "version": "0.6.0.359",
+    "date": "2026-12-01",
+    "items": [
+      {
+        "kind": "added",
+        "ru": "Меню цветовых схем: кнопка «Гирлянда» — выключите, и гирлянда исчезнет с экрана",
+        "en": "Colour scheme menu: a «Garland» button — turn it off and the garland leaves the screen",
+        "de": "Farbschema-Menü: Schalter «Girlande» — ausschalten, und die Girlande verschwindet vom Bildschirm",
+        "ja": "配色メニュー：「ガーランド」ボタン — オフにするとガーランドが画面から消えます",
+        "zh": "配色菜单：「彩灯」按钮 — 关闭后彩灯从屏幕上消失",
+        "pl": "Menu schematów kolorów: przycisk «Girlanda» — wyłącz, a girlanda zniknie z ekranu",
+        "es": "Menú de esquemas de color: botón «Guirnalda» — desactívalo y la guirnalda desaparece de la pantalla",
+        "pt": "Menu de esquemas de cores: botão «Guirlanda» — desative e a guirlanda some da tela",
+        "fr": "Menu des schémas de couleurs : bouton «Guirlande» — désactivez-le et la guirlande quitte l'écran",
+        "ko": "색 구성 메뉴: 「가랜드」 버튼 — 끄면 가랜드가 화면에서 사라져요",
+        "tr": "Renk düzeni menüsü: «Işık zinciri» düğmesi — kapatın, ışık zinciri ekrandan kalksın"
+      },
+      {
+        "kind": "changed",
+        "ru": "Стиль «Стекло» теперь называется «Прозрачный»",
+        "en": "The «Glass» style is now called «Transparent»",
+        "de": "Der Stil «Glas» heißt jetzt «Transparent»",
+        "ja": "「ガラス」スタイルの名前が「透明」になりました",
+        "zh": "「玻璃」风格现在叫「透明」",
+        "pl": "Styl «Szkło» nazywa się teraz «Przezroczysty»",
+        "es": "El estilo «Cristal» ahora se llama «Transparente»",
+        "pt": "O estilo «Vidro» agora se chama «Transparente»",
+        "fr": "Le style «Verre» s'appelle désormais «Transparent»",
+        "ko": "「유리」 스타일 이름이 「투명」으로 바뀌었어요",
+        "tr": "«Cam» stilinin adı artık «Şeffaf»"
+      },
+      {
+        "kind": "improved",
+        "ru": "«Отряд»: видны и квесты, отмеченные вручную или считанные с экрана заданий",
+        "en": "«Squad»: quests marked by hand or read from the Tasks screen are shown too",
+        "de": "«Trupp»: Auch von Hand markierte oder vom Aufgabenbildschirm gelesene Quests werden angezeigt",
+        "ja": "「分隊」：手動でマークしたクエストやタスク画面から読み取ったクエストも表示",
+        "zh": "「小队」：手动标记或从任务界面读取的任务也会显示",
+        "pl": "«Oddział»: widać też zadania oznaczone ręcznie lub odczytane z ekranu zadań",
+        "es": "«Escuadra»: también se ven las misiones marcadas a mano o leídas de la pantalla de tareas",
+        "pt": "«Esquadrão»: também aparecem missões marcadas à mão ou lidas da tela de tarefas",
+        "fr": "«Escouade» : les quêtes marquées à la main ou lues sur l'écran des tâches s'affichent aussi",
+        "ko": "「분대」: 직접 표시했거나 임무 화면에서 읽은 퀘스트도 보여요",
+        "tr": "«Takım»: elle işaretlenen veya görev ekranından okunan görevler de görünür"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.358",
     "date": "2026-12-01",
     "from": "2026-12-01",
