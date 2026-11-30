@@ -25,6 +25,20 @@ export interface QuestItemSpots {
 const STREETS = '5714dc692459777137212e12'
 
 export const QUEST_ITEM_SPOTS: readonly QuestItemSpots[] = [
+  // «Замена масла» (Prapor, Icebreaker): «Гидравлическая смазка АМГ-10», found in raid. Neither tarkov.dev nor the offline game has
+  // Icebreaker's loose loot; the supply closet at the head of the lower accommodation deck («Каюты (нижние)», 25.3–28.2 m) is read
+  // off our own map from a player's screenshot (29.11.2026) and agrees with the EFT wiki's three photos of that room. Owner,
+  // 30.11.2026: a place where it spawns, no «100 %».
+  {
+    taskId: '69ce1de03e15cd80bd06f6c9',
+    questItem: '699f09de81a6c812900a77b7',
+    mapId: '69af492a4819ea4ba10a69c5',
+    positions: [
+      { x: 0.15, y: 25.8, z: -4.28 },
+      { x: -0.77, y: 25.8, z: -3.59 },
+      { x: -3.28, y: 25.8, z: -4.05 },
+    ],
+  },
   // «Фельдшер» (Paramedic): the paramedic's GPhone X, one of eight ambulances; tarkov.dev lists three.
   {
     taskId: '64f3176921045e77405d63b5',
@@ -101,7 +115,9 @@ export function withQuestItemSpots(tasksRoot: JsonRecord, list: readonly QuestIt
   for (const spots of list) {
     const task = asRecord(changed[spots.taskId] ?? tasks[spots.taskId])
     const objectives = asArray(task.objectives)
-    const at = objectives.findIndex((objective) => objective.type === 'findQuestItem' && refId(objective.questItem) === spots.questItem)
+    // a quest item's «find» objective, or an ordinary item's «найти в рейде» (АМГ-10 of «Замена масла»)
+    const at = objectives.findIndex((objective) => (objective.type === 'findQuestItem' && refId(objective.questItem) === spots.questItem)
+      || (objective.type === 'findItem' && (Array.isArray(objective.items) ? objective.items : []).some((item: unknown) => refId(item) === spots.questItem)))
     if (at < 0) continue
     const objective = objectives[at]!
     const locations = asArray(objective.possibleLocations)

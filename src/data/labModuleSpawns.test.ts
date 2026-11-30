@@ -3,6 +3,8 @@ import type { Item } from '../domain/types'
 import { catalogForWire } from './catalogWire'
 import { adaptLiveMapMarkers, chanceText } from './mapMarkerAdapter'
 import SPAWNS from './labModuleSpawns.json'
+import { withQuestItemSpots } from './questItemSpots'
+import { GUARANTEED_SPAWNS } from './guaranteedSpawns'
 
 const GPS = '6389c7f115805221fb410466'
 const CONVERTER = '6389c85357baa773a825b356'
@@ -49,18 +51,22 @@ describe('«Модули на лабе» (owner, 30.11.2026)', () => {
   })
 })
 
-describe('«Гидравлическая смазка АМГ-10» on Icebreaker (a player, 29.11.2026: «100% шанс появления в трех местах»)', () => {
-  it('three «Спавн 100 %» points in the supply closet of the lower accommodation deck', () => {
+describe('«Гидравлическая смазка АМГ-10» (owner, 30.11.2026: no «100 %», a place where it spawns, shown in its quest)', () => {
+  it('no «Спавн 100 %» point; «Замена масла» shows the supply closet', () => {
     const AMG = '699f09de81a6c812900a77b7'
-    const amg = new Map<string, Item>([[AMG, { id: AMG, name: 'Гидравлическая смазка АМГ-10', shortName: 'АМГ-10' } as Item]])
-    const points = adaptLiveMapMarkers({ maps: { icebreaker: { normalizedName: 'icebreaker' } } }, {},
-      { items: amg, quests: [], maps: [{ id: 'icebreaker', name: 'Ледокол' }], mapNameByApiId: new Map() } as unknown as Parameters<typeof adaptLiveMapMarkers>[2])
-      .filter((marker) => marker.itemId === AMG)
-    expect(points).toHaveLength(3)
-    for (const point of points) {
-      expect(point).toMatchObject({ layerId: 'loot.guaranteed', guaranteedSpawn: true, title: 'Гидравлическая смазка АМГ-10' })
-      expect(point.height).toBeGreaterThanOrEqual(25.3)
-      expect(point.height).toBeLessThanOrEqual(28.2)
-    }
+    const OIL_CHANGE = '69ce1de03e15cd80bd06f6c9'
+    const ICEBREAKER = '69af492a4819ea4ba10a69c5'
+    const tasks = { tasks: { [OIL_CHANGE]: { id: OIL_CHANGE, objectives: [
+      { id: 'find', type: 'findItem', count: 5, items: [AMG], maps: [ICEBREAKER], zones: [] },
+      { id: 'give', type: 'giveItem', count: 5, items: [AMG], maps: [], zones: [] },
+    ] } } }
+    const placed = withQuestItemSpots(tasks) as { tasks: Record<string, { objectives: Array<{ id: string; possibleLocations?: Array<{ map: string; positions: Array<{ y: number }> }> }> }> }
+    const [find, give] = placed.tasks[OIL_CHANGE].objectives
+    expect(find.possibleLocations).toHaveLength(1)
+    expect(find.possibleLocations![0].map).toBe(ICEBREAKER)
+    expect(find.possibleLocations![0].positions).toHaveLength(3)
+    for (const position of find.possibleLocations![0].positions) expect(position.y).toBeGreaterThanOrEqual(25.3)
+    expect(give.possibleLocations).toBeUndefined()
+    expect(GUARANTEED_SPAWNS.some((spawn) => spawn.itemId === AMG)).toBe(false)
   })
 })

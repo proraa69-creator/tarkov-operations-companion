@@ -21,23 +21,6 @@ export interface GuaranteedSpawn {
 }
 
 export const GUARANTEED_SPAWNS: readonly GuaranteedSpawn[] = [
-  // «Гидравлическая смазка АМГ-10» on Icebreaker (a player, 29.11.2026, with his screenshot of our map: «100% шанс появления в трех
-  // местах амг 10»; owner 30.11.2026: add them): the supply closet at the head of the lower accommodation deck, on the left and
-  // right shelves and under the shelf by the door. Neither tarkov.dev nor the offline game has Icebreaker's loose loot: the places
-  // are read off our own map (the deck's picture, «Каюты (нижние)», 25.3–28.2 m), as on the player's screenshot and the EFT wiki's
-  // three photos of that room.
-  {
-    mapId: 'icebreaker',
-    itemId: '699f09de81a6c812900a77b7',
-    name: 'Гидравлическая смазка АМГ-10',
-    kind: 'here',
-    positions: [
-      { x: 0.15, y: 25.8, z: -4.28 },
-      { x: -0.77, y: 25.8, z: -3.59 },
-      { x: -3.28, y: 25.8, z: -4.05 },
-    ],
-    text: 'Кладовка на палубе нижних кают: на стеллажах и под стеллажом, в каждом рейде.',
-  },
   // Report 121 (owner, 11.11.2026: «добавь спавн ключ от спецтехники и еще всякие разные ключи»): the two containers live raids
   // always find a key in (SPT database staticLoot.json, 11.11.2026; every other container holds a key in a quarter of raids at most).
   // «Ключ от спецтехники»: the jacket on the dorms' second floor, Customs (container 5937ef2b86f77408a47244b3).

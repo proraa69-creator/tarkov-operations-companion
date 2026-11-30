@@ -62,7 +62,8 @@ describe('quest item spawns tarkov.dev lists only in part, from the SPT database
     // Городская медицина: ten in the garage, two of them listed; one more SPT spot is 0.6 m from a listed one, the same place
     expect(QUEST_ITEM_SPOTS.find((spots) => spots.taskId === '639135e0fa894f0a866afde6')!.positions).toHaveLength(7)
     for (const spots of QUEST_ITEM_SPOTS) {
-      expect(spots.mapId).toBe(STREETS)
+      // Streets from SPT; Icebreaker's «Замена масла» from our own map (owner, 30.11.2026)
+      expect(spots.mapId).toBe(spots.taskId === '69ce1de03e15cd80bd06f6c9' ? '69af492a4819ea4ba10a69c5' : STREETS)
       expect(spots.positions.every((position) => [position.x, position.y, position.z].every(Number.isFinite))).toBe(true)
     }
   })
