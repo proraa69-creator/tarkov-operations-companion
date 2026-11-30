@@ -12,7 +12,7 @@ export const OVERVIEW_PHRASES: Array<[string, string]> = [
   ['Тарковский стрелок. Часть 4', 'The Tarkov Shooter - Part 4'], ['Шить — не тужить. Часть 4', 'Sew it Good - Part 4'],
   ['Подходит любая', 'Any of these'], ['Подходит и', 'Also accepted'],
   // «Взять медицину / патроны / гранаты» and the panel's settings (components/RaidKitBlocks.tsx)
-  ['По одной', 'One of each'], ['На все случаи жизни', 'For every case'],
+  ['На все случаи жизни', 'For every case'], ['Взять РСП', 'Take a signal flare'],
   ['Взять медицину', 'Take medicine'],
   ['Взять патроны', 'Take ammo'],
   ['Взять гранаты', 'Take grenades'],

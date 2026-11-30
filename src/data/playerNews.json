@@ -5,6 +5,20 @@
     "items": [
       {
         "kind": "added",
+        "ru": "«Требования рейда»: блоки «Взять медицину», «Взять патроны», «Взять гранаты» — с комплектами медицины и настройками",
+        "en": "«Raid requirements»: «Take medicine», «Take ammo» and «Take grenades» blocks, with medical kits and settings",
+        "de": "«Raid-Anforderungen»: Blöcke «Medizin», «Munition» und «Granaten mitnehmen» — mit Medizin-Sets und Einstellungen",
+        "ja": "「レイドの準備物」：「医薬品」「弾薬」「手榴弾を持つ」ブロック — 医薬品セットと設定付き",
+        "zh": "「战局需求」：新增「携带药品」「携带弹药」「携带手榴弹」模块——含医疗套装和设置",
+        "pl": "«Wymagania rajdu»: bloki «Weź leki», «Weź amunicję», «Weź granaty» — z zestawami medycznymi i ustawieniami",
+        "es": "«Requisitos de incursión»: bloques «Llevar medicina», «munición» y «granadas», con kits médicos y ajustes",
+        "pt": "«Requisitos da incursão»: blocos «Levar remédios», «munição» e «granadas», com kits médicos e ajustes",
+        "fr": "«Besoins du raid» : blocs «Prendre des soins», «des munitions», «des grenades» — avec kits médicaux et réglages",
+        "ko": "「레이드 준비물」: 「의약품」「탄약」「수류탄 챙기기」 블록 — 의료 세트와 설정 포함",
+        "tr": "«Baskın gereksinimleri»: «İlaç», «Mühimmat», «El bombası al» blokları — tıbbi setler ve ayarlarla"
+      },
+      {
+        "kind": "added",
         "ru": "Крестик спрашивает: свернуть Raid OS в трей или закрыть. В «Настройках» — «Автозапуск» вместе с Windows",
         "en": "The close button asks: minimize Raid OS to the tray or close it. «Autostart» with Windows is in «Settings»",
         "de": "Das Kreuz fragt: Raid OS in den Infobereich minimieren oder schließen. «Autostart» mit Windows in «Einstellungen»",

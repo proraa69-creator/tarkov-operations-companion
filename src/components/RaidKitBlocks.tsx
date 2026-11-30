@@ -151,7 +151,7 @@ function AmmoBlock({ data }: { data: KitData }) {
 function GrenadeBlock({ data }: { data: KitData }) {
   const known = GRENADES.filter((id) => data.items.has(id))
   return <KitCard icon={<Bomb size={13} aria-hidden="true" />} title="Взять гранаты" picture={picture(data.items.get(known[1] ?? known[0] ?? ''))} more={known.length > 1 ? known.length - 1 : undefined}
-    hover={<><p className="hover-card-title">{uiText('По одной')}</p><ul className="hover-card-items raid-kit-list">{known.map((id) => <PieceLine key={id} itemId={id} data={data} />)}</ul></>} />
+    hover={<ul className="hover-card-items raid-kit-list">{known.map((id) => <PieceLine key={id} itemId={id} data={data} />)}</ul>} />
 }
 
 /** The blocks that are on, before the quests' items in the panel's grid. */
@@ -198,7 +198,8 @@ export function RaidBlocksSettings() {
     </button>
     {at && createPortal(<div ref={ref} className="raid-blocks-menu" role="dialog" aria-label={label} style={{ left: at.x, top: at.y }}>
       {SWITCHES.map(([block, text]) => row(block, text, !off.has(block), (on) => setRaidBlockShown(block, on)))}
-      {row('exits', 'Требования выхода', exits, setExitRequirementsShown, 'Сигнальный патрон для выхода')}
+      {/* the flare an exit needs (owner, 30.11.2026: «Напиши взять… РСП просто») */}
+      {row('exits', 'Взять РСП', exits, setExitRequirementsShown)}
     </div>, document.body)}
   </>
 }
