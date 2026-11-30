@@ -41,7 +41,7 @@ const history = (id: string) => {
   return { data: { prices: Array.from({ length: count }, (_, index) => ({ timestamp: NOW.getTime() - (count - 1 - index) * 2 * HOUR, price: 120_000, priceMin: id === flat ? 100_000 : index % 12 < 2 ? 60_000 : 100_000, offerCount: 20 })) } }
 }
 
-async function setup(t: TestContext, options: { fail?: () => boolean } = {}) {
+async function setup(t: TestContext, options: { fail?: () => boolean; history?: (id: string) => unknown } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'raidos-trading-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const storage = new MirrorStorage({ root, minFreeBytes: 1, freeBytes: async () => 100_000_000 })
@@ -60,7 +60,7 @@ async function setup(t: TestContext, options: { fail?: () => boolean } = {}) {
     fetch: (async (url: string) => {
       urls.push(url)
       if (options.fail?.()) return new Response('down', { status: 503 })
-      return Response.json(history(url.split('/').pop()!))
+      return Response.json((options.history ?? history)(url.split('/').pop()!))
     }) as unknown as typeof fetch,
   })
   return { storage, stats, urls, later: (ms: number) => { now = new Date(now.getTime() + ms) } }
@@ -113,6 +113,18 @@ test('trading: between two daily passes only the published items are asked for',
   later(18 * HOUR)
   await stats.run()
   assert.equal(urls.length, 6, 'once a day every candidate again')
+})
+
+test('trading: a daily pass that found nothing is not left alone till the next day (PvE, 30.11.2026)', async (t) => {
+  let quiet = true
+  const { stats, urls, later } = await setup(t, { history: (id) => (quiet ? history(flat) : history(id)) })
+  await stats.run()
+  urls.length = 0
+  quiet = false
+  later(6 * HOUR)
+  await stats.run()
+  assert.equal(urls.length, 6, 'every candidate asked again 6 hours later, not only the published (none)')
+  assert.ok(fetchedIds(urls).includes(swinging))
 })
 
 test('trading: a source that is down keeps the last file and stops asking soon', async (t) => {

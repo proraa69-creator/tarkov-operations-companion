@@ -209,7 +209,9 @@ export class TradingStats {
     const previous = await this.previous(mode)
     const at = this.now()
     const lastFull = Date.parse(previous?.fullPassAt ?? '')
-    const full = !previous || !Number.isFinite(lastFull) || at.getTime() - lastFull >= (this.options.fullPassMs ?? 24 * HOUR)
+    // An empty list is asked again in full (a player, 30.11.2026: PvE «почему то ничего нет второй день»): a full pass that found
+    // nothing left the 6-hourly passes nothing to ask, so the list stayed empty a whole day.
+    const full = !previous || !previous.rows.length || !Number.isFinite(lastFull) || at.getTime() - lastFull >= (this.options.fullPassMs ?? 24 * HOUR)
     const listed = new Set(previous?.rows.map((row) => row.id))
     const wantedItems = full ? items : items.filter((item) => listed.has(item.id))
     // The modules are asked for every time, once each even when they are candidates too.
