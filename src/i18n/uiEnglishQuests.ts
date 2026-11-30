@@ -79,6 +79,8 @@ export const QUEST_PHRASES: Array<[string, string]> = [
   ['Путь к заданию', 'Path to the task'], ['Не выполнено', 'Not done'], ['Что нужно сделать', 'What to do'],
   // «Квесты» on the PC, the wide card (src/pages/QuestsPage.tsx)
   ['Читать полностью', 'Read more'],
+  // the flare objectives' zones on the map (src/components/MapSignalZones.tsx, report 267)
+  ['Зона сигнала', 'Flare zone'], ['Ракета засчитывается, только если стрелять, стоя внутри этой зоны.', 'The flare counts only when fired from inside this zone.'],
 ]
 
 /** Templates of the quest chronology (names inside «» stay as they are). */

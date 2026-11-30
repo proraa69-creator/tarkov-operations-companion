@@ -134,6 +134,8 @@ import { DeferredQuestsButton, DeferredQuestsDialog, QuestDeferMenu, type QuestD
 import { KillZonesLayerButton, MapDetailTabs, MapKillsButton, MapKillsPanel, MapKillsWindow, MapKillZones, type MapDetailTab } from '../components/MapKills'
 import { killRows, killSummary, killZones, movesToKills, type KillRow } from '../maps/killObjectives'
 import { setKillZonesShown, useKillsWindow, useKillZonesShown } from '../maps/killZones'
+import { signalZones } from '../maps/signalZones'
+import { MapSignalZones } from '../components/MapSignalZones'
 import { MapDragGuard } from '../maps/mapDragGuard'
 import { MapFloorWheel, useGameFloorWheel } from '../maps/mapFloorWheel'
 import { repeatsTitle } from '../maps/repeatsTitle'
@@ -799,6 +801,8 @@ export function MapsPage() {
   // the map's own points give its size: a zone over half of it is no place to kill in (maps/killObjectives.ts MAX_ZONE_SHARE)
   const killZoneList = useMemo(() => killZones(killList, plottedMarkers.map((marker) => marker.position)), [killList, plottedMarkers])
   const bothKillZones = killZoneList.some((zone) => zone.kind === 'both')
+  // where a flare of the current quests counts (report 267): the zone, not the point alone
+  const signalZoneList = useMemo(() => signalZones(mapQuestEntries.map(({ quest }) => quest), activeMap.id, progress, plottedMarkers), [mapQuestEntries, activeMap.id, progress, plottedMarkers])
   const killsOpenCount = killList.filter((row) => !row.settled).length
   const killZonesShown = useKillZonesShown()
   const [killsOpen, setKillsOpen, closeKills] = useKillsWindow(activeMap.id, killList.length === 0)
@@ -1513,6 +1517,7 @@ export function MapsPage() {
           <FriendQuestMarkers points={squadQuests.points} />
           {/* «Места устранения»: the kill quests' zones in the mines' dashes, orange for Scavs and any target, green for PMCs. */}
           {killZonesDrawn && <MapKillZones zones={killZoneList} focusedQuestId={selectedMarker?.questId ?? focusedQuestId} onOpen={openKillZoneQuest} onClear={() => { setKillFocus(null); clearQuestSelection() }} />}
+          {!questEditor.active && <MapSignalZones zones={signalZoneList} focusedQuestId={selectedMarker?.questId ?? focusedQuestId} />}
           {/* report №89: the sector of the stationary weapon pressed (owner: «нажал на какой-либо станочное оружие, там показывается радиус») */}
           <StationaryWeaponZone marker={selectedMarker && mapMarkers.some((marker) => marker.id === selectedMarker.id) ? selectedMarker : null} />
           {canvasMarkers && <MarkerCanvasLayer points={canvasPoints} hidden={canvasHidden} interactive={!toolActive}
