@@ -1139,6 +1139,10 @@ interface QuestPoint {
  */
 export const QUEST_EXTRA_PLACES: Record<string, ReadonlyArray<{ map: string; id: string; position: { x: number; y: number; z: number } }>> = {
   '675c1cf4a757ddd00404f0a6': [{ map: 'customs', id: 'smugglers-boat', position: { x: -41.51, y: -12.63, z: 122.67 } }],
+  // «Разведка боем» (owner's audit, 30.11.2026): «Узнать, что находится за бункерной дверью Санатория на локации Берег». The feed's
+  // only zone is a stand-in at 0, 0, 0 of Labyrinth; the door is Shoreline's transit to Labyrinth (maps file, transit 43), where
+  // our own photo of the door was shot.
+  '67dbe0f532ff08bfa13237a8': [{ map: 'shoreline', id: 'resort-bunker-door', position: { x: -195.13, y: -9.83, z: -82.93 } }],
 }
 
 function adaptQuestZones(taskRoot: JsonRecord, context: MarkerContext): MapMarker[] {
@@ -1155,11 +1159,23 @@ function adaptQuestZones(taskRoot: JsonRecord, context: MarkerContext): MapMarke
       const detail = details[objectiveIndex]?.id === objectiveId ? details[objectiveIndex] : details.find((entry) => entry.id === objectiveId)
       const gameId = detail?.gameId ?? objectiveId
       const points: QuestPoint[] = []
+      // One zone name at several places (owner's audit, 30.11.2026: «Наводчик», the sniper spot over the cinema, is
+      // «quest_zone_keeper8_2» at two places 68 m apart): each place its own point. The first keeps the plain id, which the
+      // owner's point edits know; the others get «-2», «-3».
+      const zoneNames = new Map<string, number>()
       for (const zone of asArray(objective.zones)) {
         const map = resolveMap(text(zone.map) || strings(objective.maps)[0], context, maps)
         if (!map) continue
         const center = asRecord(zone.position)
-        points.push({ kind: 'zone', map, ...pointCoords(center), idSuffix: text(zone.id, objectiveId), zone, position: center })
+        // a stand-in zone at the map's 0, 0, 0 is no place («Разведка боем» on Labyrinth)
+        if (!number(center.x) && !number(center.z) && !number(center.y)) continue
+        const name = text(zone.id, objectiveId)
+        const coords = pointCoords(center)
+        // the same name a few metres away is the same place drawn once (as before)
+        if (points.some((other) => other.zone && text(other.zone.id, objectiveId) === name && other.map.id === map.id && Math.hypot(other.x - coords.x, other.z - coords.z) < POSSIBLE_SPOT_METRES)) continue
+        const seen = (zoneNames.get(name) ?? 0) + 1
+        zoneNames.set(name, seen)
+        points.push({ kind: 'zone', map, ...coords, idSuffix: seen > 1 ? `${name}-${seen}` : name, zone, position: center })
       }
       for (const place of byObjective(QUEST_EXTRA_PLACES, gameId, objectiveId) ?? []) {
         const map = maps.get(place.map)

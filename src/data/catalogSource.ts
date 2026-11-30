@@ -20,6 +20,7 @@ import { applyQuestCorrections } from './questCorrections'
 import { markManualQuests } from './manualQuests'
 import { applyCuratedQuestNotes, withCuratedTasks } from './curatedQuests'
 import { withQuestItemSpots } from './questItemSpots'
+import { withRussianTaskText } from './questTextRu'
 import { eventSeriesWith, type EventQuestDefinition } from './eventQuestDefinitions'
 import type { AppLocale } from '../i18n/LocaleProvider'
 import { adaptObjectiveDetails, type ObjectiveConditionSource } from './objectiveDetails'
@@ -400,7 +401,8 @@ async function fetchTranslated(mode: string, endpoint: string, locale: AppLocale
     fetchEnvelope(`${BASE_URL}/${path}_${locale}`, fetcher),
   ])
   if (version && base.version) version.version = base.version
-  const dictionary = asRecord(translations.data)
+  // Russian goals tarkov.dev's Russian file left in English (src/data/questTextRu.ts)
+  const dictionary = endpoint === 'tasks' && locale === 'ru' ? withRussianTaskText(asRecord(translations.data)) : asRecord(translations.data)
   if (raw) { raw.data = base.data; raw.dictionary = dictionary }
   return asRecord(translateDeep(base.data, dictionary))
 }
