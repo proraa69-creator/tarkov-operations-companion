@@ -1,41 +1,45 @@
-/* «Задания для Каппы» → the path to a key task (src/components/KappaQuestPath.tsx): the quests before it as a track, the
-   picked one under it. Done green, current brass (owner, 30.11.2026). */
-.kappa-breakdown-panel.is-path { width: min(1080px, 100%); }
+/* «Задания для Каппы» → the path to a key task (src/components/KappaQuestPath.tsx), the owner's variant Б (30.11.2026):
+   the quests before it as a line down the left, the picked one to the right. Done green, current brass. */
+.kappa-breakdown-panel.is-path { width: min(1120px, 100%); }
 .kappa-path { display: grid; gap: 14px; }
 .kappa-path-head { display: flex; align-items: center; gap: 12px; }
 .kappa-path-back { flex: none; gap: 6px; }
 .kappa-path-title { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .kappa-path-title strong { overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
 
-.kappa-path-track { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surf-1) 60%, transparent); list-style: none; }
-.kappa-path-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
-.kappa-path-arrow { flex: none; color: var(--text-dim); }
+.kappa-path-body { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.kappa-path-track { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-md, 13px); list-style: none; }
+.kappa-path-item { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; }
+/* the line from a step's mark down to the next one's: green once the step is done */
+.kappa-path-item:not(:last-child)::after { content: ""; position: absolute; left: 11.5px; top: 26px; bottom: -12px; width: 1px; background: var(--line); }
+.kappa-path-item.is-done:not(:last-child)::after { background: color-mix(in srgb, var(--green) 55%, var(--line)); }
+.kappa-path-mark { position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 10px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--text-dim); font-size: 10.5px; font-weight: 800; }
+.kappa-path-item.is-done .kappa-path-mark { border-color: transparent; background: color-mix(in srgb, var(--green) 32%, var(--panel)); color: var(--green); }
+.kappa-path-item.is-active .kappa-path-mark { border-color: transparent; background: color-mix(in srgb, var(--brass) 34%, var(--panel)); color: var(--brass-strong, var(--brass)); }
 .kappa-path-step {
-  display: inline-flex; align-items: center; gap: 7px; max-width: 260px; min-height: 32px; padding: 4px 11px 4px 5px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2, transparent); color: var(--text-muted);
-  font: inherit; font-size: 12.5px; cursor: pointer;
-  transition: border-color .15s var(--ease-soft), background-color .15s var(--ease-soft), color .15s var(--ease-soft);
+  display: grid; gap: 2px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in srgb, var(--surf-1) 60%, transparent); color: var(--text-muted); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s var(--ease-soft), background-color .15s var(--ease-soft);
 }
-.kappa-path-step:hover, .kappa-path-step:focus-visible { border-color: var(--line-strong); color: var(--text); outline: none; }
-.kappa-path-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kappa-path-mark { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; color: var(--text-dim); font-size: 10.5px; font-weight: 800; }
-.kappa-path-step.is-done { border-color: color-mix(in srgb, var(--green) 45%, var(--line)); background: color-mix(in srgb, var(--green) 12%, transparent); color: var(--text); }
-.kappa-path-step.is-done .kappa-path-mark { border-color: transparent; background: color-mix(in srgb, var(--green) 30%, transparent); color: var(--green); }
-.kappa-path-step.is-active { border-color: color-mix(in srgb, var(--brass) 60%, var(--line)); background: color-mix(in srgb, var(--brass) 16%, transparent); color: var(--text); }
-.kappa-path-step.is-active .kappa-path-mark { border-color: transparent; background: color-mix(in srgb, var(--brass) 32%, transparent); color: var(--brass-strong, var(--brass)); }
-.kappa-path-step.is-picked { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brass) 70%, transparent); color: var(--text); }
+.kappa-path-step:hover, .kappa-path-step:focus-visible { border-color: var(--line-strong); outline: none; }
+.kappa-path-name { overflow: hidden; color: var(--text); font-size: 13.5px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.kappa-path-first { overflow: hidden; color: var(--text-dim); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.kappa-path-step.is-done { border-color: color-mix(in srgb, var(--green) 45%, var(--line)); background: color-mix(in srgb, var(--green) 9%, transparent); }
+.kappa-path-step.is-active { border-color: color-mix(in srgb, var(--brass) 60%, var(--line)); background: color-mix(in srgb, var(--brass) 12%, transparent); }
+.kappa-path-step.is-picked { box-shadow: 0 0 0 2px color-mix(in srgb, var(--brass) 70%, transparent); }
 
-.kappa-path-card { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surf-1) 60%, transparent); }
-.kappa-path-card.is-done { border-color: color-mix(in srgb, var(--green) 35%, var(--line)); }
-.kappa-path-card.is-active { border-color: color-mix(in srgb, var(--brass) 45%, var(--line)); }
-.kappa-path-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.kappa-path-card-head h3 { margin: 4px 0 7px; font-size: 20px; }
+.kappa-path-card { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-md, 13px); background: color-mix(in srgb, var(--surf-1) 60%, transparent); }
+.kappa-path-card-head { display: flex; align-items: center; gap: 12px; }
+.kappa-path-portrait { width: 46px; height: 46px; flex: none; border: 1px solid var(--line-strong); border-radius: 12px; object-fit: cover; }
+.kappa-path-card-title { min-width: 0; flex: 1; }
+.kappa-path-card-head h3 { margin: 2px 0 6px; font-size: 20px; }
 .kappa-path-card-head .button { flex: none; gap: 6px; }
 .kappa-path-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.kappa-path-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 4px 20px; align-items: start; }
+.kappa-path-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 18px; align-items: start; }
 .kappa-path-card-body .detail-section { margin-top: 10px; }
-.kappa-path-objectives { display: grid; gap: 6px; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.4; }
-@media (max-width: 760px) {
-  .kappa-path-card-body { grid-template-columns: minmax(0, 1fr); }
+.kappa-path-objectives { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kappa-path-objectives li { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--surf-1) 55%, transparent); font-size: 13px; line-height: 1.4; }
+@media (max-width: 860px) {
+  .kappa-path-body, .kappa-path-card-body { grid-template-columns: minmax(0, 1fr); }
   .kappa-path-head { flex-wrap: wrap; }
 }
