@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject, type TouchEvent as ReactTouchEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, Check, CheckCheck, Clock3, Copy, ImageOff, LoaderCircle, LogIn, MessagesSquare, Paperclip, Pencil, RefreshCw, Reply, Send, Smile, Sticker, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Check, CheckCheck, Clock3, Copy, FileText, ImageOff, LoaderCircle, LogIn, MessagesSquare, Paperclip, Pencil, RefreshCw, Reply, Send, Smile, Sticker, Trash2, X } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useMobileLayout } from '../platform'
@@ -17,6 +17,7 @@ import { openSupportChat, supportAttachmentImage, supportTime, useSupportChat, u
 import type { SupportReportAnswer } from './supportChatTools'
 import { emojiOnly, quoteBody, replyQuoteOf, stickerCaption, SUPPORT_EMOJI, supportChatLayerOpen, supportEditable, supportOwnWords, toggledReactions, useEscapeLayer, useSupportOutbox, useSupportReply, type SupportEditTarget, type SupportReplyTarget } from './supportChatTools'
 import { stickerPictureSrc, useStickerCatalog } from './stickerCatalog'
+import { SUPPORT_TEMPLATES, templateMessage, type SupportTemplate } from './supportTemplates'
 import './supportChat.css'
 import { useNotificationKinds } from '../notifications/notificationKinds'
 
@@ -583,13 +584,15 @@ let nextShotKey = 1
  * `editing` (the owner's «Редактировать», owner 15.11.2026): the box takes the message's words, «Сохранить» hands the new
  * ones to `onEdit`; «×» or Escape (`onCancelEdit`) leaves them. What was in the box before comes back afterwards.
  */
-export function SupportComposer({ onSend, placeholder, autoFocus = false, allowImages = false, allowEmoji = false, allowStickers = false, dropZone, replyTo, onCancelReply, editing, onEdit, onCancelEdit }: {
+export function SupportComposer({ onSend, placeholder, autoFocus = false, allowImages = false, allowEmoji = false, allowStickers = false, allowTemplates = false, dropZone, replyTo, onCancelReply, editing, onEdit, onCancelEdit }: {
   onSend: (text: string, images: SupportImageUpload[], extra: SupportSendExtra) => Promise<unknown>
   placeholder: string
   autoFocus?: boolean
   allowImages?: boolean
   allowEmoji?: boolean
   allowStickers?: boolean
+  /** «Отправить шаблон»: the owner's ready answers (supportTemplates.ts), the owner's chats only. */
+  allowTemplates?: boolean
   dropZone?: RefObject<HTMLElement | null>
   replyTo?: SupportReplyTarget | null
   onCancelReply?: () => void
@@ -603,7 +606,9 @@ export function SupportComposer({ onSend, placeholder, autoFocus = false, allowI
   const [shots, setShots] = useState<PendingShot[]>([])
   const [preparing, setPreparing] = useState(0)
   const [error, setError] = useState('')
-  const [picker, setPicker] = useState<'emoji' | 'sticker' | null>(null)
+  const [picker, setPicker] = useState<'emoji' | 'sticker' | 'template' | null>(null)
+  // A template's picture being read before it goes.
+  const [templating, setTemplating] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -736,6 +741,18 @@ export function SupportComposer({ onSend, placeholder, autoFocus = false, allowI
     onCancelReply?.()
     onSend('', [], { ...extra(), sticker: id }).catch((reason: unknown) => setError(uiText(cleanIpcError(reason))))
   }
+  /** A template goes at once with its picture, as a message of its own; what is in the box stays for the next one. */
+  const sendTemplate = (template: SupportTemplate) => {
+    setError('')
+    setPicker(null)
+    setTemplating(true)
+    const reply = extra()
+    onCancelReply?.()
+    templateMessage(template)
+      .then(({ text: words, images }) => onSend(words, images, reply))
+      .catch((reason: unknown) => setError(uiText(cleanIpcError(reason))))
+      .finally(() => setTemplating(false))
+  }
   /** Puts an emoji in at the cursor (in place of what is selected), within the 2000 characters. */
   const insert = (emoji: string) => {
     const box = input.current
@@ -756,7 +773,7 @@ export function SupportComposer({ onSend, placeholder, autoFocus = false, allowI
     event.preventDefault()
     submit()
   }
-  const togglePicker = (kind: 'emoji' | 'sticker') => setPicker((current) => (current === kind ? null : kind))
+  const togglePicker = (kind: 'emoji' | 'sticker' | 'template') => setPicker((current) => (current === kind ? null : kind))
   return (
     <form ref={form} className={`support-chat-compose${edited ? ' is-editing' : ''}`} onSubmit={(event) => { event.preventDefault(); submit() }}>
       {error && <div className="support-chat-error" role="alert"><AlertTriangle size={15} /><span>{error}</span></div>}
@@ -786,6 +803,13 @@ export function SupportComposer({ onSend, placeholder, autoFocus = false, allowI
         {SUPPORT_EMOJI.map((emoji) => <button key={emoji} type="button" aria-label={emoji} onClick={() => insert(emoji)}>{emoji}</button>)}
       </div>}
       {picker === 'sticker' && !edited && <StickerPicker locale={locale} disabled={false} onPick={sendSticker} />}
+      {picker === 'template' && !edited && <div className="support-chat-picker is-templates" role="group" aria-label={uiText('Шаблоны')}>
+        {SUPPORT_TEMPLATES.map((template) => <button key={template.id} type="button" onClick={() => sendTemplate(template)}>
+          {template.images[0] && <img src={template.images[0]} alt="" />}
+          <span><strong>{uiText(template.title)}</strong><small>{uiText('Сообщение и скриншот — отправится сразу')}</small></span>
+          <Send size={15} aria-hidden="true" />
+        </button>)}
+      </div>}
       <div className="support-chat-compose-row">
         {allowImages && <>
           <button type="button" className="button ghost support-chat-attach" disabled={full || Boolean(edited)} onClick={() => fileInput.current?.click()}
@@ -801,6 +825,10 @@ export function SupportComposer({ onSend, placeholder, autoFocus = false, allowI
         {allowStickers && <button type="button" className={`button ghost support-chat-attach support-chat-tool${picker === 'sticker' ? ' is-active' : ''}`} aria-expanded={picker === 'sticker'} disabled={Boolean(edited)}
           onClick={() => togglePicker('sticker')} aria-label={uiText('Стикеры')} title={uiText('Стикеры')}>
           <Sticker size={17} />
+        </button>}
+        {allowTemplates && <button type="button" className={`button ghost support-chat-attach support-chat-tool${picker === 'template' ? ' is-active' : ''}`} aria-expanded={picker === 'template'} disabled={Boolean(edited) || templating}
+          onClick={() => togglePicker('template')} aria-label={uiText('Отправить шаблон')} title={uiText('Отправить шаблон')}>
+          {templating ? <LoaderCircle size={17} className="spin" /> : <FileText size={17} />}
         </button>}
         <textarea
           ref={input}

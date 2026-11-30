@@ -178,6 +178,17 @@ button.support-chat-reaction { cursor: pointer; }
   border: 1px solid var(--line); border-radius: 10px; background: var(--surf-2, #0b0d0c);
 }
 .support-chat-picker.is-emoji { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
+/* «Отправить шаблон» (owner, 30.11.2026): a row per ready answer, its picture, a press sends it. */
+.support-chat-picker.is-templates { gap: 4px; }
+.support-chat-picker.is-templates button {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.support-chat-picker.is-templates img { width: 56px; height: 54px; border-radius: 6px; object-fit: cover; object-position: top; }
+.support-chat-picker.is-templates span { display: grid; gap: 2px; min-width: 0; }
+.support-chat-picker.is-templates strong { font-size: 13px; }
+.support-chat-picker.is-templates small { color: var(--text-muted, var(--text)); font-size: 11.5px; }
+.support-chat-picker.is-templates svg { color: var(--brass); }
 .support-chat-picker.is-emoji button {
   display: grid; place-items: center; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; font-size: 21px; line-height: 1; cursor: pointer;
 }
@@ -204,6 +215,7 @@ button.support-chat-reaction { cursor: pointer; }
 .support-chat-text.is-placeholder { color: var(--text-muted, var(--text)); font-style: italic; }
 @media (hover: hover) and (pointer: fine) {
   .support-chat-picker.is-emoji button:hover { background: rgb(255 255 255 / 7%); }
+  .support-chat-picker.is-templates button:hover { border-color: var(--brass); }
   .support-chat-sticker-grid button:not(:disabled):hover { border-color: var(--brass); }
   .support-chat-sticker-tabs button:hover { color: var(--text); }
 }
