@@ -1,5 +1,109 @@
 [
   {
+    "version": "0.6.0.356",
+    "date": "2026-11-30",
+    "items": [
+      {
+        "kind": "added",
+        "ru": "Крестик спрашивает: свернуть Raid OS в трей или закрыть. В «Настройках» — «Автозапуск» вместе с Windows",
+        "en": "The close button asks: minimize Raid OS to the tray or close it. «Autostart» with Windows is in «Settings»",
+        "de": "Das Kreuz fragt: Raid OS in den Infobereich minimieren oder schließen. «Autostart» mit Windows in «Einstellungen»",
+        "ja": "×ボタンでRaid OSをトレイに最小化するか閉じるかを選べます。「設定」にWindowsと一緒に起動する「自動起動」",
+        "zh": "关闭按钮会询问：将 Raid OS 最小化到托盘还是关闭。「设置」中可开启随 Windows「开机自启」",
+        "pl": "Krzyżyk pyta: zminimalizować Raid OS do zasobnika czy zamknąć. W «Ustawieniach» — «Autostart» z Windows",
+        "es": "La X pregunta: minimizar Raid OS a la bandeja o cerrarlo. En «Ajustes», «Inicio automático» con Windows",
+        "pt": "O X pergunta: minimizar o Raid OS para a bandeja ou fechar. Em «Configurações», «Início automático» com o Windows",
+        "fr": "La croix demande : réduire Raid OS dans la barre ou le fermer. «Démarrage auto» avec Windows dans «Paramètres»",
+        "ko": "닫기 버튼이 Raid OS를 트레이로 최소화할지 닫을지 물어요. 「설정」에서 Windows와 함께 「자동 시작」",
+        "tr": "Kapat düğmesi sorar: Raid OS tepsiye küçültülsün mü, kapatılsın mı. «Ayarlar»da Windows ile «Otomatik başlat»"
+      },
+      {
+        "kind": "added",
+        "ru": "Двойной щелчок по названию предмета копирует его для поиска на барахолке. В «Торговле» — кнопка копирования",
+        "en": "Double-click an item’s name to copy it for the flea market search. «Trading» has a copy button too",
+        "de": "Doppelklick auf einen Gegenstandsnamen kopiert ihn für die Flohmarktsuche. «Handel» hat eine Kopiertaste",
+        "ja": "アイテム名をダブルクリックでコピー、フリマ検索にそのまま貼れます。「取引」にはコピーボタンも",
+        "zh": "双击物品名称即可复制，直接粘贴到跳蚤市场搜索。「交易」中也有复制按钮",
+        "pl": "Podwójne kliknięcie nazwy przedmiotu kopiuje ją do wyszukiwarki pchlego targu. W «Handlu» jest przycisk kopiowania",
+        "es": "Doble clic en el nombre de un objeto lo copia para buscarlo en el mercadillo. «Comercio» tiene un botón de copiar",
+        "pt": "Clique duas vezes no nome de um item para copiá-lo para a busca do mercado. «Comércio» tem um botão de copiar",
+        "fr": "Un double-clic sur le nom d’un objet le copie pour la recherche du marché. «Commerce» a un bouton de copie",
+        "ko": "아이템 이름을 더블클릭하면 복사돼 벼룩시장 검색에 바로 붙여넣을 수 있어요. 「거래」에는 복사 버튼도",
+        "tr": "Eşya adına çift tıklamak onu bit pazarı araması için kopyalar. «Ticaret»te kopyalama düğmesi de var"
+      },
+      {
+        "kind": "improved",
+        "ru": "Карта: окно информации о предмете и «Выходы» можно перетащить мышью — место запомнится",
+        "en": "Map: drag the item info window and «Exits» with the mouse — they stay where you put them",
+        "de": "Karte: Gegenstandsinfo und «Ausgänge» lassen sich mit der Maus verschieben und bleiben dort",
+        "ja": "マップ：アイテム情報と「脱出口」をマウスで動かせ、位置が保存されます",
+        "zh": "地图：物品信息窗口和「撤离点」可用鼠标拖动，位置会被记住",
+        "pl": "Mapa: okno informacji o przedmiocie i «Wyjścia» można przeciągnąć myszą — miejsce zostanie zapamiętane",
+        "es": "Mapa: arrastra la ventana del objeto y «Salidas» con el ratón; se quedan donde las dejes",
+        "pt": "Mapa: arraste a janela do item e «Saídas» com o mouse — elas ficam onde você deixar",
+        "fr": "Carte : la fenêtre de l’objet et «Sorties» se déplacent à la souris et restent à leur place",
+        "ko": "지도: 아이템 정보 창과 「탈출구」를 마우스로 옮길 수 있고 위치가 저장돼요",
+        "tr": "Harita: eşya bilgi penceresi ve «Çıkışlar» fareyle taşınabilir, yeri hatırlanır"
+      },
+      {
+        "kind": "improved",
+        "ru": "Буква тира в окне предмета теперь как в «Тир-листах»: броня и шлемы по классу, еда по энергии",
+        "en": "The tier letter in the item window now matches «Tier lists»: armor and helmets by class, food by energy",
+        "de": "Der Tier-Buchstabe im Gegenstandsfenster passt jetzt zu den «Tier-Listen»: Rüstung nach Klasse, Essen nach Energie",
+        "ja": "アイテム画面のティアが「ティアリスト」と一致：防具とヘルメットはクラス、食料はエネルギーで",
+        "zh": "物品窗口中的等级字母现与「等级榜」一致：护甲和头盔按等级，食物按能量",
+        "pl": "Litera tieru w oknie przedmiotu zgadza się z «Tier-listami»: pancerze i hełmy wg klasy, jedzenie wg energii",
+        "es": "La letra de tier del objeto coincide ahora con «Tier lists»: blindaje y cascos por clase, comida por energía",
+        "pt": "A letra de tier do item agora bate com «Tier lists»: armaduras e capacetes por classe, comida por energia",
+        "fr": "La lettre de tier de l’objet suit les «Tier lists» : armures et casques par classe, nourriture par énergie",
+        "ko": "아이템 창의 티어가 이제 「티어 리스트」와 같아요: 방어구와 헬멧은 등급, 음식은 에너지 기준",
+        "tr": "Eşya penceresindeki tier harfi artık «Tier listeleri» ile aynı: zırh ve kasklar sınıfa, yiyecek enerjiye göre"
+      },
+      {
+        "kind": "added",
+        "ru": "Карта Лаборатории: слой «Модули на лабе» — где могут лежать редкие модули, с картинкой каждого",
+        "en": "Labs map: a «Labs modules» layer — where the rare modules may lie, each with its own picture",
+        "de": "Labor-Karte: Ebene «Module im Labor» — wo seltene Module liegen können, jedes mit eigenem Bild",
+        "ja": "ラボのマップ：レイヤー「ラボのモジュール」— レアなモジュールの出現場所を各アイテムの画像で",
+        "zh": "实验室地图：新增「实验室模块」图层——稀有模块可能出现的位置，各有图片",
+        "pl": "Mapa Laboratorium: warstwa «Moduły w Labie» — gdzie mogą leżeć rzadkie moduły, każdy ze swoim obrazkiem",
+        "es": "Mapa del Laboratorio: capa «Módulos del Laboratorio», dónde pueden estar los módulos raros, con su imagen",
+        "pt": "Mapa do Laboratório: camada «Módulos do Laboratório» — onde os módulos raros podem estar, com sua imagem",
+        "fr": "Carte du Labo : couche «Modules du Labo» — où trouver les modules rares, chacun avec son image",
+        "ko": "연구소 지도: 「연구소 모듈」 레이어 — 희귀 모듈이 나올 수 있는 곳을 각각의 그림으로",
+        "tr": "Laboratuvar haritası: «Laboratuvar modülleri» katmanı — nadir modüllerin bulunabileceği yerler, resimleriyle"
+      },
+      {
+        "kind": "improved",
+        "ru": "Квесты: новые точки на картах для целей, где их не было — Маяк, Берег, Развязка и другие",
+        "en": "Quests: new map points for objectives that had none — Lighthouse, Shoreline, Interchange and more",
+        "de": "Aufgaben: neue Kartenpunkte für Ziele, die keine hatten — Leuchtturm, Küstenlinie, Umschlag und mehr",
+        "ja": "タスク：地点のなかった目標にマップの地点を追加 — ライトハウス、ショアライン、インターチェンジほか",
+        "zh": "任务：为没有地点的目标新增地图标记——灯塔、海岸线、立交桥等",
+        "pl": "Zadania: nowe punkty na mapach dla celów, które ich nie miały — Latarnia, Wybrzeże, Węzeł i inne",
+        "es": "Misiones: nuevos puntos en el mapa para objetivos que no tenían — Faro, Costa, Intercambio y más",
+        "pt": "Missões: novos pontos no mapa para objetivos que não tinham — Farol, Litoral, Interchange e outros",
+        "fr": "Quêtes : nouveaux points sur la carte pour les objectifs qui n’en avaient pas — Phare, Littoral, Échangeur",
+        "ko": "임무: 지점이 없던 목표에 지도 지점 추가 — 등대, 해안선, 인터체인지 등",
+        "tr": "Görevler: noktası olmayan hedeflere yeni harita noktaları — Deniz Feneri, Kıyı Şeridi, Kavşak ve dahası"
+      },
+      {
+        "kind": "changed",
+        "ru": "Окно «Документы боевого пропуска» после рейда выключено у всех. Включить можно в «Настройках карты»",
+        "en": "The «Battle pass documents» window after a raid is off for everyone. Turn it on in «Map settings»",
+        "de": "Das Fenster «Battle-Pass-Dokumente» nach dem Raid ist für alle aus. Einschalten in den «Karteneinstellungen»",
+        "ja": "レイド後の「バトルパス書類」ウィンドウは全員オフになりました。「マップ設定」でオンにできます",
+        "zh": "战局结束后的「通行证文件」窗口已对所有人关闭，可在「地图设置」中开启",
+        "pl": "Okno «Dokumenty przepustki» po rajdzie jest wyłączone dla wszystkich. Włączysz je w «Ustawieniach mapy»",
+        "es": "La ventana «Documentos del pase» tras la incursión está desactivada para todos. Actívala en «Ajustes del mapa»",
+        "pt": "A janela «Documentos do passe» após a incursão está desligada para todos. Ative em «Configurações do mapa»",
+        "fr": "La fenêtre «Documents du passe» après un raid est désactivée pour tous. Activez-la dans «Paramètres de la carte»",
+        "ko": "레이드 후 「배틀 패스 문서」 창은 모두 꺼졌어요. 「지도 설정」에서 켤 수 있어요",
+        "tr": "Baskından sonraki «Savaş bileti belgeleri» penceresi herkes için kapalı. «Harita ayarları»ndan açabilirsiniz"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.355",
     "date": "2026-11-28",
     "items": [
