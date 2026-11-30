@@ -25,7 +25,7 @@ import { bearer, FixedWindowRateLimiter, NICKNAME, type AccountStore } from '../
 import { hasPaidAccess } from '../services/access.js'
 import { FriendError, FriendStore, formatFriendCode, FRIEND_ID } from '../services/friendStore.js'
 import type { ProgressStore } from '../services/progressStore.js'
-import { HIDDEN_PROGRESS, sharedProgress } from '../services/sharedProgress.js'
+import { HIDDEN_PROGRESS, sharedProgress, type QuestMirrorRecords } from '../services/sharedProgress.js'
 import type { SquadStore } from '../services/squadStore.js'
 import { signalAround, socialCircle, type SocialSignals } from '../services/socialSignals.js'
 import type { SharedLevels } from '../services/userDataStore.js'
@@ -63,6 +63,8 @@ export interface FriendsRouterOptions {
   catalog?: CatalogPeek
   /** The friend's info: the levels the friend's own desktop app shared (services/userDataStore.ts), first. */
   sharedLevels?: (accountId: string) => SharedLevels
+  /** A friend's copy of their PC's quests (services/userDataStore.ts getQuestMirror): fills what the logs do not say. */
+  questMirror?: (accountId: string, mode: RaidMode) => QuestMirrorRecords
   /** The friend's info for a mode the app has not shared: the public profile. Without it such a mode is unknown. */
   playerProfile?: PlayerProfileLookup
   now?: () => number
@@ -169,9 +171,9 @@ export function createFriendsRouter(accounts: AccountStore, progress: ProgressSt
     const people = [...new Set(body.data.friendIds)].map((friendId) => {
       const friendAccount = friends.friendAccount(accountId, friendId)
       const hidden = friends.hidesProgress(friendAccount, accountId)
-      return { id: friendId, nickname: nickname(friendAccount), hidden, ...(hidden ? HIDDEN_PROGRESS : sharedProgress(progress, friendAccount, mode)) }
+      return { id: friendId, nickname: nickname(friendAccount), hidden, ...(hidden ? HIDDEN_PROGRESS : sharedProgress(progress, friendAccount, mode, options.questMirror?.(friendAccount, mode))) }
     })
-    const self = { id: 'me', nickname: nickname(accountId), hidden: false, isYou: true, ...sharedProgress(progress, accountId, mode) }
+    const self = { id: 'me', nickname: nickname(accountId), hidden: false, isYou: true, ...sharedProgress(progress, accountId, mode, options.questMirror?.(accountId, mode)) }
     res.json({ mode, people: [self, ...people] })
   }))
 
@@ -187,7 +189,7 @@ export function createFriendsRouter(accounts: AccountStore, progress: ProgressSt
       if (member.accountId !== accountId && !friends.hidesProgress(member.accountId, accountId)) others.add(member.accountId)
     }
     const people = [...others].map((other, index) => {
-      const shared = sharedProgress(progress, other, mode)
+      const shared = sharedProgress(progress, other, mode, options.questMirror?.(other, mode))
       return { name: nickname(other) ?? `#${index + 1}`, member: { memberId: String(index), activeQuestIds: shared.activeQuestIds, objectives: shared.objectives } }
     })
     const members = people.map((person) => person.member)

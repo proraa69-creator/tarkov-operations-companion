@@ -27,11 +27,12 @@ import { bearer, FixedWindowRateLimiter, type AccountStore } from '../services/a
 import { hasPaidAccess } from '../services/access.js'
 import { FriendError, FRIEND_ID, type FriendStore } from '../services/friendStore.js'
 import type { ProgressStore } from '../services/progressStore.js'
-import { HIDDEN_PROGRESS, sharedProgress } from '../services/sharedProgress.js'
+import { HIDDEN_PROGRESS, sharedProgress, type QuestMirrorRecords } from '../services/sharedProgress.js'
 import { SquadError, SquadStore, SQUAD_MEMBER_ID, type SquadRow } from '../services/squadStore.js'
 import { signalAround, socialCircle, type SocialSignals } from '../services/socialSignals.js'
 import { computeSquadOverview, sharedQuestsOf, SQUAD_MAX_MEMBERS } from '../../../src/squad/squadOverview'
 import type { CatalogPeek } from './me.js'
+import type { RaidMode } from '../models/api.js'
 
 const modeSchema = z.enum(['pvp', 'pve', 'seasonal'])
 const nameSchema = z.string().trim().max(32).regex(/^[\p{L}\p{N} _.'-]*$/u)
@@ -50,6 +51,8 @@ export interface SquadRouterOptions {
   limits?: Partial<{ ip: number; account: number; joinIp: number; joinAccount: number; windowMs: number }>
   /** Instant updates (services/socialSignals.ts): everybody a change touches reloads at once. */
   signals?: SocialSignals
+  /** A member's copy of their PC's quests (services/userDataStore.ts getQuestMirror): fills what the logs do not say. */
+  questMirror?: (accountId: string, mode: RaidMode) => QuestMirrorRecords
 }
 
 export const SQUAD_RATE_LIMITS = { ip: 900, account: 300, joinIp: 20, joinAccount: 10, windowMs: 10 * 60 * 1000 }
@@ -164,7 +167,7 @@ export function createSquadsRouter(accounts: AccountStore, progress: ProgressSto
     const members = squad.members.map((member, index) => {
       // Privacy wins inside a squad too: hidden from this viewer means no quests at all.
       const hidden = member.accountId !== accountId && friends.hidesProgress(member.accountId, accountId)
-      return { ...view.members[index], hidden, ...(hidden ? HIDDEN_PROGRESS : sharedProgress(progress, member.accountId, mode)) }
+      return { ...view.members[index], hidden, ...(hidden ? HIDDEN_PROGRESS : sharedProgress(progress, member.accountId, mode, options.questMirror?.(member.accountId, mode))) }
     })
     const input = members.map((member) => ({ memberId: member.memberId, activeQuestIds: member.activeQuestIds, objectives: member.objectives }))
     let catalog

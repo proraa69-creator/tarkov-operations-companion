@@ -186,7 +186,7 @@ test('the channel through its Atom mirror too, when the RSS mirror fails (owner,
   const lines: string[] = []
   assert.deepEqual(await checkPromoChannels(store, { fetch: flaky, channels, now: () => now, log: (line) => lines.push(line) }), { added: ['TARKOVFPSPATCH'] })
   assert.deepEqual(asked, ['https://feed.test/rss/metadvij', 'https://bridge.test/atom/metadvij'])
-  assert.deepEqual(lines, [], 'a mirror answered: nothing to log')
+  assert.equal(lines.length, 0, 'a mirror answered: nothing to log')
   // every mirror down: logged once, with the first failure
   const down = (async () => new Response('', { status: 500 })) as typeof fetch
   await checkPromoChannels(store, { fetch: down, channels, now: () => now, log: (line) => lines.push(line) })
