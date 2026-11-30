@@ -27,8 +27,9 @@ export const PROMO_SOURCES: readonly PromoSource[] = [
   // Fresher pages (25.11.2026: insider-gaming answers 403, PCGamesN and GameSpec were last updated in October)
   { id: 'dexerto', url: 'https://www.dexerto.com/escape-from-tarkov/all-escape-from-tarkov-promo-codes-and-discounts-1752105/', from: /^active escape from tarkov codes/i, to: /^(escape from tarkov discounts|how to redeem|list of expired)/i },
   { id: 'timesaver', url: 'https://timesaver.gg/blog/tarkov-promo-codes-october-2026', from: /^which tarkov codes are active/i, to: /^(how do you redeem|why isn)/i },
-  // report №99 (08.11.2026): the first page to list the studio's codes of 07.11
-  { id: 'insider-gaming', url: 'https://insider-gaming.com/all-escape-from-tarkov-codes-rewards/', from: /^all active escape from tarkov codes/i, to: /^(how to|expired)/i, until: /might have expired/i },
+  // In place of insider-gaming (report №99's first page with the studio's codes), which answers the server 403 on every check
+  // since 25.11.2026 (owner, 01.12.2026: «почини»); its new codes come from the channel first anyway
+  { id: 'allthings', url: 'https://allthings.how/escape-from-tarkov-codes/', from: /^working escape from tarkov codes/i, to: /^(how to|expired)/i, until: /discount/i },
 ]
 
 /**
@@ -53,9 +54,17 @@ export interface FoundPromoCode { code: string; mode?: PromoMode; /** Shown at l
  * server cannot reach Telegram itself, so a channel is read through its public RSS mirror. A code a channel posts is taken
  * at once — no second page needed — and shown for CHANNEL_CODE_DAYS from the post.
  */
-export interface PromoChannel { id: string; url: string }
+export interface PromoChannel {
+  id: string
+  url: string
+  /**
+   * Other public mirrors of the same channel, asked in turn when the one before fails (owner, 01.12.2026: «почини» — the RSS
+   * mirror failed a few times a day: «fetch failed», 500). RSS or Atom, either is read.
+   */
+  mirrors?: readonly string[]
+}
 export const PROMO_CHANNELS: readonly PromoChannel[] = [
-  { id: 'metadvij', url: 'https://tg.i-c-a.su/rss/metadvij' },
+  { id: 'metadvij', url: 'https://tg.i-c-a.su/rss/metadvij', mirrors: ['https://rss-bridge.org/bridge01/?action=display&bridge=TelegramBridge&username=metadvij&format=Atom'] },
 ]
 export const CHANNEL_CODE_DAYS = 14
 
@@ -103,17 +112,17 @@ const decode = (text: string) => text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (who
   : ENTITY[name.toLowerCase()] ?? whole)
 
 /**
- * A channel's RSS: the codes of its posts about codes from the last CHANNEL_CODE_DAYS — each one after a 🎁 («🎁 READ80LV»)
- * or in <code>; the mode as the post says it («только для PvE-режима»).
+ * A channel's RSS or Atom feed: the codes of its posts about codes from the last CHANNEL_CODE_DAYS — each one after a 🎁
+ * («🎁 READ80LV») or in <code>; the mode as the post says it («только для PvE-режима»).
  */
 export function parseChannelFeed(xml: string, now: number): FoundPromoCode[] {
   const found = new Map<string, FoundPromoCode>()
-  for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
-    const raw = item!.match(/<description>([\s\S]*?)<\/description>/i)?.[1] ?? ''
+  for (const [, item] of xml.matchAll(/<(?:item|entry)\b[^>]*>([\s\S]*?)<\/(?:item|entry)>/gi)) {
+    const raw = item!.match(/<(?:description|content)\b[^>]*>([\s\S]*?)<\/(?:description|content)>/i)?.[1] ?? ''
     const html = decode(raw.replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, ''))
     const text = decode(html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|blockquote)>/gi, '\n').replace(/<[^>]+>/g, ' '))
     if (!/промо|promo/i.test(text)) continue
-    const posted = Date.parse(item!.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] ?? '')
+    const posted = Date.parse(item!.match(/<(?:pubDate|published|updated)>([\s\S]*?)<\/(?:pubDate|published|updated)>/i)?.[1] ?? '')
     if (!Number.isFinite(posted) || posted < now - CHANNEL_CODE_DAYS * DAY || posted > now + DAY) continue
     const words = [
       ...[...text.matchAll(/🎁([^\n]*)/gu)].flatMap((match) => match[1]!.split(/[\s,;/|]+/)),
@@ -227,14 +236,19 @@ export interface PromoCheckOptions {
 /** Every channel's codes; a channel that fails gives none, and a line in the log. */
 async function readChannels(channels: readonly PromoChannel[], ask: typeof fetch, now: () => number, log?: (line: string) => void) {
   return (await Promise.all(channels.map(async (channel) => {
-    try {
-      const response = await ask(channel.url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; RaidOS/1.0)', accept: 'application/rss+xml, text/xml' }, signal: AbortSignal.timeout(30_000) })
-      if (!response.ok) { log?.(`promo codes: ${channel.id} ${response.status}`); return [] }
-      return parseChannelFeed(await response.text(), now())
-    } catch (error) {
-      log?.(`promo codes: ${channel.id} ${String(error).slice(0, 80)}`)
-      return []
+    // the mirrors in turn: the first that answers is read; only when none does is the channel logged (its first failure)
+    let failure = ''
+    for (const url of [channel.url, ...(channel.mirrors ?? [])]) {
+      try {
+        const response = await ask(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; RaidOS/1.0)', accept: 'application/rss+xml, application/atom+xml, text/xml' }, signal: AbortSignal.timeout(30_000) })
+        if (response.ok) return parseChannelFeed(await response.text(), now())
+        failure ||= String(response.status)
+      } catch (error) {
+        failure ||= String(error).slice(0, 80)
+      }
     }
+    log?.(`promo codes: ${channel.id} ${failure}`)
+    return []
   }))).flat()
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
-import { agreedPromoCodes, ANNOUNCED_PROMO_CODES, checkPromoChannels, checkPromoCodes, parseChannelFeed, parsePromoPage, PROMO_SOURCES, PromoCodeStore, PromoListWatch } from './promoCodes.js'
+import { agreedPromoCodes, ANNOUNCED_PROMO_CODES, checkPromoChannels, checkPromoCodes, parseChannelFeed, parsePromoPage, PROMO_CHANNELS, PROMO_SOURCES, PromoCodeStore, PromoListWatch } from './promoCodes.js'
 
 const SOURCE = { from: /^all codes/i, to: /^(how to|expired)/i }
 
@@ -67,7 +67,8 @@ test('a check: pages that fail do not count, fewer than two answers change nothi
 })
 
 test('report №99: a page that marks its codes <em><strong> and puts «might have expired» under the same heading', () => {
-  const source = PROMO_SOURCES.find((entry) => entry.id === 'insider-gaming')!
+  // insider-gaming's rules (the page is no longer read: 403 since 25.11.2026); a page like it is read the same way
+  const source = { from: /^all active escape from tarkov codes/i, to: /^(how to|expired)/i, until: /might have expired/i }
   const page = '<h2>All Active Escape from Tarkov Codes</h2><p><strong>Confirmed Active Escape from Tarkov Codes</strong></p>'
     + '<ul><li><strong><em>UNDEADTARKOV</em></strong></li><li><em><strong>EMBRACEPAIN</strong></em></li><li><em><strong>PLAYYOURWAY</strong></em></li></ul>'
     + '<p><strong>Escape from Tarkov Codes That Might Have Expired</strong></p><ul><li><strong>SUDAKTUDAK</strong></li></ul><h2>How to Redeem Escape from Tarkov Codes</h2>'
@@ -162,4 +163,41 @@ test('the list watched (owner, 26.11.2026): a code put straight into the table b
   store.update([{ code: 'WIPE' }])
   assert.equal(watch.check(), false, 'a code seen again changes nothing the apps show')
   assert.equal(told, 2)
+})
+
+// rss-bridge's Atom mirror of the same channel (01.12.2026), cut short: one post about a code, one that is not
+const ATOM = `<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Тарковское Метадвижение</title>
+<entry><title type="html">👀 Промокод на 150 таркоинов</title><published>2026-11-25T14:56:00+00:00</published><updated>2026-11-25T14:56:00+00:00</updated>
+<content type="html">&lt;div class="tgme_widget_message_text"&gt;👀 Промокод на 150 таркоинов&lt;br&gt;Ограниченный.&lt;br&gt;&lt;br&gt;🎁 &lt;code&gt;TARKOVFPSPATCH&lt;/code&gt;&lt;/div&gt;</content></entry>
+<entry><title type="html">Новые скриншоты</title><published>2026-11-28T12:47:58+00:00</published><content type="html">Новые скриншоты локации 🎁</content></entry>
+</feed>`
+
+test('the channel through its Atom mirror too, when the RSS mirror fails (owner, 01.12.2026: «почини»)', async () => {
+  const now = Date.parse('2026-11-30T00:00:00Z')
+  assert.deepEqual(parseChannelFeed(ATOM, now).map((entry) => entry.code), ['TARKOVFPSPATCH'])
+  const { store } = setup()
+  const asked: string[] = []
+  const flaky = (async (url: string | URL | Request) => {
+    asked.push(String(url))
+    if (String(url).includes('rss/')) throw new TypeError('fetch failed')
+    return new Response(ATOM)
+  }) as typeof fetch
+  const channels = [{ id: 'metadvij', url: 'https://feed.test/rss/metadvij', mirrors: ['https://bridge.test/atom/metadvij'] }]
+  const lines: string[] = []
+  assert.deepEqual(await checkPromoChannels(store, { fetch: flaky, channels, now: () => now, log: (line) => lines.push(line) }), { added: ['TARKOVFPSPATCH'] })
+  assert.deepEqual(asked, ['https://feed.test/rss/metadvij', 'https://bridge.test/atom/metadvij'])
+  assert.deepEqual(lines, [], 'a mirror answered: nothing to log')
+  // every mirror down: logged once, with the first failure
+  const down = (async () => new Response('', { status: 500 })) as typeof fetch
+  await checkPromoChannels(store, { fetch: down, channels, now: () => now, log: (line) => lines.push(line) })
+  assert.deepEqual(lines, ['promo codes: metadvij 500'])
+  assert.ok(PROMO_CHANNELS[0]!.mirrors!.length >= 1, 'the real channel has a second mirror')
+})
+
+test('allthings.how in place of insider-gaming: the working codes between their headings, not the expired ones', () => {
+  assert.ok(!PROMO_SOURCES.some((source) => source.id === 'insider-gaming'), 'insider-gaming answers 403: not read')
+  const source = PROMO_SOURCES.find((entry) => entry.id === 'allthings')!
+  const page = '<h2>Working Escape from Tarkov codes</h2><ul><li><strong>BACKTORAID</strong> – items</li><li><strong>WINTERISHERE</strong> – items</li></ul>'
+    + '<h2>How to redeem Escape from Tarkov codes</h2><ul><li><strong>NOTACODE</strong></li></ul><h2>Expired Escape from Tarkov codes</h2><ul><li><strong>KANISTRA</strong></li></ul>'
+  assert.deepEqual(parsePromoPage(page, source).map((row) => row.code), ['BACKTORAID', 'WINTERISHERE'])
 })
