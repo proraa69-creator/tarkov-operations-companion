@@ -43,6 +43,8 @@ export const MAP_PHRASES: Array<[string, string]> = [
   ['Открыть Raid OS', 'Open Raid OS'], ['Свернуть или закрыть?', 'Minimize or close?'], ['Свернуть в трей', 'Minimize to tray'], ['Закрыть приложение', 'Close the app'],
   ['Больше не спрашивать', "Don't ask again"], ['Автозапуск', 'Autostart'], ['Запускать Raid OS вместе с Windows', 'Start Raid OS with Windows'],
   ['При закрытии окна', 'When the window closes'], ['Спрашивать', 'Ask'], ['В трей', 'To tray'], ['Закрывать', 'Close'], ['Скопировать название', 'Copy the name'],
+  ['Модули на лабе', 'Labs modules'], ['Модуль', 'Module'],
+  ['Кладовка на палубе нижних кают: на стеллажах и под стеллажом, в каждом рейде.', 'The supply closet on the lower accommodation deck: on the shelves and under a shelf, every raid.'],
   ['Сектора обстрела', 'Fire sectors'], ['На карте', 'On the map'], ['Зона обстрела', 'Fire zone'], ['Пулемёты «Утёс» на вышках стреляют по подходам к переходу на Терминал.', 'Utyos machine guns on the towers fire at the approaches to the Terminal transit.'], ['Мост к острову Смотрителя', 'Bridge to Lightkeeper Island'], ['Зрячий и его свита стреляют, а клейморы срабатывают, если:', 'Zryachiy and his followers shoot and the claymores go off if:'], ['• в спецслоте нет закодированного передатчика DSP;', '• there is no encoded DSP transmitter in your special slot;'], ['• вы попали по Зрячему или его людям — передатчик теряет код.', '• you hit Zryachiy or his men — the transmitter loses its code.'],
   // «Ключи» (report №108): a loose key spot.
   ['Может лежать здесь.', 'May lie here.'],
@@ -279,4 +281,6 @@ export const MAP_RULES: Array<[RegExp, string]> = [
   [/Ключ-карта:\s*фиолетовая/g, 'Keycard: violet'], [/Ключ-карта:\s*жёлтая/g, 'Keycard: yellow'], [/Ключ-карта:\s*чёрная/g, 'Keycard: black'],
   [/Ключ-карта:\s*с синей полосой/g, 'Keycard: blue marking'], [/Ключ-карта:\s*жилой блок/g, 'Keycard: residential unit'],
   [/Ключ-карта:\s*доступ в Лабораторию/g, 'Keycard: Labs access'],
+  // «Модули на лабе»: «Передовой блок усилителя GPS сигнала: 0,3 % за рейд»
+  [/ % за рейд/g, ' % per raid'],
 ]

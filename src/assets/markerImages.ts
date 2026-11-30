@@ -58,6 +58,7 @@ export const markerImages: Record<MarkerLayerId, string> = {
   'loot.medical': realMedical,
   'loot.provision': realProvision,
   'loot.technical': realTechnical,
+  'loot.module': realTechnical,
   'loot.container': realContainer,
   'loot.documents': battlePassDocuments,
   'loot.key': lootKey,

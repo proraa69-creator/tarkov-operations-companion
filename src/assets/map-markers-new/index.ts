@@ -51,6 +51,8 @@ export const newMarkerImages: Record<MarkerLayerId, string> = {
   'loot.medical': lootMedical,
   'loot.provision': lootProvision,
   'loot.technical': lootTechnical,
+  // «Модули на лабе» draw each module's own picture (MapsPage); this is only the fallback
+  'loot.module': lootTechnical,
   'loot.container': lootContainer,
   'loot.documents': lootDocuments,
   'loot.key': lootKey,

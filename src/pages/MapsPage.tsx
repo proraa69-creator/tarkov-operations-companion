@@ -175,6 +175,7 @@ const markerMeta: Record<MarkerLayerId, { label: string; color: string; size: nu
   'loot.container': { label: 'Контейнеры/тайники', color: '#9d8c67', size: 26, icon: Box, shape: 'loot' },
   'loot.documents': { label: 'Документы боевого пропуска', color: '#7fa3bf', size: 28, icon: DocumentGlyph, shape: 'loot' },
   'loot.guaranteed': { label: 'Спавн 100 %', color: '#e8c547', size: 28, icon: BadgeCheck, shape: 'loot' },
+  'loot.module': { label: 'Модули на лабе', color: '#7fc4c9', size: 28, icon: Wrench, shape: 'loot' },
   'loot.key': { label: 'Ключи', color: '#e3c15f', size: 26, icon: Key, shape: 'loot' },
   landmark: { label: 'Ориентиры', color: '#7f9ca2', size: 28, icon: TentTree, shape: 'round' },
 }
@@ -214,6 +215,7 @@ const markerTypeLabel: Record<MarkerLayerId, string> = {
   'loot.container': 'Контейнер',
   'loot.documents': 'Документы боевого пропуска',
   'loot.guaranteed': 'Спавн 100 %',
+  'loot.module': 'Модуль',
   'loot.key': 'Ключ или инструмент',
   landmark: 'Ориентир',
 }
@@ -225,7 +227,7 @@ const layerGroups: Array<{ title: string; layers: MarkerLayerId[] }> = [
   // Battle pass documents first; «Станковое оружие» = mounted AGS / Utyos only.
   // Report №108: the keys and keycards that lie loose, and the doors they open, on a tab of their own.
   { title: 'Ключи', layers: ['loot.key', 'key'] },
-  { title: 'Дополнительно', layers: ['loot.guaranteed', 'loot.documents', 'boss', 'hazard', 'loot.valuable', 'loot.weapon', 'loot.medical', 'loot.provision', 'loot.technical', 'loot.container'] },
+  { title: 'Дополнительно', layers: ['loot.guaranteed', 'loot.module', 'loot.documents', 'boss', 'hazard', 'loot.valuable', 'loot.weapon', 'loot.medical', 'loot.provision', 'loot.technical', 'loot.container'] },
 ]
 
 const glyphCache = new Map<MarkerLayerId, string>()
@@ -371,7 +373,7 @@ const NO_IDS: ReadonlySet<string> = new Set()
 const NO_MARKERS: readonly MapMarker[] = []
 /** The items a locked door can keep: loot, containers, documents, keys (report №114). */
 const LOCK_BADGE_LAYERS: ReadonlySet<MarkerLayerId> = new Set<MarkerLayerId>(['loot.guaranteed', 'loot.valuable', 'loot.medical', 'loot.provision', 'loot.technical', 'loot.container', 'loot.documents', 'loot.key', 'loot.weapon'])
-const CANVAS_LAYERS: ReadonlySet<MarkerLayerId> = new Set<MarkerLayerId>(['loot.guaranteed', 'loot.valuable', 'loot.medical', 'loot.provision', 'loot.technical', 'loot.container', 'loot.documents', 'loot.key', 'key', 'spawn', 'spawn.pmc', 'spawn.scav', 'sniper', 'hazard', 'landmark'])
+const CANVAS_LAYERS: ReadonlySet<MarkerLayerId> = new Set<MarkerLayerId>(['loot.module', 'loot.guaranteed', 'loot.valuable', 'loot.medical', 'loot.provision', 'loot.technical', 'loot.container', 'loot.documents', 'loot.key', 'key', 'spawn', 'spawn.pmc', 'spawn.scav', 'sniper', 'hazard', 'landmark'])
 const SHADOW_REALISTIC = 'drop-shadow(0 1px 2px rgb(0 0 0 / 75%)) drop-shadow(0 0 1px rgb(0 0 0 / 90%))'
 const SHADOW_CUTOUT = 'drop-shadow(0 1px 2px rgb(0 0 0 / 85%)) drop-shadow(0 0 1px rgb(0 0 0 / 90%))'
 const SHADOW_MODERN = 'drop-shadow(0 2px 3px rgb(0 0 0 / 80%))'
@@ -920,7 +922,7 @@ export function MapsPage() {
   // The rows of «Точки на карте» this map lists (a layer with nothing on it here has no row).
   const listedGroups = useMemo(() => layerGroups
     .filter((group) => group.title !== 'Спавны' || plottedMarkers.some((marker) => group.layers.includes(markerLayerId(marker))))
-    .map((group) => ({ ...group, layers: group.layers.filter((layerId) => !((layerId === 'loot.key' || layerId === 'btr' || layerId === 'spawn.pmc' || layerId === 'spawn.scav' || layerId === 'sniper') && !pointsByLayer.get(layerId)?.length)) })),
+    .map((group) => ({ ...group, layers: group.layers.filter((layerId) => !((layerId === 'loot.key' || layerId === 'loot.module' || layerId === 'btr' || layerId === 'spawn.pmc' || layerId === 'spawn.scav' || layerId === 'sniper') && !pointsByLayer.get(layerId)?.length)) })),
   [plottedMarkers, pointsByLayer])
   // Report 181: «Показать все» / «Скрыть все» over that list (maps/layersAll.ts).
   const roomRows = useRoomRows(activeMap, plottedMarkers)
@@ -1148,6 +1150,9 @@ export function MapsPage() {
     const top = keysShown(marker)[0]
     return itemCutout(top ? itemsById.get(top)?.iconUrl : undefined)
   }
+  // «Модули на лабе» (owner, 30.11.2026: «иконка каждого предмета»): the module itself, «+1» where the other one may lie too.
+  const pointPictureOf = (marker: MapMarker, layerId: MarkerLayerId) => layerId === 'loot.key' ? keyPictureOf(marker)
+    : layerId === 'loot.module' ? itemCutout(marker.itemId ? itemsById.get(marker.itemId)?.iconUrl : undefined) : undefined
   // Which points go on the canvas (report №104) and their pictures; the rest, the chosen ones and the hovered one are DOM icons.
   const draggableMarker = (marker: MapMarker) => (bossPlacement.active && markerLayerId(marker) === 'boss' && !bossPlacement.busy) || questEditor.canDrag(marker)
   const canvasIds = new Set<string>()
@@ -1163,10 +1168,11 @@ export function MapsPage() {
     const badge = documentKinds.length || containerKind ? floorBadge(marker.floor, baseFloor) : floorBadge(isOnRoof(marker) ? uiLabel(ROOF_FLOOR) : marker.floor, baseFloor)
     const name = layerId === 'loot.key' ? keySpotName(marker, itemsById) : ''
     canvasIds.add(marker.id)
-    const keyPicture = layerId === 'loot.key' ? keyPictureOf(marker) : undefined
+    const keyPicture = pointPictureOf(marker, layerId)
     const carLock = carLockPoint(marker)
+    const moreModules = layerId === 'loot.module' && (marker.moduleItems?.length ?? 0) > 1 ? { more: `+${marker.moduleItems!.length - 1}` } : {}
     const spec: SpriteSpec = keyPicture
-      ? { src: keyPicture, size: [KEY_MARKER_SIZE, KEY_MARKER_SIZE], anchor: [KEY_MARKER_SIZE / 2, KEY_MARKER_SIZE / 2], filter: SHADOW_ITEM, ...(badge ? { badge } : {}), ...(lockedPoint(marker) ? { lock: true } : {}) }
+      ? { src: keyPicture, size: [KEY_MARKER_SIZE, KEY_MARKER_SIZE], anchor: [KEY_MARKER_SIZE / 2, KEY_MARKER_SIZE / 2], filter: SHADOW_ITEM, ...(badge ? { badge } : {}), ...(lockedPoint(marker) ? { lock: true } : {}), ...moreModules }
       : carLock ? { src: carLockPicture, size: [CAR_LOCK_SIZE, CAR_LOCK_SIZE], anchor: [CAR_LOCK_SIZE / 2, CAR_LOCK_SIZE / 2], filter: SHADOW_ITEM, ...(badge ? { badge } : {}) }
       : canvasSpec(markerStyle, layerId, badge, Boolean(marker.possibleSpot), name, documentKinds, containerKind, usesPossibleSpawnBadge(marker), lockedPoint(marker))
     canvasPoints.push({ id: marker.id, latlng: marker.position, spec })
@@ -1392,7 +1398,9 @@ export function MapsPage() {
                   <button className={`layer-button ${visible ? 'active' : ''}`} onClick={() => toggleLayer(layerId)}>
                     {/* The documents' row is only their common name: each kind has its picture on the map (owner, 05.11.2026). */}
                     {/* Owner, 09.11.2026: «у документов боевого пропуска нет картинки» — the first kind's own picture. */}
-                    {layerId === 'loot.documents' ? <img className="layer-doc-picture" src={DOCUMENT_PICTURES.financial} alt="" width={18} height={18} /> : <LayerIcon style={markerStyle} layerId={layerId} />}
+                    {layerId === 'loot.documents' ? <img className="layer-doc-picture" src={DOCUMENT_PICTURES.financial} alt="" width={18} height={18} />
+                      : layerId === 'loot.module' && onLayer[0]?.itemId && itemsById.get(onLayer[0].itemId)?.iconUrl ? <img className="layer-doc-picture" src={itemCutout(itemsById.get(onLayer[0].itemId)?.iconUrl)} alt="" width={18} height={18} />
+                      : <LayerIcon style={markerStyle} layerId={layerId} />}
                     <span>{uiText(meta.label)}</span>
                     <small>{uiText(onLayer.length)}</small>
                   </button>
@@ -1522,7 +1530,7 @@ export function MapsPage() {
             // Only in «Стандартные» for now (owner, 06.11.2026); the other styles keep the layer's own mark.
             const containerKind = layerId === 'loot.container' && markerStyle === 'modern' ? lootContainerKindOf(marker) : undefined
             const weaponKind = markerStyle === 'minimal' ? undefined : stationaryWeaponKind(marker)
-            const keyPicture = layerId === 'loot.key' ? keyPictureOf(marker) : undefined
+            const keyPicture = pointPictureOf(marker, layerId)
             const icon = keyPicture ? keyPictureIcon(keyPicture, focused, floorBadge(marker.floor, baseFloor), lockedPoint(marker))
               : carLockPoint(marker) ? keyPictureIcon(carLockPicture, focused, floorBadge(marker.floor, baseFloor), false, CAR_LOCK_SIZE) : weaponKind ? stationaryWeaponIcon(weaponKind, focused, floorBadge(marker.floor, baseFloor)) : documentKinds.length
               ? documentIcon(documentKinds, focused, floorBadge(marker.floor, baseFloor), lockedPoint(marker))

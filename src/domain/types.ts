@@ -21,6 +21,8 @@ export type MarkerLayerId =
   | 'loot.technical'
   | 'loot.container'
   | 'loot.documents'
+  /** «Модули на лабе» (owner, 30.11.2026): the rare modules that lie loose on Labs only (src/data/labModuleSpawns.json). */
+  | 'loot.module'
   | 'loot.guaranteed'
   | 'loot.key'
   | 'landmark'
@@ -409,6 +411,8 @@ export interface MapMarker {
    * item with a single listed spawn position. Never set from guesses; loose loot has no chance in the data.
    */
   guaranteedSpawn?: boolean
+  /** «Модули на лабе»: what may lie at the point and its chance per raid, likeliest first (the picture is the first one's). */
+  moduleItems?: Array<{ itemId: string; chance: number }>
   /** One of a group of spots, one of which holds the item every raid: «Возможная точка спавна». */
   possibleSpawn?: boolean
   /** A loose key spot (layer «Ключи»): how many keys may lie there. */

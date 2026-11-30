@@ -10,6 +10,7 @@ import { isStalePlace } from './stalePlaces'
 import { byObjective } from './objectiveGameIds'
 import sptKeySpots from './sptKeySpots.json'
 import sniperSpots from './sniperSpots.json'
+import labModuleSpawns from './labModuleSpawns.json'
 import gameLootContainers from './gameLootContainers.json'
 import { BATTLE_PASS_DOCUMENT_ITEM_IDS, BATTLE_PASS_DOCUMENT_KINDS, BATTLE_PASS_DOCUMENTS, battlePassDocumentDescription } from './battlePassDocuments'
 import { heightRange, markerFloor, markerPosition, outlineToLatLng, pointHeight } from './mapProjection'
@@ -54,6 +55,7 @@ export function adaptLiveMapMarkers(root: JsonRecord, taskRoot: JsonRecord, cont
     markers.push(...adaptBtrStops(map, rawMap))
     markers.push(...adaptRouteItems(map, rawMap, context.items))
     markers.push(...adaptGuaranteedSpawns(map, context.items))
+    markers.push(...adaptLabModules(map, context.items))
   }
 
   markers.push(...adaptQuestZones(taskRoot, context))
@@ -926,6 +928,45 @@ function adaptGuaranteedSpawns(map: GameMap, items: Map<string, Item>): MapMarke
       source: 'raid-statistics',
     }, map.id, position)]
   }))
+}
+
+/** A chance per raid as the card says it: «0,4 %», «< 0,1 %». */
+export const chanceText = (chance: number) => chance < 0.001 ? '< 0,1 %' : `${(Math.round(chance * 1000) / 10).toLocaleString('ru-RU')} %`
+
+/**
+ * «Модули на лабе» (owner, 30.11.2026: «редкий модуль, который спавнится только на лаборатории… GPS, но все-таки модуль… иконка
+ * каждого предмета»): «Передовой блок усилителя GPS сигнала» and «Передовой преобразователь тока» lie loose on Labs and nowhere
+ * else (the offline game's database and tarkov.dev agree). One point per spot, the likelier module's picture; the card names
+ * each with its chance per raid (scripts/lab-module-spawns.mjs).
+ */
+function adaptLabModules(map: GameMap, items: Map<string, Item>): MapMarker[] {
+  if (canonicalMapId(map.id) !== 'the-lab') return []
+  const spots = new Map<string, { x: number; y: number; z: number; modules: Array<{ itemId: string; chance: number }> }>()
+  for (const spot of labModuleSpawns as Array<{ itemId: string; x: number; y: number; z: number; chance: number }>) {
+    const key = `${spot.x}:${spot.y}:${spot.z}`
+    const known = spots.get(key) ?? { x: spot.x, y: spot.y, z: spot.z, modules: [] }
+    known.modules.push({ itemId: spot.itemId, chance: spot.chance })
+    spots.set(key, known)
+  }
+  return [...spots.values()].flatMap((spot, index): MapMarker[] => {
+    const position = { x: spot.x, y: spot.y, z: spot.z }
+    const base = baseMarker(map, `lab-module-${index}`, position, undefined, spot.y, spot.y)
+    if (!base) return []
+    const modules = [...spot.modules].sort((a, b) => b.chance - a.chance)
+    const name = (itemId: string) => items.get(itemId)?.name ?? itemId
+    return [{
+      ...base,
+      type: 'cache',
+      layerId: 'loot.module',
+      title: name(modules[0].itemId),
+      description: modules.map((module) => `${name(module.itemId)}: ${chanceText(module.chance)} за рейд`).join(' · '),
+      meta: items.get(modules[0].itemId)?.shortName,
+      itemId: modules[0].itemId,
+      moduleItems: modules,
+      possibleSpawn: true,
+      source: 'raid-statistics',
+    }]
+  })
 }
 
 /** TerraGroup Labs keycards by tarkov.dev item id (names are localized, ids are not). */
