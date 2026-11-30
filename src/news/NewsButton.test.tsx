@@ -1,10 +1,14 @@
 import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LocaleProvider } from '../i18n/LocaleProvider'
 import { NewsButton } from './NewsButton'
 import { markAllNewsRead, NEWS, NEWS_LANGUAGES, readNews, rememberFirstLook, unreadNews, type NewsEntry, installedNews } from './newsState'
+
+// every release's day has come (a release may keep its lines until a day of the player's own calendar, newsState.ts `from`)
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2027, 0, 10, 12, 0)) })
+afterEach(() => { vi.useRealTimers() })
 
 const entries = (...versions: string[]): NewsEntry[] => versions.map((version) => ({ version, date: '2026-11-05', items: [{ kind: 'added', ru: 'Новое', en: 'New' }] }))
 

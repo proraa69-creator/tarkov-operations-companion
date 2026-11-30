@@ -206,12 +206,14 @@ export function workReport(store: BugReportStore, effects: ReportWorkEffects, ac
   if (!report) return undefined
   // Only «Взял в работу» and «Готово» reach the player (owner, 25.11.2026: «Игрокам только должны приходить уведомления, что взято
   // в работу и готово. Все другие уведомления им не нужны»): «Разъяснить», «Отклонить», «Уже реализовано» and «Вернуть в активные»
-  // say nothing. A failed popup never undoes the change.
-  if (report.accountId && action === 'take') {
-    try { effects.taken?.(report.accountId, report.id, report.kind, report.topic) } catch { /* the change is already saved */ }
+  // say nothing. A failed popup never undoes the change. A report the server wrote by itself («Попытка обмана»,
+  // BugReportStore.createServerReport) tells the account it names nothing at all.
+  const author = report.source === 'server' ? undefined : report.accountId
+  if (author && action === 'take') {
+    try { effects.taken?.(author, report.id, report.kind, report.topic) } catch { /* the change is already saved */ }
   }
-  if (report.accountId && action === 'implemented') {
-    try { effects.done?.(report.accountId, report.id, report.kind, report.topic, released) } catch { /* the change is already saved */ }
+  if (author && action === 'implemented') {
+    try { effects.done?.(author, report.id, report.kind, report.topic, released) } catch { /* the change is already saved */ }
   }
   noteWork(effects, actor, action, report)
   return report
@@ -419,6 +421,7 @@ export function createBugReportsRouter(accounts: AccountStore, store: BugReportS
     const report = id.success ? store.get(id.data) : undefined
     if (!report) { notFound(res); return }
     if (!options.grant) { res.status(503).json({ error: 'Выдача подписки на этом сервере недоступна' }); return }
+    if (report.source === 'server') { res.status(409).json({ error: 'Этот отчёт создал сервер: дни за него не выдаются' }); return }
     if (!report.accountId) { res.status(409).json({ error: 'Аккаунт отправителя удалён: дни выдать некому' }); return }
     try {
       options.grant(actor, report.accountId, body.data.days, `${report.kind === 'idea' ? 'Предложение' : 'Отчёт об ошибке'} №${report.id}`)

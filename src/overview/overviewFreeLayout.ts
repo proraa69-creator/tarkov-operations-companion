@@ -15,6 +15,10 @@
  * Blocks have no size of their own: each takes the room where it stands (owner, 20.11.2026: «ручное изменение блоков убери… блоки
  * сами будут адаптироваться под размер»). The order, the columns and the rows are kept on this computer. A player who
  * never moved a block follows the zones' layout (overviewLayout.ts: their own old order, or the owner's default for everybody).
+ *
+ * A pinned block stays where it stands (owner, 27.11.2026: «поставил замочек, и этот блок не двигается. Я могу передвигать другие
+ * блоки… а именно этот будет стоять на месте»): laid first at its own top, the others laid around it. A card pins its whole row
+ * (the cards of a row are one height and share its width). Kept with the layout; «Сбросить» takes the pins off.
  */
 import { OVERVIEW_ZONES, type OverviewLayout } from './overviewLayout'
 
@@ -30,6 +34,8 @@ const CARD = 6
 /** A card of a row stretched further than this stays its own width (a single card at the left). */
 const MAX_STRETCH = 1.6
 export const MIN_W = 4
+/** A saved pin lower than this (px) is not one. */
+const MAX_PIN_TOP = 20_000
 
 export interface FreeLayout {
   /** Every block shown, first laid first. */
@@ -40,6 +46,8 @@ export interface FreeLayout {
   group?: Record<string, number>
   /** Taken off with the cross (owner, 17.11.2026), until it is added back or «Сбросить». */
   removed?: string[]
+  /** Pinned blocks (owner, 27.11.2026): the top (px) each one keeps while the others move. A card: every card of its row. */
+  pinned?: Record<string, number>
 }
 
 export const FREE_LAYOUT_KEY = 'raidos-overview-free-v2'
@@ -70,6 +78,19 @@ export function unitsOf(layout: Pick<FreeLayout, 'order' | 'group'>): FreeUnit[]
     units.push(isCard(id) ? { key: rowKey(groupOf(layout, id)), ids: [id], row: true } : { key: id, ids: [id], row: false })
   }
   return units
+}
+
+/** The top a unit is pinned at (the highest of its blocks' pins), or undefined when it is free. */
+export function pinnedTop(layout: Pick<FreeLayout, 'pinned'>, unit: FreeUnit): number | undefined {
+  const tops = unit.ids.map((id) => layout.pinned?.[id]).filter((top): top is number => typeof top === 'number')
+  return tops.length ? Math.min(...tops) : undefined
+}
+
+/** Whether `id` stands pinned: it, or the row of cards it is in. */
+export function isPinned(layout: FreeLayout, id: string): boolean {
+  if (!layout.pinned || !layout.order.includes(id)) return false
+  const unit = unitsOf(layout).find((each) => each.ids.includes(id))
+  return Boolean(unit && pinnedTop(layout, unit) !== undefined)
 }
 
 /** Where a unit stands across: its column and width (a row of cards fills its lane). */
@@ -106,7 +127,7 @@ export function freeFromZones(zones: OverviewLayout): FreeLayout {
 /** A saved layout made safe: known blocks once each, columns on the grid; null when it is not one. */
 export function sanitizeFreeLayout(raw: unknown, base: FreeLayout): FreeLayout | null {
   if (!raw || typeof raw !== 'object') return null
-  const saved = raw as { order?: unknown; x?: unknown; group?: unknown; removed?: unknown }
+  const saved = raw as { order?: unknown; x?: unknown; group?: unknown; removed?: unknown; pinned?: unknown }
   if (!Array.isArray(saved.order)) return null
   const known = new Set(FREE_BLOCKS)
   const ids = (list: unknown[]) => [...new Set(list.filter((id): id is string => typeof id === 'string' && known.has(id)))]
@@ -114,15 +135,19 @@ export function sanitizeFreeLayout(raw: unknown, base: FreeLayout): FreeLayout |
   const order = ids(saved.order).filter((id) => !removed.includes(id))
   const columns = saved.x && typeof saved.x === 'object' ? saved.x as Record<string, unknown> : {}
   const groups = saved.group && typeof saved.group === 'object' ? saved.group as Record<string, unknown> : {}
+  const pins = saved.pinned && typeof saved.pinned === 'object' ? saved.pinned as Record<string, unknown> : {}
   const x: Record<string, number> = {}
   const group: Record<string, number> = {}
+  const pinned: Record<string, number> = {}
   for (const id of order) {
     const value = columns[id]
     x[id] = Math.max(0, Math.min(GRID - MIN_W, typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : base.x[id] ?? 0))
     const row = groups[id]
     if (isCard(id) && typeof row === 'number' && Number.isInteger(row) && row > 0) group[id] = row
+    const top = pins[id]
+    if (typeof top === 'number' && Number.isFinite(top) && top >= 0 && top < MAX_PIN_TOP) pinned[id] = Math.round(top)
   }
-  return { order, x, ...(Object.keys(group).length ? { group } : {}), ...(removed.length ? { removed } : {}) }
+  return tidy({ order, x, ...(Object.keys(group).length ? { group } : {}), ...(removed.length ? { removed } : {}), ...(Object.keys(pinned).length ? { pinned } : {}) })
 }
 
 /**
@@ -142,13 +167,23 @@ export function completeFree(layout: FreeLayout, hidden: readonly string[], base
   return tidy({ ...layout, order, x })
 }
 
-/** Only what the order holds: columns and groups of the blocks there; nothing empty. */
+/**
+ * Only what the order holds: columns and groups of the blocks there; nothing empty. A pinned row of cards is pinned as a whole
+ * (a card that joined it, shown again by the owner, stands with it).
+ */
 function tidy(layout: FreeLayout): FreeLayout {
   const order = layout.order
   const x = Object.fromEntries(order.map((id) => [id, layout.x[id] ?? 0]))
   const group = Object.fromEntries(order.filter((id) => isCard(id) && groupOf(layout, id) !== 0).map((id) => [id, groupOf(layout, id)]))
   const removed = layout.removed?.filter((id) => !order.includes(id)) ?? []
-  return { order, x, ...(Object.keys(group).length ? { group } : {}), ...(removed.length ? { removed } : {}) }
+  const pinned: Record<string, number> = {}
+  if (layout.pinned) {
+    for (const unit of unitsOf({ order, group })) {
+      const top = pinnedTop(layout, unit)
+      if (top !== undefined) for (const id of unit.ids) pinned[id] = top
+    }
+  }
+  return { order, x, ...(Object.keys(group).length ? { group } : {}), ...(removed.length ? { removed } : {}), ...(Object.keys(pinned).length ? { pinned } : {}) }
 }
 
 export interface FreePlace { id: string; x: number; w: number; y: number; h: number }
@@ -157,19 +192,55 @@ export interface FreePlace { id: string; x: number; w: number; y: number; h: num
  * Where each block stands: laid unit by unit in order, each at its columns as high as it goes without touching a unit laid before it.
  * A row's cards share its width and are as tall as the tallest. `single`: one column, in order.
  * A block that shows nothing now (no squad) takes no room.
+ *
+ * Pinned units are laid first, each at its own top (under another pinned one only where they would overlap: a block above it
+ * grew). The others go round them: a unit before a pinned one in the order stands above it where it fits, under it where it does
+ * not; a unit after it in the order stands under it (a block carried below a pinned one stays there, it does not jump into a gap
+ * above it).
  */
 export function packFree(layout: FreeLayout, heightOf: (id: string) => number, gap: number, single = false): FreePlace[] {
+  const units = unitsOf(layout)
+  const spans = units.map((unit) => unitSpan(layout, unit, single))
+  const heights = units.map((unit) => Math.max(0, ...unit.ids.map((id) => Math.max(0, heightOf(id)))))
+  const pins = units.map((unit) => pinnedTop(layout, unit))
+  const tops: number[] = new Array<number>(units.length).fill(0)
   const placed: Array<{ x: number; w: number; y: number; h: number }> = []
-  const out: FreePlace[] = []
-  for (const unit of unitsOf(layout)) {
-    const { x, w } = unitSpan(layout, unit, single)
-    const h = Math.max(0, ...unit.ids.map((id) => Math.max(0, heightOf(id))))
-    const below = placed.filter((other) => other.h > 0 && other.x < x + w && x < other.x + other.w)
-    const free = (top: number) => below.every((other) => !(top < other.y + other.h + gap && other.y < top + h + gap))
-    const y = [0, ...below.map((other) => other.y + other.h + gap)].sort((a, b) => a - b).find(free) ?? 0
-    placed.push({ x, w, y, h })
-    unit.ids.forEach((id, at) => out.push({ id, x: x + (w / unit.ids.length) * at, w: w / unit.ids.length, y, h }))
+  const across = (a: { x: number; w: number }, b: { x: number; w: number }) => a.x < b.x + b.w && b.x < a.x + a.w
+  const clear = (top: number, h: number, others: readonly { y: number; h: number }[]) => others.every((other) => !(top < other.y + other.h + gap && other.y < top + h + gap))
+  const pinnedFirst = units.map((_, at) => at).filter((at) => pins[at] !== undefined).sort((a, b) => pins[a]! - pins[b]! || a - b)
+  for (const at of pinnedFirst) {
+    const span = spans[at]!
+    const h = heights[at]!
+    let y = pins[at]!
+    if (h > 0) {
+      const others = placed.filter((other) => other.h > 0 && across(other, span))
+      // under the pinned ones it would overlap, nearest first, until it overlaps none
+      for (const top of [y, ...others.map((other) => other.y + other.h + gap)].filter((top) => top >= y).sort((a, b) => a - b)) {
+        if (clear(top, h, others)) { y = top; break }
+      }
+    }
+    tops[at] = y
+    placed.push({ ...span, y, h })
   }
+  units.forEach((_, at) => {
+    if (pins[at] !== undefined) return
+    const span = spans[at]!
+    const h = heights[at]!
+    const below = placed.filter((other) => other.h > 0 && across(other, span))
+    // never above a pinned unit that comes before it in the order
+    let floor = 0
+    for (let before = 0; before < at; before += 1) {
+      if (pins[before] !== undefined && heights[before]! > 0 && across(spans[before]!, span)) floor = Math.max(floor, tops[before]! + heights[before]! + gap)
+    }
+    const y = [floor, ...below.map((other) => other.y + other.h + gap)].filter((top) => top >= floor).sort((a, b) => a - b).find((top) => clear(top, h, below)) ?? floor
+    tops[at] = y
+    placed.push({ ...span, y, h })
+  })
+  const out: FreePlace[] = []
+  units.forEach((unit, at) => {
+    const { x, w } = spans[at]!
+    unit.ids.forEach((id, index) => out.push({ id, x: x + (w / unit.ids.length) * index, w: w / unit.ids.length, y: tops[at]!, h: heights[at]! }))
+  })
   return out
 }
 
@@ -180,11 +251,23 @@ const nextGroup = (layout: FreeLayout) => Math.max(0, ...Object.values(layout.gr
 
 /**
  * `id` laid at `index` of the order (counted without it) and at column `x`. A card: into the row of `join` (a group), else into a row
- * of its own. The same object when nothing changes.
+ * of its own. The same object when nothing changes, `id` is pinned, or the move would break up or join a pinned row.
  */
 export function moveFree(layout: FreeLayout, id: string, index: number, x: number, join?: number): FreeLayout {
   const from = layout.order.indexOf(id)
-  if (from < 0) return layout
+  if (from < 0 || isPinned(layout, id)) return layout
+  const next = movedFree(layout, id, index, x, join)
+  return pinsKept(layout, next) ? next : layout
+}
+
+/** Every pinned unit of `before` still there in `after`, with the same blocks. */
+function pinsKept(before: FreeLayout, after: FreeLayout): boolean {
+  if (!before.pinned) return true
+  const rows = new Map(unitsOf(after).map((unit) => [unit.ids.join(), unit]))
+  return unitsOf(before).every((unit) => pinnedTop(before, unit) === undefined || rows.has(unit.ids.join()))
+}
+
+function movedFree(layout: FreeLayout, id: string, index: number, x: number, join?: number): FreeLayout {
   const order = layout.order.filter((other) => other !== id)
   const to = Math.max(0, Math.min(order.length, index))
   order.splice(to, 0, id)
@@ -212,7 +295,7 @@ export function moveFree(layout: FreeLayout, id: string, index: number, x: numbe
 /**
  * The layout without `id`, off the Overview until it is added back or «Сбросить». A card leaves its row (the rest stays together,
  * at the left); a block's place is left empty and the blocks of its row to its right move left into it (`places`: where the blocks
- * stand now, on the full grid), the ones under it come up by themselves.
+ * stand now, on the full grid), the ones under it come up by themselves. A pinned block stays: its pin goes with it.
  */
 export function removeFree(layout: FreeLayout, id: string, places: readonly FreePlace[] = []): FreeLayout {
   if (!layout.order.includes(id)) return layout
@@ -221,17 +304,60 @@ export function removeFree(layout: FreeLayout, id: string, places: readonly Free
   const gone = places.find((place) => place.id === id)
   if (gone && !isCard(id)) {
     for (const place of places) {
-      if (place.id === id || isCard(place.id) || Math.abs(place.y - gone.y) >= 1 || place.x < gone.x + gone.w) continue
+      if (place.id === id || isCard(place.id) || isPinned(layout, place.id) || Math.abs(place.y - gone.y) >= 1 || place.x < gone.x + gone.w) continue
       x[place.id] = place.x - gone.w
     }
   }
+  const pinned = layout.pinned && Object.fromEntries(Object.entries(layout.pinned).filter(([other]) => other !== id))
   // the next card of the row takes the row's column
   if (isCard(id)) {
     const row = unitsOf(layout).find((unit) => unit.ids.includes(id))!
     const heir = row.ids.find((other) => other !== id)
     if (heir && row.ids[0] === id) x[heir] = x[id] ?? 0
   }
-  return tidy({ ...layout, order, x, removed: [...new Set([...(layout.removed ?? []), id])] })
+  return tidy({ ...layout, order, x, pinned, removed: [...new Set([...(layout.removed ?? []), id])] })
+}
+
+/**
+ * `id` pinned where it stands now (`places`: the layout's places): its unit keeps its top while the others move. It goes in the order
+ * after the blocks above it, so that nothing moves when it is pinned (a block after it in the order stands under it).
+ */
+export function pinFree(layout: FreeLayout, id: string, places: readonly FreePlace[]): FreeLayout {
+  const units = unitsOf(layout)
+  const unit = units.find((each) => each.ids.includes(id))
+  const place = places.find((each) => each.id === id)
+  if (!unit || !place || pinnedTop(layout, unit) !== undefined) return layout
+  const top = Math.max(0, Math.round(place.y))
+  const pinned = { ...(layout.pinned ?? {}), ...Object.fromEntries(unit.ids.map((each) => [each, top])) }
+  const spanOf = (each: string) => places.find((other) => other.id === each)
+  const own = unit.ids.map(spanOf).filter((each): each is FreePlace => Boolean(each))
+  const from = Math.min(...own.map((each) => each.x))
+  const to = Math.max(...own.map((each) => each.x + each.w))
+  // the last unit above it in its columns: it goes after that one
+  let after = -1
+  units.forEach((other, at) => {
+    if (other === unit) return
+    const parts = other.ids.map(spanOf).filter((each): each is FreePlace => Boolean(each))
+    if (!parts.length || parts[0]!.h <= 0) return
+    const across = parts.some((each) => each.x < to && from < each.x + each.w)
+    if (across && parts[0]!.y < place.y) after = Math.max(after, at)
+  })
+  const at = units.indexOf(unit)
+  if (after < at) return tidy({ ...layout, pinned })
+  const rest = units.filter((other) => other !== unit)
+  const index = rest.indexOf(units[after]!) + 1
+  const order = [...rest.slice(0, index), unit, ...rest.slice(index)].flatMap((each) => each.ids)
+  const moved = tidy({ ...layout, order, pinned })
+  // moved next to another row of the same group the cards would join it: then it stays where it was in the order
+  return unitsOf(moved).length === units.length ? moved : tidy({ ...layout, pinned })
+}
+
+/** `id` (its row of cards) free again. */
+export function unpinFree(layout: FreeLayout, id: string): FreeLayout {
+  const unit = unitsOf(layout).find((each) => each.ids.includes(id))
+  if (!unit || !layout.pinned || pinnedTop(layout, unit) === undefined) return layout
+  const pinned = Object.fromEntries(Object.entries(layout.pinned).filter(([other]) => !unit.ids.includes(other)))
+  return tidy({ ...layout, pinned })
 }
 
 /** Blocks that can be added: taken off, and not hidden by the owner (owner, 20.11.2026: «добавь функцию добавить блоки»). */
@@ -248,7 +374,8 @@ export function addFree(layout: FreeLayout, id: string, heightOf: (id: string) =
   const removed = (layout.removed ?? []).filter((other) => other !== id)
   const without = { ...layout, ...(removed.length ? { removed } : { removed: undefined }) }
   if (isCard(id)) {
-    const row = unitsOf(layout).find((unit) => unit.row && unit.ids.length < 4)
+    // never into a pinned row: its cards would move to make room
+    const row = unitsOf(layout).find((unit) => unit.row && unit.ids.length < 4 && pinnedTop(layout, unit) === undefined)
     if (row) {
       const order = [...layout.order]
       order.splice(order.indexOf(row.ids[row.ids.length - 1]!) + 1, 0, id)
@@ -271,7 +398,7 @@ export function addFree(layout: FreeLayout, id: string, heightOf: (id: string) =
 export const sameFree = (a: FreeLayout, b: FreeLayout) => JSON.stringify(tidyKeyed(a)) === JSON.stringify(tidyKeyed(b))
 const tidyKeyed = (layout: FreeLayout) => {
   const sorted = (record: Record<string, unknown> | undefined) => Object.fromEntries(Object.entries(record ?? {}).sort(([a], [b]) => a.localeCompare(b)))
-  return [layout.order, sorted(layout.x), sorted(layout.group), [...(layout.removed ?? [])].sort()]
+  return [layout.order, sorted(layout.x), sorted(layout.group), [...(layout.removed ?? [])].sort(), sorted(layout.pinned)]
 }
 
 /** The player's own free layout, or null when they never moved a block since the free Overview came. */

@@ -24,7 +24,40 @@ export function newsText(item: NewsItem, language: AppLanguage): string {
   if (language === 'ru') return item.ru
   return (language === 'en' ? '' : item[language]) || item.en || item.ru
 }
-export interface NewsEntry { version: string; date: string; items: NewsItem[] }
+/**
+ * `from`: a day of the player's own calendar (YYYY-MM-DD) before which the release's lines are not shown — the update installed
+ * earlier, its news comes that day on its own (owner, 30.11.2026: «как у человека наступает 1 декабря, то есть по таймеру
+ * компьютера… автоматически у него появляется новость. Добавлены новогодние темы»).
+ */
+export interface NewsEntry { version: string; date: string; from?: string; items: NewsItem[] }
+
+/** Today in the player's own calendar, YYYY-MM-DD. */
+export function localDay(now = Date.now()) {
+  const at = new Date(now)
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`
+}
+
+/** The releases whose day has come (`from` not after `day`). */
+export function newsOnDay(list: readonly NewsEntry[], day: string) {
+  return list.filter((entry) => !entry.from || entry.from <= day)
+}
+
+const dayListeners = new Set<() => void>()
+let dayTimer: ReturnType<typeof setInterval> | undefined
+function subscribeDay(listener: () => void) {
+  dayListeners.add(listener)
+  dayTimer ??= setInterval(() => { for (const one of dayListeners) one() }, 60_000)
+  return () => {
+    dayListeners.delete(listener)
+    if (!dayListeners.size && dayTimer) { clearInterval(dayTimer); dayTimer = undefined }
+  }
+}
+const today = () => localDay()
+
+/** Today, again a minute after midnight: what a release keeps for a day comes without a restart. */
+export function useLocalDay() {
+  return useSyncExternalStore(subscribeDay, today, today)
+}
 
 export const NEWS = news as NewsEntry[]
 

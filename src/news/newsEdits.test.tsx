@@ -11,8 +11,9 @@ const list: NewsEntry[] = [
   { version: '1', date: '2026-11-05', items: [{ kind: 'improved', ru: 'Старое', en: 'Old' }] },
 ]
 
-beforeEach(() => { localStorage.clear(); reloadNewsEditsForTests() })
-afterEach(() => { Reflect.deleteProperty(window, 'tarkovDesktop'); localStorage.clear(); reloadNewsEditsForTests() })
+// every release's day has come (a release may keep its lines until a day of the player's own calendar, newsState.ts `from`)
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2027, 0, 10, 12, 0)); localStorage.clear(); reloadNewsEditsForTests() })
+afterEach(() => { vi.useRealTimers(); Reflect.deleteProperty(window, 'tarkovDesktop'); localStorage.clear(); reloadNewsEditsForTests() })
 
 describe('«Обновление» for the players', () => {
   it('the owner\'s lines stand over the app\'s, a release emptied is not listed, one this app does not know is left out', () => {

@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest'
  * the quest tree's on the PC, the weapon bench's «На весь экран»: only the build and «Свернуть», owner 20.11.2026).
  */
 const NOT_WINDOWS = new Set(['frg-layer', 'gear-hangers', 'quest-sheet-backdrop', 'mobile-more-backdrop', 'map-stage', 'is-fullscreen', 'is-map-fullscreen', 'quest-tree-page', 'wb-full',
+  // winter's and the New Year's decoration over and under the page (src/winter, src/newYear; the computer only): no windows
+  'winter-aurora', 'winter-snow-back', 'winter-night-sky', 'winter-snow-front', 'winter-ice-fall', 'ny-tree-words',
   // The night sky behind the page of «Смена дня и ночи» (src/styles/theme-daynight.css, owner 28.11.2026): decoration, the PC only.
   'daynight-sky'])
 const OWN_RULE = new Set(['search-overlay', 'gallery-overlay', 'support-image-lightbox', 'admin-report-lightbox', 'requests-viewer'])

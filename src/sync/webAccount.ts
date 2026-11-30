@@ -13,6 +13,7 @@ import type { EntitlementView, PendingSecondFactor, ServerAccountStatus, ServerL
 import { webAcceptIssued, webClearEntitlement, webDeviceId, webDeviceName, webEntitlementDue, webEntitlementFor, webForgetKey, webPinKey, webRefuseEntitlement } from './webEntitlement'
 import { restartingStatus, retriesWhileRestarting, retryWhileRestarting } from '../shared/sendRetry'
 import { isPaidContentPath } from '../shared/paidContent'
+import { NEW_YEAR_GIFT_CLAIM_PATH, NEW_YEAR_GIFTS_PATH } from '../shared/newYearGifts'
 
 /** The owner's permanent address (site + API under /v1), unless the build sets VITE_TARKOV_API_URL. */
 export const DEFAULT_API_URL = (import.meta.env.VITE_TARKOV_API_URL as string | undefined)?.trim() || 'https://raidos.app'
@@ -100,6 +101,10 @@ const ROUTES: Array<{ methods: Method[]; path: RegExp }> = [
   { methods: ['GET', 'POST'], path: /^\/v1\/me\/state(?:\?since=\d{1,16})?$/ },
   // «Онлайн сейчас» (src/sync/presence.ts): the phone app's heartbeat, with its device id (server/src/routes/presence.ts).
   { methods: ['POST'], path: /^\/v1\/me\/presence$/ },
+  // «Новогодние подарки» (src/account/newYearGifts.ts, server/src/routes/newYearGifts.ts): the gifts this account took, and
+  // taking one, with this device's id (each gift once per device).
+  { methods: ['GET'], path: new RegExp(`^${NEW_YEAR_GIFTS_PATH}$`) },
+  { methods: ['POST'], path: NEW_YEAR_GIFT_CLAIM_PATH },
   // «Кочевники» (server/src/routes/goons.ts): everybody reads; a signed-in account reports under his Tarkov nickname.
   { methods: ['GET'], path: new RegExp(`^/v1/goons/${MODE}$`) },
   { methods: ['POST'], path: new RegExp(`^/v1/goons/${MODE}/sightings$`) },
@@ -371,7 +376,7 @@ export async function webServiceRequest(method: Method, path: string, body?: unk
   // A support message, bug report or idea is sent again while the server restarts (src/shared/sendRetry.ts).
   const retried = retriesWhileRestarting(method, path)
   const request = async () => {
-    const answer = await send(method, path, { body, token: personal || gated || paidContent || notice ? session?.token : null, timeoutMs: requestTimeout(method, path, gated), ...(gated || paidContent || path === PRESENCE_PATH ? { device: webDeviceId() } : {}) })
+    const answer = await send(method, path, { body, token: personal || gated || paidContent || notice ? session?.token : null, timeoutMs: requestTimeout(method, path, gated), ...(gated || paidContent || path === PRESENCE_PATH || NEW_YEAR_GIFT_CLAIM_PATH.test(path) ? { device: webDeviceId() } : {}) })
     if (retried && restartingStatus(answer.response.status) && !answer.result) throw new UnavailableError(true)
     return answer
   }
@@ -388,6 +393,8 @@ export async function webServiceRequest(method: Method, path: string, body?: unk
   // Refused there: nothing on this phone is cleared — the request fails like an offline one, and the next status asks for
   // the entitlement at once (the paywall, or this phone's device registered for the session again).
   if (paidContent && (response.status === 402 || response.status === 403)) entitlementDue = true
+  // A New Year gift's days moved the end of the subscription.
+  if (method === 'POST' && NEW_YEAR_GIFT_CLAIM_PATH.test(path)) entitlementDue = true
   // The server's code and the status go with the message (the admin app tells region_mismatch apart, and hides
   // «Пригласи друга» while an older server answers 404, src/admin/AdminMobilePage.tsx).
   if (!response.ok) throw Object.assign(new Error(result?.error ?? `Сервис недоступен: ${response.status}`), { status: response.status }, typeof code === 'string' ? { code } : {})

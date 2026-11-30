@@ -9,11 +9,11 @@ describe('day and night: the starry night', () => {
   afterEach(() => stopDayNight())
 
   it('the night is «Северное сияние»\'s deep blue, no more violet', () => {
-    const night = dayNightPalette(1)
+    const night = dayNightPalette(1, false)
     expect(night.bg).toBe('rgb(4 7 14)')
     expect(night.brass).toBe('rgb(79 227 164)')
     // the day is the overcast olive it was
-    expect(dayNightPalette(13).bg).toBe('rgb(28 32 36)')
+    expect(dayNightPalette(13, false).bg).toBe('rgb(28 32 36)')
   })
 
   it('the stars all night, rising over the dusk, fading over the dawn, none by day', () => {

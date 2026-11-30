@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { defaultOverviewLayout } from './overviewLayout'
-import { addableBlocks, addFree, completeFree, freeFromZones, moveFree, packFree, removeFree, sanitizeFreeLayout, type FreeLayout } from './overviewFreeLayout'
+import {
+  addableBlocks, addFree, completeFree, freeFromZones, isPinned, loadFreeLayout, moveFree, packFree, pinFree, removeFree, sameFree,
+  sanitizeFreeLayout, saveFreeLayout, unpinFree, type FreeLayout,
+} from './overviewFreeLayout'
 
 /** Heights of the Overview's blocks, as on a PC. */
 const HEIGHT: Record<string, number> = {
@@ -83,5 +86,88 @@ describe('the free PC Overview (owner, 20.11.2026: «все блоки можн�
     const places = packFree(moveFree(start(), 'requirements', 0, 0), height, 14, true)
     expect(places[0]).toMatchObject({ id: 'requirements', x: 0, w: 24, y: 0 })
     expect(places.filter((place) => place.id.startsWith('stat-')).map((place) => place.w)).toEqual([6, 6, 6, 6])
+  })
+})
+
+describe('a pinned block (owner, 27.11.2026: «поставил замочек, и этот блок не двигается»)', () => {
+  const pin = (layout: FreeLayout, id: string) => pinFree(layout, id, packFree(layout, height, 14))
+
+  it('pinning moves nothing, a block standing in a gap above another included', () => {
+    const layout = pin(start(), 'gunsmith')
+    expect(isPinned(layout, 'gunsmith')).toBe(true)
+    expect(isPinned(layout, 'tasks')).toBe(false)
+    expect(at(layout)).toEqual(at(start()))
+    // a block standing under a gap (laid after the block below it in the order): still nothing moves
+    const gap = removeFree(start(), 'tasks', packFree(start(), height, 14))
+    expect(at(pin(gap, 'favorites'))).toEqual(at(gap))
+  })
+
+  it('stays where it stands while the others are carried round it, up and down and across', () => {
+    const layout = pin(start(), 'raid')
+    const raid = at(layout).raid
+    // «Требования рейда» carried to the top: it does not fit above the pinned map, so it goes under it; the map stays
+    const up = moveFree(layout, 'requirements', 0, 0)
+    expect(at(up).raid).toEqual(raid)
+    expect(at(up).requirements![1]).toBe(raid![1]! + raid![3]! + 14)
+    // the cards carried under the map: the map stays, the right column goes up into their place
+    const cards = ['stat-screen', 'stat-conditions', 'stat-kappa', 'stat-goons']
+    let down = layout
+    for (const card of cards) down = moveFree(down, card, down.order.length, 0, 7)
+    expect(at(down).raid).toEqual(raid)
+    expect(at(down).tasks![1]).toBe(0)
+    // a block of the right column carried to the left one, and the map itself is not carried at all
+    const across = moveFree(layout, 'favorites', layout.order.indexOf('raid') + 1, 0)
+    expect(at(across).raid).toEqual(raid)
+    expect(moveFree(layout, 'raid', 0, 15)).toBe(layout)
+  })
+
+  it('stays when the layout is packed again with other heights; a block carried under it stays under it, not in the gap above', () => {
+    const pinned = pin(start(), 'requirements')
+    const before = at(pinned).requirements
+    // «Рынок» carried into the left column under it
+    const layout = moveFree(pinned, 'favorites', pinned.order.length, 0)
+    // the map above it got much shorter: the pinned block does not come up, «Рынок» stays under it though the gap would hold it
+    const shorter = packFree(layout, (id) => (id === 'raid' ? 120 : height(id)), 14)
+    expect(shorter.find((place) => place.id === 'requirements')).toMatchObject({ y: before![1], x: before![0] })
+    expect(shorter.find((place) => place.id === 'favorites')).toMatchObject({ x: 0, y: before![1]! + 176 + 14 })
+    // unpinned, both come up
+    const free = packFree(unpinFree(layout, 'requirements'), (id) => (id === 'raid' ? 120 : height(id)), 14)
+    expect(free.find((place) => place.id === 'requirements')!.y).toBeLessThan(before![1]!)
+    // grown so much that it would overlap: a pinned block above pushes it down, an unpinned one goes round it
+    const both = pin(pin(start(), 'raid'), 'requirements')
+    const tall = packFree(both, (id) => (id === 'raid' ? 600 : height(id)), 14)
+    const raid = tall.find((place) => place.id === 'raid')!
+    expect(tall.find((place) => place.id === 'requirements')!.y).toBe(raid.y + 600 + 14)
+  })
+
+  it('a card pins its whole row; a card carried onto it does not join it, «Добавить блок» does not put one into it', () => {
+    const layout = pin(start(), 'stat-kappa')
+    expect(['stat-screen', 'stat-conditions', 'stat-kappa', 'stat-goons'].every((id) => isPinned(layout, id))).toBe(true)
+    expect(moveFree(layout, 'stat-goons', 0, 0)).toBe(layout)
+    const off = removeFree(layout, 'stat-goons', packFree(layout, height, 14))
+    expect(isPinned(off, 'stat-screen')).toBe(true)
+    const back = addFree(off, 'stat-goons', height, 14, start())
+    expect(at(back)['stat-screen']).toEqual(at(off)['stat-screen'])
+    expect(isPinned(back, 'stat-goons')).toBe(false)
+  })
+
+  it('kept with the layout through a restart; «Сбросить» (the starting layout) and the lock take it off', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value) }, removeItem: (key: string) => { store.delete(key) } }
+    const layout = pin(moveFree(start(), 'favorites', 0, 15), 'gunsmith')
+    saveFreeLayout(layout, storage)
+    const loaded = loadFreeLayout(start(), storage)!
+    expect(sameFree(loaded, layout)).toBe(true)
+    expect(isPinned(loaded, 'gunsmith')).toBe(true)
+    expect(at(loaded)).toEqual(at(layout))
+    // «Сбросить»: the starting layout, no pins (saved as none)
+    expect(isPinned(start(), 'gunsmith')).toBe(false)
+    expect(sameFree(layout, start())).toBe(false)
+    const unpinned = unpinFree(loaded, 'gunsmith')
+    expect(isPinned(unpinned, 'gunsmith')).toBe(false)
+    expect(unpinned.pinned).toBeUndefined()
+    // a broken pin is dropped, a block taken off loses its pin
+    expect(sanitizeFreeLayout({ ...layout, pinned: { gunsmith: 'x', favorites: -5, raid: 182 } }, start())!.pinned).toEqual({ raid: 182 })
+    expect(removeFree(layout, 'gunsmith').pinned).toBeUndefined()
   })
 })

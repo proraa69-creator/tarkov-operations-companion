@@ -1,5 +1,82 @@
 [
   {
+    "version": "0.6.0.358",
+    "date": "2026-12-01",
+    "from": "2026-12-01",
+    "items": [
+      {
+        "kind": "added",
+        "ru": "Новогодние темы «Северное сияние» и «Лёд»: снегопад, сугробы на блоках и сосульки",
+        "en": "New Year themes «Northern lights» and «Ice»: snowfall, snowdrifts on the blocks and icicles",
+        "de": "Neujahrsthemen «Nordlicht» und «Eis»: Schneefall, Schneewehen auf den Blöcken und Eiszapfen",
+        "ja": "新年テーマ「オーロラ」と「氷」：降雪、ブロックの上の雪だまり、つらら",
+        "zh": "新年主题「北极光」和「冰」：降雪、方块上的积雪和冰柱",
+        "pl": "Motywy noworoczne «Zorza polarna» i «Lód»: opady śniegu, zaspy na blokach i sople",
+        "es": "Temas de Año Nuevo «Aurora boreal» y «Hielo»: nevadas, montones de nieve en los bloques y carámbanos",
+        "pt": "Temas de Ano Novo «Aurora boreal» e «Gelo»: neve caindo, montes de neve nos blocos e pingentes de gelo",
+        "fr": "Thèmes du Nouvel An «Aurore boréale» et «Glace» : chutes de neige, congères sur les blocs et stalactites de glace",
+        "ko": "새해 테마 「오로라」와 「얼음」: 눈 내림, 블록 위의 눈더미와 고드름",
+        "tr": "Yılbaşı temaları «Kuzey ışıkları» ve «Buz»: kar yağışı, bloklarda kar yığınları ve buz sarkıtları"
+      },
+      {
+        "kind": "added",
+        "ru": "Новогодняя ёлка и гирлянда на обзоре",
+        "en": "A New Year tree and garland on the Overview",
+        "de": "Ein Neujahrsbaum und eine Lichterkette in der Übersicht",
+        "ja": "概要に新年のツリーとガーランド",
+        "zh": "概览页上的新年树和彩灯",
+        "pl": "Noworoczna choinka i girlanda na przeglądzie",
+        "es": "Un árbol de Año Nuevo y una guirnalda en la vista general",
+        "pt": "Uma árvore de Ano Novo e uma guirlanda na visão geral",
+        "fr": "Un sapin du Nouvel An et une guirlande dans la vue d'ensemble",
+        "ko": "개요에 새해 트리와 가랜드",
+        "tr": "Genel bakışta yılbaşı ağacı ve ışık zinciri"
+      },
+      {
+        "kind": "added",
+        "ru": "Новогодняя маска «Килла НГ»",
+        "en": "The New Year mask «Killa New Year»",
+        "de": "Die Neujahrsmaske «Killa Neujahr»",
+        "ja": "新年マスク「キラ ニューイヤー」",
+        "zh": "新年面具「Killa 新年」",
+        "pl": "Noworoczna maska «Killa Nowy Rok»",
+        "es": "La máscara de Año Nuevo «Killa Año Nuevo»",
+        "pt": "A máscara de Ano Novo «Killa Ano Novo»",
+        "fr": "Le masque du Nouvel An «Killa Nouvel An»",
+        "ko": "새해 마스크 「킬라 새해」",
+        "tr": "Yılbaşı maskesi «Killa Yılbaşı»"
+      },
+      {
+        "kind": "changed",
+        "ru": "«Смена дня и ночи» зимой: днём снег, ночью северное сияние",
+        "en": "«Day and night» in winter: snow by day, northern lights at night",
+        "de": "«Tag und Nacht» im Winter: tagsüber Schnee, nachts Nordlicht",
+        "ja": "冬の「昼と夜」：昼は雪、夜はオーロラ",
+        "zh": "冬季「昼夜交替」：白天下雪，夜晚北极光",
+        "pl": "«Dzień i noc» zimą: w dzień śnieg, w nocy zorza polarna",
+        "es": "«Día y noche» en invierno: nieve de día, aurora boreal de noche",
+        "pt": "«Dia e noite» no inverno: neve de dia, aurora boreal à noite",
+        "fr": "«Jour et nuit» en hiver : neige le jour, aurore boréale la nuit",
+        "ko": "겨울의 「낮과 밤」: 낮에는 눈, 밤에는 오로라",
+        "tr": "Kışın «Gündüz ve gece»: gündüz kar, gece kuzey ışıkları"
+      },
+      {
+        "kind": "improved",
+        "ru": "Обзор: блоки переносятся плавно, а замочек оставляет блок на месте, пока вы двигаете остальные",
+        "en": "Overview: blocks move smoothly, and the lock keeps a block in place while you arrange the rest",
+        "de": "Übersicht: Blöcke gleiten flüssig, und das Schloss hält einen Block fest, während du die anderen verschiebst",
+        "ja": "概要：ブロックがなめらかに動き、鍵をかけたブロックは他を動かしてもその場に留まります",
+        "zh": "概览：区块移动更流畅；上锁的区块在你移动其他区块时保持不动",
+        "pl": "Przegląd: bloki przesuwają się płynnie, a kłódka trzyma blok w miejscu, gdy przestawiasz pozostałe",
+        "es": "Resumen: los bloques se mueven con fluidez y el candado mantiene un bloque fijo mientras colocas los demás",
+        "pt": "Visão geral: os blocos se movem suavemente e o cadeado prende um bloco no lugar enquanto você move os outros",
+        "fr": "Aperçu : les blocs se déplacent en douceur, et le cadenas garde un bloc en place pendant que vous rangez les autres",
+        "ko": "개요: 블록이 부드럽게 움직이고, 자물쇠로 고정한 블록은 다른 블록을 옮겨도 제자리에 있어요",
+        "tr": "Genel bakış: bloklar akıcı şekilde taşınır; kilit, diğerlerini düzenlerken bir bloğu yerinde tutar"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.357",
     "date": "2026-11-30",
     "items": [

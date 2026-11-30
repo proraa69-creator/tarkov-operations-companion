@@ -20,6 +20,8 @@ import { acceptIssued, clearEntitlement, deviceId, deviceName, entitlementFor, f
 import { clearGameCache, type CacheAccess } from './gameDataCache.js'
 import { restartingStatus, retriesWhileRestarting, retryWhileRestarting } from '../src/shared/sendRetry.js'
 import { isPaidContentPath } from '../src/shared/paidContent.js'
+import { NEW_YEAR_GIFT_CLAIM_PATH, NEW_YEAR_GIFTS_PATH } from '../src/shared/newYearGifts.js'
+import { ICICLE_BONUS_PATH } from '../src/shared/icicleBonus.js'
 
 /** Paid data routes: sent with the session and this device's id (server/src/routes/data.ts); the live relay too (routes/live.ts). */
 const GATED = /^\/v1\/(?:data|catalog|players|live)\//
@@ -214,6 +216,12 @@ const ROUTES: Array<{ methods: Method[]; path: RegExp }> = [
   { methods: ['POST'], path: /^\/v1\/accounts\/me\/eft-account$/ },
   // The first raid start the game logs show (src/account/FirstRaidReport.tsx): free days waiting for it start then.
   { methods: ['POST'], path: /^\/v1\/accounts\/me\/first-raid$/ },
+  // the winter schemes' Easter egg: every icicle knocked off, a day once per account, with this device's id (server routes/icicleBonus.ts)
+  { methods: ['POST'], path: new RegExp(`^${ICICLE_BONUS_PATH}$`) },
+  // «Новогодние подарки» (src/account/newYearGifts.ts, server/src/routes/newYearGifts.ts): the gifts this account took, and
+  // taking one, with this device's id (each gift once per device).
+  { methods: ['GET'], path: new RegExp(`^${NEW_YEAR_GIFTS_PATH}$`) },
+  { methods: ['POST'], path: NEW_YEAR_GIFT_CLAIM_PATH },
   { methods: ['POST'], path: /^\/v1\/accounts\/me\/qr-login\/(?:inspect|approve)$/ },
   // Phone number and SMS codes (server/src/routes/phone.ts). Only the code *requests* go through here: the calls that
   // return a session (/phone/login, /phone/reset) have their own IPC, so the token never reaches the renderer.
@@ -550,7 +558,7 @@ export async function serviceRequest(method: string, path: string, body?: unknow
   const paidContent = isPaidContentPath(path)
   const catalog = catalogRequest(path)
   // A support message, bug report or idea is sent again while the server restarts (src/shared/sendRetry.ts).
-  const request = async () => send(method as Method, catalog.path, { body, token, headers: catalog.headers, timeoutMs: LIVE_WAIT.test(path) ? 45_000 : gated ? 60_000 : path === '/v1/bug-reports' || (method === 'POST' && SUPPORT_MESSAGE_PATH.test(path)) ? 180_000 : path === '/v1/accounts/me/admin/notices/images' || path === '/v1/accounts/me/admin/quest-point-photos' ? 60_000 : path.startsWith('/v1/map-updates') || path.startsWith('/v1/announcement') || path.startsWith('/v1/me/social-events') || path.startsWith('/v1/accounts/me/admin/requests/events') ? 45_000 : 15_000, ...(gated || paidContent || path === PRESENCE_PATH ? { device: await deviceId() } : {}), hedge: isLongWait(path) ? false : gated ? { hedgeMs: 3_000, attempts: 2 } : {} })
+  const request = async () => send(method as Method, catalog.path, { body, token, headers: catalog.headers, timeoutMs: LIVE_WAIT.test(path) ? 45_000 : gated ? 60_000 : path === '/v1/bug-reports' || (method === 'POST' && SUPPORT_MESSAGE_PATH.test(path)) ? 180_000 : path === '/v1/accounts/me/admin/notices/images' || path === '/v1/accounts/me/admin/quest-point-photos' ? 60_000 : path.startsWith('/v1/map-updates') || path.startsWith('/v1/announcement') || path.startsWith('/v1/me/social-events') || path.startsWith('/v1/accounts/me/admin/requests/events') ? 45_000 : 15_000, ...(gated || paidContent || path === PRESENCE_PATH || NEW_YEAR_GIFT_CLAIM_PATH.test(path) || path === ICICLE_BONUS_PATH ? { device: await deviceId() } : {}), hedge: isLongWait(path) ? false : gated ? { hedgeMs: 3_000, attempts: 2 } : {} })
   const { response, result } = retriesWhileRestarting(method, path)
     ? await retryWhileRestarting(request, (error) => error instanceof ServiceUnavailableError && error.notTaken)
     : await request()
@@ -567,6 +575,8 @@ export async function serviceRequest(method: string, path: string, body?: unknow
   if (path === EFT_ACCOUNT_PATH && method === 'POST') entitlementDue = true
   // The free days began with the first raid: the entitlement's end moved closer.
   if (path === FIRST_RAID_PATH && method === 'POST') entitlementDue = true
+  // A New Year gift's days, or the icicles', moved the end of the subscription.
+  if (method === 'POST' && (NEW_YEAR_GIFT_CLAIM_PATH.test(path) || path === ICICLE_BONUS_PATH)) entitlementDue = true
   if (response.status === 304 && catalog.headers) return { notModified: true }
   if (!response.ok) throw new Error(result?.error ?? `Сервис недоступен: ${response.status}`)
   return CATALOG_PATH.test(path) ? withCatalogVersion(result, response.headers.get('etag')) : result

@@ -66,3 +66,57 @@ describe('the exit flare switch', () => {
     for (const block of ['Взять медицину', 'Взять патроны', 'Взять гранаты']) expect(screen.getByRole('switch', { name: block })).toHaveAttribute('aria-checked', 'true')
   })
 })
+
+// Owner, 27.11.2026: «Кнопка елка и дым. Убери и сделай просто в настройках кнопку елки… А дым уже в настройках у нас будет
+// настраиваться отдельно»; never both on (src/newYear/bossBackdrop.ts).
+describe('«Интерфейс» → «Ёлка» and «Дым за боссами»', () => {
+  afterEach(async () => {
+    vi.useRealTimers()
+    localStorage.clear()
+    const { reloadBossBackdrop } = await import('../newYear/bossBackdrop')
+    reloadBossBackdrop()
+    const { setRenderLanguage } = await import('../i18n/renderText')
+    setRenderLanguage('ru')
+  })
+
+  it('in the New Year season: the tree by default, and switching one on switches the other off', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 3, 12))
+    const { reloadBossBackdrop } = await import('../newYear/bossBackdrop')
+    reloadBossBackdrop()
+    renderPage()
+    const tree = screen.getByRole('switch', { name: 'Ёлка' })
+    const smoke = screen.getByRole('switch', { name: 'Дым за боссами' })
+    expect(tree.closest('.panel')?.querySelector('.panel-title')).toHaveTextContent('Интерфейс')
+    expect(screen.getByText('Новогодняя ёлка в карточке рейда на обзоре')).toBeInTheDocument()
+    expect(tree).toHaveAttribute('aria-checked', 'true')
+    expect(smoke).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(smoke)
+    expect(smoke).toHaveAttribute('aria-checked', 'true')
+    expect(tree).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(smoke)
+    expect(smoke).toHaveAttribute('aria-checked', 'false')
+    expect(tree).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(tree)
+    expect(tree).toHaveAttribute('aria-checked', 'true')
+    expect(smoke).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('out of the season: no «Ёлка», «Дым за боссами» as before, in English too', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2027, 1, 3, 12))
+    localStorage.setItem('tarkov-operations-locale-v1', 'en')
+    renderPage()
+    expect(screen.queryByRole('switch', { name: 'Christmas tree' })).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Smoke behind the bosses' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('the tree’s line in English in the season', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 20, 12))
+    localStorage.setItem('tarkov-operations-locale-v1', 'en')
+    renderPage()
+    expect(screen.getByRole('switch', { name: 'Christmas tree' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('A New Year tree on the Overview raid card')).toBeInTheDocument()
+  })
+})

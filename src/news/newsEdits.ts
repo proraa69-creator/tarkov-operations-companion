@@ -1,7 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { serviceClient } from '../account/nicknameBinding'
 import { useAppVersion } from '../app/appVersion'
-import { installedNews, NEWS, NEWS_LANGUAGES, type NewsEntry, type NewsItem } from './newsState'
+import { installedNews, NEWS, NEWS_LANGUAGES, newsOnDay, useLocalDay, type NewsEntry, type NewsItem } from './newsState'
+import { NEW_YEAR_PREVIEW } from '../newYear/newYear'
 import { appStoreRules, storeSafeNews } from './storeSafe'
 import { hidesPayments } from '../platform'
 
@@ -82,13 +83,20 @@ export function setNewsEdits(edits: NewsEdits) {
   for (const listener of listeners) listener()
 }
 
-/** The list as players read it now: the releases this copy has installed. */
+/**
+ * The list as players read it now: the releases this copy has installed whose day has come (a release with `from` shows from that
+ * day of the player's own calendar on; the New Year test build shows it at once).
+ */
 export function useNewsList() {
   load()
   const list = useSyncExternalStore(subscribe, () => shown, () => shown)
   const running = useAppVersion()
+  const day = useLocalDay()
   // the iPhone app: nothing about paying (news/storeSafe.ts)
-  return useMemo(() => { const news = installedNews(list, running); return appStoreRules() || hidesPayments() ? storeSafeNews(news) : news }, [list, running])
+  return useMemo(() => {
+    const news = NEW_YEAR_PREVIEW ? installedNews(list, running) : newsOnDay(installedNews(list, running), day)
+    return appStoreRules() || hidesPayments() ? storeSafeNews(news) : news
+  }, [list, running, day])
 }
 
 export async function refreshNewsEdits() {

@@ -14,6 +14,8 @@ describe('Overview English', () => {
     expect(translateUiText('Взять и заложить')).toBe('Take and plant')
     // «Приоритет карт»: what the tiles count (report 230)
     expect(['Все', 'Задания', 'Устранения', 'Какие квесты считать'].map((text) => translateUiText(text))).toEqual(['All', 'Tasks', 'Eliminations', 'Which tasks to count'])
+    // «Настроить блоки»: the lock right of the cross
+    expect(['Закрепить блок', 'Открепить блок', 'Удалить блок'].map((text) => translateUiText(text))).toEqual(['Pin the block', 'Unpin the block', 'Remove block'])
   })
 
   it('has an English text for every phrase, without leftover Cyrillic', () => {

@@ -2,7 +2,8 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { DAY_NIGHT_THEME, THEMES, cycleTheme, currentTheme, saveAppearance } from './theme'
+import { availableThemes, DAY_NIGHT_THEME, THEMES, cycleTheme, currentTheme, saveAppearance } from './theme'
+import { NEW_YEAR_PREVIEW } from '../newYear/newYear'
 import { useThemeSchemeMenu } from './ThemeSchemeMenu'
 import { stopDayNight } from './dayNight'
 
@@ -28,7 +29,10 @@ describe('the scheme button\'s right-click menu', () => {
     render(<Button />)
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Схема' }))
     const items = screen.getAllByRole('menuitemradio').map((item) => item.textContent)
-    expect(items).toEqual([...THEMES.map((theme) => theme.label), DAY_NIGHT_THEME.label])
+    // the winter schemes only in winter (theme.ts availableThemes): the ones offered today
+    expect(items).toEqual([...availableThemes().map((theme) => theme.label), DAY_NIGHT_THEME.label])
+    expect(availableThemes(new Date(2026, 10, 30, 23, 59).getTime()).some((theme) => theme.winter)).toBe(NEW_YEAR_PREVIEW)
+    expect(availableThemes(new Date(2026, 11, 1, 0, 0).getTime()).map((theme) => theme.id)).toEqual(THEMES.map((theme) => theme.id))
   })
 
   it('turns «Смена дня и ночи» on with its window the first time only', () => {
@@ -53,7 +57,7 @@ describe('the scheme button\'s right-click menu', () => {
   it('the left click goes through the ordinary schemes only, from «Смена дня и ночи» to the first one', () => {
     act(() => { saveAppearance('daynight') })
     render(<Button />)
-    const seen = THEMES.map(() => { fireEvent.click(screen.getByRole('button', { name: 'Схема' })); return currentTheme() })
-    expect(seen).toEqual(THEMES.map((theme) => theme.id))
+    const seen = availableThemes().map(() => { fireEvent.click(screen.getByRole('button', { name: 'Схема' })); return currentTheme() })
+    expect(seen).toEqual(availableThemes().map((theme) => theme.id))
   })
 })

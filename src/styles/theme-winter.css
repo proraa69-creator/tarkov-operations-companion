@@ -1,0 +1,183 @@
+/*
+ * The winter schemes (owner, 26.11.2026: «Сделай на свое усмотрение несколько зимних тем, 4 штуки, и добавь их в цветовые
+ * схемы»; «обычный и стекло, чтобы они были разные все»), each in the plain and in the glass style. Their effects — the northern
+ * lights, the snow, the icicles that break off — are src/winter; the pictures scripts/textures/winter.py. «Иней» and
+ * «Новогодняя» were taken out the same day (owner: «удали тему иней… и удали тему новогодняя. Останется только северное сияние
+ * и лед»).
+ *
+ *  «Северное сияние» — a polar night: deep blue-black, the lights' green in the accents and the lights over the sky.
+ *  «Лёд»             — thick clear ice: white slabs over the dark, a few cracks going down into them, a chip here and there,
+ *                      every block its own piece of the ice; an ice axe driven upright into «Текущие задания», its pick seen
+ *                      in the ice; big icicles dripping (owner, 26.11.2026: the turquoise glacier did not please, then
+ *                      «текстуру льда прям очень реалистично… как прозрачный толстый лед… трещин… поменьше… уходит туда в
+ *                      глубину… сколы… ледоруб воткнут в лед», then «вертикально он должен быть вколочен… не синим
+ *                      оттенком, а белым»).
+ * Every winter scheme has the big icicles of «Лёд» (src/winter/winter.ts).
+ */
+
+/* =========================================================================================================== shared */
+:root:is([data-theme="aurora"], [data-theme="glacier"]) {
+  --danger: #e2786c; --success: #7fd6a6; --amber: #f0c26e;
+  --heading-font: "Oswald", "Bahnschrift", sans-serif;
+}
+:root:is([data-theme="aurora"], [data-theme="glacier"]) :is(.page-title, .raid-map-name, .brand-name) { font-family: var(--heading-font); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) :is(.search-trigger, .mode-switch, .locale-switch, .icon-button) { background: var(--surf-1); border-color: var(--line); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .search-trigger:hover { background: var(--panel-2); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .search-trigger kbd { background: var(--surf-0); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) :is(.mode-switch, .locale-switch) button.active { background: var(--panel-3); color: var(--brass-strong); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .nav-link { color: var(--text-muted); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .nav-link:hover { background: color-mix(in srgb, var(--panel-3) 70%, transparent); color: var(--text); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .nav-link.active { color: var(--text); background: linear-gradient(90deg, color-mix(in srgb, var(--brass) 22%, transparent), color-mix(in srgb, var(--panel-2) 60%, transparent)); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .nav-link.active::before { background: var(--brass); box-shadow: 0 0 12px color-mix(in srgb, var(--brass) 60%, transparent); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .panel-title { color: color-mix(in srgb, var(--text) 82%, var(--brass)); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .eyebrow { color: var(--brass); }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) .button.primary { background: var(--accent-fill); color: var(--accent-ink); border-color: transparent; text-shadow: none; }
+:root:is([data-theme="aurora"], [data-theme="glacier"]) ::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid transparent; background-clip: padding-box; }
+
+/* ======================================================================================================= Северное сияние */
+:root[data-theme="aurora"] {
+  --bg: #04070e; --bg-elevated: #070c17; --panel: #0a111e; --panel-2: #0e1727; --panel-3: #142034;
+  --line: #19273b; --line-strong: #2a405a; --line-soft: #203248;
+  --text: #e8f2f8; --text-muted: #9cb2c4; --text-dim: #627a8e;
+  --brass: #4fe3a4; --brass-strong: #94ffd0; --green: #4fe3a4; --green-soft: #0c2a22; --blue: #6cb6ff;
+  --surf-0: #03060c; --surf-1: #08101b; --surf-2: #0c1523;
+  --accent-fill: linear-gradient(180deg, #a6ffd8 0%, #4fe3a4 50%, #1fae78 100%); --accent-ink: #022014; --focus: #94ffd0;
+  --accent-soft: color-mix(in srgb, #4fe3a4 14%, transparent);
+  --well: rgb(2 5 10 / 80%);
+}
+/* the night sky: black at the top, a faint blue towards the horizon, the stars (scripts/textures/winter.py) */
+:root[data-theme="aurora"] body {
+  background:
+    url("../assets/textures/winter/stars.webp") 0 0 / 1024px 1024px,
+    radial-gradient(ellipse 120% 60% at 50% 115%, rgb(28 60 92 / 55%), transparent 70%),
+    linear-gradient(180deg, #02040a 0%, #050a16 45%, #0a1628 100%);
+  background-attachment: fixed;
+}
+:root[data-theme="aurora"] .topbar { background: color-mix(in srgb, #03060c 84%, transparent); border-bottom-color: #13304a; }
+:root[data-theme="aurora"] .sidebar { background: linear-gradient(180deg, #050a14, #03060c 70%); border-right-color: #12253a; }
+/* blocks: dark night panes with the lights' colour on their upper edge, as if reflected */
+:root[data-theme="aurora"] :is(.panel, .stat-card) {
+  /* a little see-through: the lights glow faintly through the blocks */
+  background: linear-gradient(165deg, rgb(13 22 38 / 86%) 0%, rgb(9 17 32 / 88%) 55%, rgb(7 13 25 / 90%) 100%);
+  border-color: #17283d;
+  box-shadow: inset 0 1px 0 rgb(110 255 200 / 10%), inset 0 22px 30px -26px rgb(80 255 180 / 22%), 0 14px 34px rgb(0 0 0 / 55%);
+}
+:root[data-theme="aurora"] .page-title { text-shadow: 0 0 26px rgb(79 227 164 / 28%), 0 2px 0 rgb(0 0 0 / 60%); }
+:root[data-theme="aurora"] .nav-link.active svg { color: var(--brass-strong); filter: drop-shadow(0 0 6px rgb(79 227 164 / 55%)); }
+
+/* glass: clear night glass — the lights and the stars come through the panes */
+:root[data-style="glass"][data-style][data-theme="aurora"] {
+  --glass-photo: url("../assets/textures/winter/stars.webp");
+  --glass-tint-pane: linear-gradient(165deg, rgb(14 26 44 / 46%), rgb(4 8 16 / 62%));
+  --glass-tint-strong: linear-gradient(180deg, rgb(8 16 30 / 70%), rgb(3 6 12 / 80%));
+  --glass-rim: inset 0 1px 0 rgb(150 255 215 / 18%), inset 0 0 0 1px rgb(120 220 255 / 6%);
+}
+:root[data-style="glass"][data-style][data-theme="aurora"] body::before {
+  background:
+    url("../assets/textures/winter/stars.webp") 0 0 / 1024px 1024px,
+    radial-gradient(ellipse 120% 60% at 50% 115%, rgb(28 60 92 / 55%), transparent 70%),
+    linear-gradient(180deg, #02040a 0%, #050a16 45%, #0a1628 100%);
+}
+:root[data-style="glass"][data-style][data-theme="aurora"] :is(.panel, .stat-card) {
+  background: var(--glass-tint-pane);
+  box-shadow: var(--glass-rim), inset 0 26px 40px -30px rgb(80 255 180 / 18%), var(--glass-shadow);
+}
+
+/* ================================================================================================================= Лёд */
+/* the whole scheme the colour of its blocks: clear grey ice over the dark, no blue (owner, 27.11.2026: «тема лед должна быть вся
+   такого же цвета, вот как на обзоре у нас вот эти блоки… ближе к серому, ну вот цвета льда прозрачного. Вот сделай всю тему
+   такую»): the page, the top bar, the menu, the buttons and the lines grey ice; the light on it cold white */
+:root[data-theme="glacier"] {
+  --bg: #0c0f12; --bg-elevated: #12161a; --panel: #161a1f; --panel-2: #1c2127; --panel-3: #252b32;
+  --line: #2b3239; --line-strong: #414b55; --line-soft: #353e47;
+  --text: #f2f6f9; --text-muted: #b6c0c8; --text-dim: #7d8891;
+  --brass: #d3e2ee; --brass-strong: #f4f9fc; --green: #a9dccf; --green-soft: #17211f; --blue: #d3e2ee;
+  --surf-0: #08090b; --surf-1: #0f1215; --surf-2: #15191d;
+  --accent-fill: linear-gradient(180deg, #ffffff 0%, #e4edf3 45%, #a4b5c3 100%); --accent-ink: #0b1116; --focus: #f4f9fc;
+  --accent-soft: color-mix(in srgb, #e4edf3 12%, transparent);
+  --well: rgb(5 6 8 / 80%);
+}
+/* the dark under the ice: a pale light coming down from the upper left, deeper grey below */
+:root[data-theme="glacier"] body {
+  background:
+    radial-gradient(ellipse 80% 55% at 18% -12%, rgb(235 242 248 / 11%), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 110%, rgb(160 175 190 / 7%), transparent 70%),
+    linear-gradient(180deg, #161a1e 0%, #0e1114 50%, #08090b 100%);
+  background-attachment: fixed;
+}
+/* the top bar and the menu slabs of the same ice: its cracks, the white sheen from the upper left, a bright edge */
+:root[data-theme="glacier"] .topbar {
+  background:
+    url("../assets/textures/winter/ice-faint.webp") 0 0 / 1024px 1024px,
+    linear-gradient(160deg, rgb(255 255 255 / 9%), rgb(255 255 255 / 2%) 60%),
+    linear-gradient(180deg, #1b2025, #14181c);
+  border-bottom-color: rgb(230 238 246 / 30%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 8%), 0 8px 24px rgb(0 0 0 / 35%);
+}
+:root[data-theme="glacier"] .sidebar {
+  background:
+    url("../assets/textures/winter/ice-faint.webp") 300px 120px / 1024px 1024px,
+    linear-gradient(170deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 1%) 45%),
+    linear-gradient(180deg, #191d22, #101316 80%);
+  border-right-color: rgb(230 238 246 / 22%);
+}
+/* blocks: slabs of thick clear ice, its cracks sharp and drawn twice as large as shown (scripts/textures/ice_fracture.py; owner, 30.11.2026:
+   «Не должно быть таких смазанных, кривых текстур. Должны прям четкие, классные фигуры»), each showing the ice from its own place (winter/BlockPatterns.tsx)
+   — white, not blue (owner, 26.11.2026: «лед должен быть прозрачный, как лед, не синим оттенком, а белым»): clear ice over the
+   dark, a white sheen where the light comes in at the upper left, a bright bevel there, dark on the lower right */
+:root[data-theme="glacier"] :is(.panel, .stat-card) {
+  background:
+    url("../assets/textures/winter/ice.webp") var(--ice-at, 0 0) / 1024px 1024px,
+    linear-gradient(160deg, rgb(255 255 255 / 13%), rgb(255 255 255 / 4%) 42%, rgb(255 255 255 / 1%) 75%),
+    linear-gradient(165deg, #1b2027 0%, #15191f 50%, #111419 100%);
+  border-color: rgb(230 238 246 / 34%);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 38%), inset -1px -1px 0 rgb(0 0 0 / 60%), inset 0 0 26px rgb(255 255 255 / 6%), 0 14px 32px rgb(0 0 0 / 50%);
+}
+:root[data-theme="glacier"] :is(.panel, .stat-card) :is(.panel, .stat-card) { background: linear-gradient(165deg, rgb(255 255 255 / 6%), rgb(0 0 0 / 28%)); background-blend-mode: normal; }
+/* one piece of ice each: no lines across it — under a block's heading, between the rows of its list (owner, 26.11.2026, crosses on
+   them in his screenshot: «вот эти все линии нужно убрать. Именно в этой теме… Их не должно быть»); still there, unseen, so
+   nothing moves by a pixel */
+:root[data-theme="glacier"] :is(.panel-header, .quest-row, .quest-row-button, .item-row, .priority-row) { border-bottom-color: transparent; }
+:root[data-theme="glacier"] .page-title { background: linear-gradient(180deg, #ffffff 0%, #e8eff4 45%, #a3b4c2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgb(0 0 0 / 70%)); }
+:root[data-theme="glacier"] .nav-link.active svg { color: var(--brass-strong); filter: drop-shadow(0 0 6px rgb(235 244 250 / 45%)); }
+
+/* glass: clear white ice — the world behind it seen through, a white sheen over it, the light bending at the edges (a bright
+   rim, a white glow), the cracks faint */
+:root[data-style="glass"][data-style][data-theme="glacier"] {
+  --glass-tint-pane: linear-gradient(165deg, rgb(245 249 252 / 15%), rgb(10 12 16 / 58%));
+  --glass-tint-strong: linear-gradient(180deg, rgb(220 230 238 / 10%), rgb(8 10 12 / 82%));
+  --glass-rim: inset 1px 1px 0 rgb(255 255 255 / 46%), inset -1px -1px 0 rgb(0 0 0 / 50%), inset 0 0 0 1px rgb(255 255 255 / 10%);
+}
+:root[data-style="glass"][data-style][data-theme="glacier"] body::before { filter: grayscale(1) brightness(.74) contrast(1.1); }
+:root[data-style="glass"][data-style][data-theme="glacier"] :is(.panel, .stat-card) {
+  background: url("../assets/textures/winter/ice-faint.webp") var(--ice-at, 0 0) / 1024px 1024px, var(--glass-tint-pane);
+  background-blend-mode: normal;
+  box-shadow: var(--glass-rim), inset 0 0 30px rgb(255 255 255 / 9%), var(--glass-shadow);
+}
+
+/* the winter «Смена дня и ночи» (theme/dayNight.ts WINTER): the blocks a little see-through, so the night's lights show through */
+:root[data-theme="daynight"][data-winter]:not([data-style="glass"]) :is(.panel, .stat-card) { background: linear-gradient(145deg, color-mix(in srgb, var(--panel-2) 86%, transparent), color-mix(in srgb, var(--panel) 90%, transparent)); }
+/* the sky's colour is the hour's */
+:root[data-theme="daynight"][data-winter] body {
+  background:
+    radial-gradient(ellipse 70% 60% at 78% -12%, var(--dn-glow), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--dn-sky) 85%, var(--bg)) 0%, var(--bg) 52rem);
+  background-attachment: fixed;
+}
+
+/* the winter night of «Смена дня и ночи» wears «Северное сияние» (owner, 26.11.2026: «северное сияние, именно на теме северное
+   сияние, мне нравится больше. Сделай такое же и в смену дня и ночи»): its night sky is src/winter (.winter-night-sky), its
+   see-through top bar and the lights' colour on the blocks' upper edge are these; theme/dayNight.ts sets data-winter-night */
+:root[data-theme="daynight"][data-winter-night] .topbar { background: color-mix(in srgb, #03060c 84%, transparent); border-bottom-color: #13304a; }
+:root[data-theme="daynight"][data-winter-night] .sidebar { background: linear-gradient(180deg, #050a14, #03060c 70%); border-right-color: #12253a; }
+:root[data-theme="daynight"][data-winter-night]:not([data-style="glass"]) :is(.panel, .stat-card) {
+  background: linear-gradient(165deg, rgb(13 22 38 / 86%) 0%, rgb(9 17 32 / 88%) 55%, rgb(7 13 25 / 90%) 100%);
+  border-color: #17283d;
+  box-shadow: inset 0 1px 0 rgb(110 255 200 / 10%), inset 0 22px 30px -26px rgb(80 255 180 / 22%), 0 14px 34px rgb(0 0 0 / 55%);
+}
+:root[data-theme="daynight"][data-winter-night] .page-title { text-shadow: 0 0 26px rgb(79 227 164 / 28%), 0 2px 0 rgb(0 0 0 / 60%); }
+:root[data-style="glass"][data-style][data-theme="daynight"][data-winter-night] {
+  --glass-tint-pane: linear-gradient(165deg, rgb(14 26 44 / 46%), rgb(4 8 16 / 62%));
+  --glass-tint-strong: linear-gradient(180deg, rgb(8 16 30 / 70%), rgb(3 6 12 / 80%));
+  --glass-rim: inset 0 1px 0 rgb(150 255 215 / 18%), inset 0 0 0 1px rgb(120 220 255 / 6%);
+}

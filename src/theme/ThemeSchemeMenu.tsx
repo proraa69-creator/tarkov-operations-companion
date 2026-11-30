@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, SunMoon } from 'lucide-react'
+import { Check, Snowflake, SunMoon } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
-import { DAY_NIGHT_THEME, THEMES, THEME_CHANGED_EVENT, saveAppearance } from './theme'
+import { availableThemes, DAY_NIGHT_THEME, THEME_CHANGED_EVENT, saveAppearance } from './theme'
 import { prepareTheme } from './themeTransition'
 import { StyleSwitch } from './StyleSwitch'
 import './themeSchemeMenu.css'
+import { WinterSnowToggle } from '../winter/WinterSnowToggle'
+import { WinterSoundToggle } from '../winter/WinterSoundToggle'
 
 /** «Смена дня и ночи» was turned on once on this device: its window is not shown again. */
 const INTRO_KEY = 'raidos-daynight-intro-seen'
@@ -49,13 +51,23 @@ export function ThemeSchemeMenu({ x, y, current, onPick, onClose }: { x: number;
   const item = (id: string, label: string, icon: React.ReactNode) => <button key={id} type="button" role="menuitemradio" aria-checked={current === id} className={current === id ? 'is-active' : undefined} onPointerEnter={() => prepareTheme(id)} onFocus={() => prepareTheme(id)} onClick={() => onPick(id)}>
     {icon}<span>{uiText(label)}</span>{current === id && <Check size={14} className="theme-scheme-check" aria-hidden="true" />}
   </button>
+  // the winter schemes only in winter, from 1 December on their own (theme.ts availableThemes)
+  const themes = availableThemes()
   return createPortal(<div ref={box} className="theme-scheme-menu" role="menu" aria-label={uiText('Цветовая схема')} style={place ?? { left: x, top: y, visibility: 'hidden' }} onContextMenu={(event) => event.preventDefault()}>
     {/* the style first, then the schemes it applies to (owner, 19.11.2026) */}
-    <div className="theme-scheme-style"><span>{uiText('Стиль')}</span><StyleSwitch /></div>
+    {/* «Снег» on or off, any scheme, left of «Обычный / Стекло» (owner, 26.11.2026) */}
+    <div className="theme-scheme-style"><span>{uiText('Стиль')}</span><span className="theme-scheme-style-tools"><WinterSnowToggle key={current} theme={current} /><StyleSwitch /></span></div>
     <div className="theme-scheme-divider" role="separator" />
-    {THEMES.map((theme) => item(theme.id, theme.label, <span className="theme-scheme-swatch" aria-hidden="true" style={{ background: `linear-gradient(135deg, ${theme.swatch[0]} 0 45%, ${theme.swatch[1]} 45% 75%, ${theme.swatch[2]} 75%)` }} />))}
+    {themes.map((theme, index) => <Fragment key={theme.id}>
+      {/* the winter schemes under a line of their own (owner, 26.11.2026) */}
+      {/* with «Звуки темы» on its line (owner, 26.11.2026: «где у нас надпись "Зима"… маленькая кнопочка, такой переключатель») */}
+      {theme.winter && !themes[index - 1]?.winter && <div className="theme-scheme-divider theme-scheme-group"><Snowflake size={11} aria-hidden="true" /><span>{uiText('Зима')}</span><WinterSoundToggle /></div>}
+      {item(theme.id, theme.label, <span className="theme-scheme-swatch" aria-hidden="true" style={{ background: `linear-gradient(135deg, ${theme.swatch[0]} 0 45%, ${theme.swatch[1]} 45% 75%, ${theme.swatch[2]} 75%)` }} />)}
+    </Fragment>)}
     <div className="theme-scheme-divider" role="separator" />
     {item(DAY_NIGHT_THEME.id, DAY_NIGHT_THEME.label, <SunMoon size={16} className="theme-scheme-icon" aria-hidden="true" />)}
+    {/* no «Проверка зимы», no «Снег всегда / Снег днём»: «Снег» on or off above (owner, 26.11.2026: «Проверки зимы у нас не будет»,
+        then «кнопка "Снег всегда" и "Снег днем" убирается, у нас будет сверху просто кнопка "Снег"») */}
   </div>, document.body)
 }
 

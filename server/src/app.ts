@@ -112,7 +112,12 @@ import { createStickersRouter } from './routes/stickers.js'
 import { StickerStore } from './services/stickerStore.js'
 import { createNoticesRouter, createNoticeUploadRouter } from './routes/notices.js'
 import { NoticeStore } from './services/noticeStore.js'
-import { grantNoticeTexts, reportDoneNoticeTexts, reportTakenNoticeTexts } from './services/grantNotice.js'
+import { grantNoticeTexts, icicleBonusNoticeTexts, newYearGiftNoticeTexts, reportDoneNoticeTexts, reportTakenNoticeTexts } from './services/grantNotice.js'
+import { createIcicleBonusRouter } from './routes/icicleBonus.js'
+import { ICICLE_BONUS_ACTOR, IcicleBonusStore } from './services/icicleBonus.js'
+import { NEW_YEAR_ACTOR, NewYearGiftStore } from './services/newYearGifts.js'
+import { createNewYearGiftsRouter } from './routes/newYearGifts.js'
+import { WinterBonusGuard } from './services/winterBonusGuard.js'
 import { checkPromoChannels, checkPromoCodes, PROMO_CHANNEL_CHECK_MS, PROMO_CHECK_MS, PROMO_WATCH_MS, PromoCodeStore, PromoListWatch } from './services/promoCodes.js'
 import { BugReportMailer } from './services/bugReportMail.js'
 import { createAgentRequestsRouter, type AgentRequestLimits } from './routes/agentRequests.js'
@@ -440,6 +445,26 @@ export function createApi(store: ProgressStore, token?: string, accounts = new A
   // Signed entitlements, the device limit and the owner's device list (docs/subscription-protection.md).
   const entitlements = options.entitlements ?? new EntitlementService(accounts)
   app.use('/v1', createEntitlementRouter(accounts, entitlements, adminStore))
+  // The winter Easter eggs (the icicles below, the tree's gifts further down) give their days once; a claim refused as taken is
+  // counted, and past two the owner gets «Попытка обмана» in «Отчёты» — the badge and the mailbox as for any report — and the
+  // account no more winter days (services/winterBonusGuard.ts). The account named hears nothing of it.
+  const winterGuard = new WinterBonusGuard(accounts.database, {
+    now: accounts.clock,
+    emailOf: (accountId) => accounts.emailOf(accountId),
+    report: (accountId, topic, description) => bugReports.createServerReport(accountId, accounts.emailOf(accountId), { topic, description }).id,
+    reported: (reportId) => {
+      try { reportSignals.changed() } catch { /* the badge catches up on its next wait */ }
+      try { bugReportMail.queue(reportId) } catch { /* the owner can send the PDF from the panel */ }
+    },
+  })
+  // The winter schemes' Easter egg: every icicle knocked off — one day, once per account, with its own popup (routes/icicleBonus.ts).
+  app.use(createIcicleBonusRouter(accounts, entitlements, adminStore ? new IcicleBonusStore(accounts.database, {
+    now: accounts.clock,
+    isOwner: (accountId) => accounts.isOwner(accountId),
+    grant: (accountId, days, reason) => adminStore.grantWithin(ICICLE_BONUS_ACTOR, accountId, days, reason),
+    guard: winterGuard,
+    granted: (accountId) => { notices.personal(accountId, icicleBonusNoticeTexts()) },
+  }) : undefined))
   // Our own content (the owner's points, texts, requirements, bosses, event quests, builds, the points' photos) and the
   // account's synced data (/v1/me progress, hideout, items, settings…): the same check as the game data — a session, a
   // subscription / free period / streamer / owner, and this session's active device (402 «Нужна подписка», 403 device_*).
@@ -609,6 +634,21 @@ export function createApi(store: ProgressStore, token?: string, accounts = new A
     translate: options.translateAnnouncement,
   }))
   app.use(createPresenceRouter(accounts, entitlements, presence))
+  // «Новогодние подарки» (routes/newYearGifts.ts): the days of each gift on the app's tree and under it, granted like the owner's
+  // «Выдать дни»; the popup reaches the account's apps at once; counted refusals as the icicles' (winterGuard). Before /v1/me as well.
+  if (adminStore) {
+    const newYearGifts = new NewYearGiftStore(accounts.database, {
+      now: accounts.clock,
+      isOwner: (accountId) => accounts.isOwner(accountId),
+      grant: (accountId, days, reason) => adminStore.grantWithin(NEW_YEAR_ACTOR, accountId, days, reason),
+      guard: winterGuard,
+      granted: (accountId, gift, days) => {
+        notices.personal(accountId, newYearGiftNoticeTexts(gift, days), NEW_YEAR_ACTOR)
+        socialSignals.changed([accountId])
+      },
+    })
+    app.use(createNewYearGiftsRouter(accounts, entitlements, newYearGifts, { now: accounts.clock }))
+  }
   let circle: (accountId: string) => string[] = (accountId) => [accountId]
   // The PC's position and recognised item for the phone, in memory only (services/liveRelay.ts, routes/live.ts).
   const live = options.live ?? new LiveRelay(accounts.clock)

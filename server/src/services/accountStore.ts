@@ -16,7 +16,7 @@
  * without Express. `server/src/routes/accounts.ts` adapts them to an Express router.
  * Passwords are never logged or returned; only salted scrypt hashes are kept. Session tokens are stored as SHA-256.
  */
-import { EftLedger, type EftDisputeChoice, type EftStanding } from './eftLedger.js'
+import { EftLedger, maskEmail, type EftDisputeChoice, type EftStanding } from './eftLedger.js'
 import { PAYOUT_MATURITY_DAYS } from '../../../src/shared/revenue'
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
@@ -1751,6 +1751,10 @@ export class AccountStore {
       }
       // Bug reports (services/bugReportStore.ts) stay for the owner to handle, without the e-mail and the account link.
       if (has('bug_reports')) this.db.prepare('UPDATE bug_reports SET account_id = NULL, email = NULL WHERE account_id = ?').run(account.id)
+      // The server's own reports («Попытка обмана», services/winterBonusGuard.ts) name e-mails in their text: this one is masked there.
+      if (has('bug_reports') && this.db.prepare("SELECT 1 FROM pragma_table_info('bug_reports') WHERE name = 'source'").get()) {
+        this.db.prepare("UPDATE bug_reports SET description = replace(description, ?, ?) WHERE source = 'server' AND instr(description, ?) > 0").run(account.email, maskEmail(account.email), account.email)
+      }
       // A former streamer's code stays reserved on the stub (payments and statistics refer to it).
       this.db.prepare(`UPDATE accounts SET email = ?, salt = ?, password_hash = ?, kind = 'user', nicknames = '{}', country = NULL, country_other = NULL, phone = NULL, phone_verified_at = NULL,
         email_canon = NULL, email_verified_at = NULL, email_grandfathered = 0, signup_ip = NULL, referral_disabled_at = COALESCE(referral_disabled_at, ?), blocked_at = COALESCE(blocked_at, ?), deleted_at = ?, deletion_at = NULL WHERE id = ?`)

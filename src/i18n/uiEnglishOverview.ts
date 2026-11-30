@@ -98,6 +98,8 @@ export const OVERVIEW_PHRASES: Array<[string, string]> = [
   ['Добавить блок', 'Add block'],
   ['перемещаемый блок', 'movable block'], ['Перетащите мышью или двигайте стрелками.', 'Drag it with the mouse or move it with the arrow keys.'],
   ['сейчас скрыт', 'hidden right now'],
+  // the lock right of the cross (src/overview/OverviewBlock.tsx)
+  ['Закрепить блок', 'Pin the block'], ['Открепить блок', 'Unpin the block'],
   ['Ивент: Вторжение Scourge', 'Event: Scourge Invasion'],
   ['Хеллоуин', 'Halloween'],
   // The first small block's views (src/overview/InfoStatCard.tsx)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Palette } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
-import { DAY_NIGHT_THEME, THEMES, THEME_CHANGED_EVENT, currentTheme, saveAppearance } from '../theme/theme'
+import { availableThemes, DAY_NIGHT_THEME, THEMES, THEME_CHANGED_EVENT, currentTheme, saveAppearance } from '../theme/theme'
 import { prepareTheme, type ThemeOrigin } from '../theme/themeTransition'
 import '../styles/themePicker.css'
 import { StitchChooser } from '../theme/alcantara/StitchChooser'
@@ -61,7 +61,7 @@ export function ThemePicker() {
       <div className={`theme-chooser-drawer${open ? ' is-open' : ''}`} inert={!open}>
         <div className="theme-chooser-inner">
           <div id="theme-chooser-grid" className="theme-chooser-grid" role="radiogroup" aria-label={uiText('Цветовая схема')}>
-            {THEMES.map((option) => {
+            {availableThemes().map((option) => {
               const active = shown === option.id
               const url = previewOf(option.id)
               return (

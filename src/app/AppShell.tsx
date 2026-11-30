@@ -15,8 +15,14 @@ import { WindowCloseAsk } from '../components/WindowCloseAsk'
 import { CopiedNotice } from '../components/copyName'
 import { SupportButtons } from '../components/SupportButtons'
 import { TopbarRestock } from '../restock/RestockWidgets'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { useNewYearSeason } from '../newYear/newYear'
+
+// The New Year test build's garland (src/newYear): its own chunk, never loaded by the other builds.
+const GarlandOverlay = lazy(() => import('../newYear/GarlandOverlay').then((module) => ({ default: module.GarlandOverlay })))
+// Winter (src/winter): the lights, the snow, the frost and the icicles of the winter schemes; their own chunk too.
+const WinterLayer = lazy(() => import('../winter/WinterLayer').then((module) => ({ default: module.WinterLayer })))
 import {
   ArrowLeftRight, ChevronRight, CircleDollarSign, ClipboardList, Crosshair, FlaskConical, Home, PackageCheck, PackageX, Palette,
   Landmark, ListOrdered, Map, PackageSearch, RefreshCw, Repeat, Search, Settings, Skull, SunMedium, Target, TrendingUp, UserRound, Users, Warehouse, Wrench, X, KeyRound } from 'lucide-react'
@@ -153,6 +159,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   usePlayerStateSync(state.profiles.find((profile) => profile.id === activeProfile.id) ?? activeProfile, state.applyPlayerLists)
   useShareLevels(activeProfile.modes) // «Информация о друге»: this PC's level in every mode for friends (desktop only)
   const mobile = useMobileLayout()
+  // the garland over the Overview's title and round the menu's chosen button: 1 December to 14 January (src/newYear)
+  const newYearSeason = useNewYearSeason()
   // The page left is scrolled back where it was on the phone and on the PC («Назад», owner 17.10 / 20.10.2026).
   useScrollMemory(true)
   // A new game screenshot opens «Карты» on the raid's map from any page, on the PC and the phone (owner, 20.10.2026).
@@ -468,6 +476,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       )}
 
+      {newYearSeason && !mobile && <Suspense fallback={null}><GarlandOverlay /></Suspense>}
+      {!mobile && <Suspense fallback={null}><WinterLayer /></Suspense>}
       {/* «Смена дня и ночи»: the starry night sky behind the page, as strong as the night is (styles/theme-daynight.css) */}
       {!mobile && <div className="daynight-sky" aria-hidden="true" />}
       <main className="content">{!mobile && <DesktopBackButton />}{uiText(initialLoading ? <div className="empty-state" role="status"><div><RefreshCw className="spin" size={28} /><h2>{uiText("Загружаем актуальную базу")}</h2><p>{uiText("Задания, предметы, карты и модули убежища…")}</p></div></div> : children)}</main>

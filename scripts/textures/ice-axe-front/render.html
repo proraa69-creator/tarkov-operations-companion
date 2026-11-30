@@ -1,0 +1,131 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
+<body>
+<script type="module">
+// The game's Red Rebel ice axe driven into a wall of ice, seen by the one who swung it: the pick in the ice, the handle towards
+// the eye and down, tilted a little to the left. Everything in metres; the ice is the plane z = 0, the eye in front of it.
+import * as THREE from 'three'
+import { OBJLoader } from './OBJLoader.js'
+import { RoomEnvironment } from './RoomEnvironment.js'
+const q = new URLSearchParams(location.search)
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+const W = num('w', 900), H = num('h', 1100)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(1)
+renderer.setSize(W, H)
+renderer.setClearColor(q.has('grey') ? 0x2a3036 : 0x000000, q.has('grey') ? 1 : 0)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = q.get('tone') === 'aces' ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping
+renderer.toneMappingExposure = num('exposure', 1.05)
+renderer.localClippingEnabled = true
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+document.body.appendChild(renderer.domElement)
+const scene = new THREE.Scene()
+const pmrem = new THREE.PMREMGenerator(renderer)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+scene.environmentIntensity = num('env', 0.9)
+const camera = new THREE.PerspectiveCamera(num('fov', 30), W / H, 0.01, 10)
+camera.position.set(num('cx', 0.02), num('cy', -0.05), num('cz', 0.85))
+camera.lookAt(num('tx', -0.01), num('ty', -0.13), 0)
+
+scene.add(new THREE.HemisphereLight(0xe8f0f8, 0x1a1d22, num('hemi', 1.1)))
+const key = new THREE.DirectionalLight(0xffffff, num('key', 2.6))
+key.position.set(num('kx', -0.55), num('ky', 0.95), num('kz', 0.9))
+key.castShadow = true
+key.shadow.mapSize.set(2048, 2048)
+key.shadow.camera.left = -0.5; key.shadow.camera.right = 0.5; key.shadow.camera.top = 0.5; key.shadow.camera.bottom = -0.5
+key.shadow.camera.near = 0.01; key.shadow.camera.far = 4
+key.shadow.radius = 6
+key.shadow.bias = -0.0004
+scene.add(key)
+const rim = new THREE.DirectionalLight(0xcfe0ff, num('rim', 0.9))
+rim.position.set(0.8, 0.3, 0.6)
+scene.add(rim)
+// the ice catching the shadow only
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: num('shadow', 0.42) }))
+wall.receiveShadow = true
+if (!q.has('noshadow') && q.get('only') !== 'axe' && q.get('only') !== 'buried') scene.add(wall)
+if (q.has('showwall')) { const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ color: 0x88aacc, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); scene.add(glass) }
+
+const load = (url) => new THREE.TextureLoader().loadAsync(url)
+// `pbr`: the game's maps as three.js reads them (maps.py): the normal map unpacked from Unity's form, roughness and metalness
+// from its gloss and metal mask (owner, 28.11.2026: «реалистичные текстуры должны быть»); without it, the first pictures' look
+const pbr = q.has('pbr')
+const [diff, nrm, gloss] = await Promise.all([load('weapon_dmm_rebel_adze_axe_LOD0_diff.png'), load(pbr ? 'weapon_dmm_rebel_adze_axe_LOD0_nrm_rgb.png' : 'weapon_dmm_rebel_adze_axe_LOD0_nrm.png'), load(pbr ? 'weapon_dmm_rebel_adze_axe_LOD0_orm.png' : 'weapon_dmm_rebel_adze_axe_LOD0_gloss.png')])
+diff.colorSpace = THREE.SRGBColorSpace
+for (const t of [diff, nrm, gloss]) { t.flipY = q.has('flip'); t.anisotropy = 8 }
+const obj = await new OBJLoader().loadAsync('weapon_dmm_rebel_adze_axe_LOD0.obj')
+// only what is in front of the ice shows: the pick's tip is in it; `only=buried`: only what is in the ice (the pick, seen dulled
+// through it, ice_axe_front.py)
+const front = new THREE.Plane(new THREE.Vector3(0, 0, q.get('only') === 'buried' ? -1 : 1), 0)
+const material = new THREE.MeshStandardMaterial({ map: diff, normalMap: nrm, roughness: num('rough', pbr ? 1 : 0.6), metalness: num('metal', pbr ? 1 : 0.2), clippingPlanes: q.has('noclip') ? [] : [front], clipShadows: true, side: THREE.DoubleSide })
+if (pbr) {
+  material.roughnessMap = gloss
+  material.metalnessMap = gloss
+  material.normalScale.set(num('bump', 1), q.has('flipY') ? -num('bump', 1) : num('bump', 1))
+}
+// `only=shadow`: the shadow on the ice alone (the axe casts it unseen); `only=axe`: the axe alone
+if (q.get('only') === 'shadow') { material.colorWrite = false; material.depthWrite = false }
+obj.traverse((m) => { if (m.isMesh) { m.material = material; m.castShadow = true; m.geometry.computeVertexNormals() } })
+
+// the model: its handle along +Z (to the head), its pick towards -Y; the entry point on the pick, in model metres
+const entry = new THREE.Vector3(num('ex', -0.003), num('ey', -0.1), num('ez', 0.215))
+const beta = THREE.MathUtils.degToRad(num('beta', 32)) // the handle off the ice
+const basis = new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(-1, 0, 0),
+  new THREE.Vector3(0, Math.sin(beta), Math.cos(beta)),
+  new THREE.Vector3(0, Math.cos(beta), -Math.sin(beta)),
+)
+const pose = new THREE.Group()
+const inner = new THREE.Group()
+// turned about the handle's line through the entry point, the pick staying where it went in: the wrist turned as it struck
+// (owner, 28.11.2026: «заворачиваешь кисть влево… чтобы ее левую сторону ледоруба было видно под углом»)
+const twist = new THREE.Group()
+twist.rotation.z = THREE.MathUtils.degToRad(num('twist', 0))
+twist.add(obj)
+inner.add(twist)
+obj.position.copy(entry).multiplyScalar(-1)
+inner.applyMatrix4(basis)
+pose.add(inner)
+// turned about the up line (the head seen a little from the side), tilted to the left about the eye's line, the pick in by `depth`
+pose.rotation.order = 'ZYX'
+pose.rotation.y = THREE.MathUtils.degToRad(num('yaw', 18))
+pose.rotation.z = THREE.MathUtils.degToRad(num('roll', -9))
+pose.position.set(0, 0, -num('depth', 0.0))
+scene.add(pose)
+
+// the eye: where the one who swung it stands, a little above and aside, the visible axe (in front of the ice) filling the picture
+if (q.has('auto')) {
+  scene.updateMatrixWorld(true)
+  const box = new THREE.Box3()
+  const point = new THREE.Vector3()
+  obj.traverse((m) => {
+    if (!m.isMesh) return
+    const pos = m.geometry.attributes.position
+    for (let i = 0; i < pos.count; i += 3) { point.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); if (point.z >= 0) box.expandByPoint(point) }
+  })
+  const centre = box.getCenter(new THREE.Vector3())
+  const radius = box.getSize(new THREE.Vector3()).length() / 2
+  const yawEye = THREE.MathUtils.degToRad(num('eyeYaw', 28))
+  const pitchEye = THREE.MathUtils.degToRad(num('eyePitch', 22))
+  const dir = new THREE.Vector3(Math.sin(yawEye) * Math.cos(pitchEye), Math.sin(pitchEye), Math.cos(yawEye) * Math.cos(pitchEye))
+  const dist = (radius / Math.sin(THREE.MathUtils.degToRad(camera.fov) / 2)) * num('fit', 0.95)
+  camera.position.copy(centre).addScaledVector(dir, dist)
+  camera.lookAt(centre)
+  camera.updateMatrixWorld(true)
+}
+renderer.render(scene, camera)
+// where the entry point and the handle's end are on the picture (px), for the compositing
+const project = (v) => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H } }
+const worldOf = (model) => obj.localToWorld(model.clone())
+window.info = {
+  entry: project(new THREE.Vector3(0, 0, 0)),
+  tip: project(worldOf(new THREE.Vector3(-0.0036, -0.1926, 0.191))),
+  top: project(worldOf(new THREE.Vector3(-0.0027, -0.0557, 0.3248))),
+  end: project(worldOf(new THREE.Vector3(-0.0049, -0.0142, -0.1021))),
+}
+window.done = true
+</script>
+</body></html>

@@ -1,0 +1,139 @@
+/* «Новогодняя версия» (owner, 26.11.2026; a test build only — src/newYear/newYear.ts NEW_YEAR) */
+
+/* the garland: its canvas inside the top bar, along its lower edge and below it, fixed with the bar on every page; every
+   click goes through it. Under the bar's own buttons and what they open, over its background and grey edge. */
+.ny-topbar-garland { position: absolute; left: 0; top: calc(100% - 14px); width: 100%; height: 88px; pointer-events: none; z-index: -1; }
+/* the menu's garland: its own canvas inside the menu, over the buttons, scrolling with them */
+.ny-menu-garland { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; }
+
+/* the remote hanging on its cord from the wire: the anchor is the point it hangs from; GarlandOverlay swings it */
+.ny-remote-anchor { position: absolute; left: 0; top: calc(100% - 4px); width: 0; height: 0; z-index: 1; transform-origin: 0 0; will-change: transform; }
+.ny-remote-cord {
+  position: absolute; left: -1.5px; top: -1px; width: 3px; border-radius: 2px;
+  background: repeating-linear-gradient(162deg, #06100a 0 1.6px, #2a5334 1.6px 2.6px, #10261a 2.6px 4.2px);
+  box-shadow: 1px 2px 2px rgb(0 0 0 / 40%);
+}
+.ny-remote-body { position: absolute; left: -15px; transform-origin: 50% 0; touch-action: none; cursor: grab; }
+.ny-remote-body:active { cursor: grabbing; }
+/* a fifth larger, drawn the same (owner, 28.11.2026: «кнопку переключения гирлянды нужно сделать чуть-чуть побольше»): from its top,
+   where the cord goes in */
+.ny-remote {
+  position: relative; width: 30px; height: 44px; padding-top: 7px; box-sizing: border-box; transform: scale(1.2); transform-origin: 50% 0;
+  display: flex; flex-direction: column; align-items: center;
+  border-radius: 8px 8px 10px 10px; border: 1px solid #070908;
+  background:
+    radial-gradient(120% 60% at 30% 8%, rgb(255 255 255 / 16%), transparent 55%),
+    linear-gradient(165deg, #3b413c 0%, #222724 48%, #131614 100%);
+  box-shadow: 0 10px 18px rgb(0 0 0 / 55%), 0 2px 3px rgb(0 0 0 / 50%), inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 -4px 8px rgb(0 0 0 / 45%);
+}
+/* where the lead goes in: a rubber sleeve on the top */
+.ny-remote::before {
+  content: ''; position: absolute; top: -6px; left: 50%; width: 8px; height: 7px; transform: translateX(-50%);
+  border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, #0a120d, #23382a 45%, #0a120d);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 45%);
+}
+/* two screws, as on the old boxes */
+.ny-remote::after {
+  content: ''; position: absolute; inset: auto 7px 6px; height: 4px;
+  background: radial-gradient(circle at 2px 2px, #6d736e 0 1.4px, #222 1.6px 2px, transparent 2.2px) left / 4px 4px no-repeat,
+              radial-gradient(circle at 2px 2px, #6d736e 0 1.4px, #222 1.6px 2px, transparent 2.2px) right / 4px 4px no-repeat;
+}
+.ny-remote-led {
+  position: absolute; top: 3px; right: 4px; width: 3px; height: 3px; border-radius: 50%;
+  background: #1a2c1e; box-shadow: inset 0 1px 1px rgb(0 0 0 / 60%);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+.ny-remote.is-on .ny-remote-led { background: #5dff80; box-shadow: 0 0 6px #5dff80, 0 0 12px rgb(93 255 128 / 60%); }
+/* the round pad the two buttons sit in */
+.ny-remote-pad {
+  width: 24px; height: 32px; border-radius: 12px; margin-top: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: radial-gradient(circle at 50% 40%, #0d100e, #171b18 70%, #262b27);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 75%), inset 0 -1px 1px rgb(255 255 255 / 10%), 0 1px 0 rgb(255 255 255 / 8%);
+}
+.ny-remote-button {
+  position: relative; width: 12px; height: 12px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; color: #2a2622;
+  background: radial-gradient(circle at 35% 28%, #fffdf6, #e2dccd 42%, #b3ab9a 78%, #8f887a);
+  box-shadow: 0 3px 0 #5b554b, 0 5px 6px rgb(0 0 0 / 60%), inset 0 1px 1px rgb(255 255 255 / 80%), inset 0 -2px 2px rgb(0 0 0 / 20%);
+  transform: translateY(-1.5px);
+  transition: transform .07s ease-out, box-shadow .07s ease-out, filter .2s ease;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.ny-remote-button.is-power { color: #fff2ef; background: radial-gradient(circle at 35% 28%, #ff8c80, #d8382c 45%, #9c1e16 80%, #7c140e); box-shadow: 0 3px 0 #5a120c, 0 5px 6px rgb(0 0 0 / 60%), inset 0 1px 1px rgb(255 220 215 / 70%), inset 0 -2px 2px rgb(0 0 0 / 25%); }
+.ny-remote-button svg { width: 7px; height: 7px; stroke-width: 3.2; pointer-events: none; }
+/* each button takes the pointer well round it, across the pad and to the middle of the gap between the two (owner, 28.11.2026:
+   «очень маленький радиус действия… не всегда попадаешь на кнопку… чтобы попадал курсор легче»): about 38 × 26 px seen */
+.ny-remote-button::before { content: ''; position: absolute; left: -10px; right: -10px; border-radius: 8px; }
+.ny-remote-button.is-power::before { top: -9px; bottom: -1px; }
+.ny-remote-button.is-mode::before { top: -1px; bottom: -9px; }
+.ny-remote-button:hover { filter: brightness(1.06); }
+.ny-remote-button.is-down { transform: translateY(1.5px); box-shadow: 0 .5px 0 #5b554b, 0 1px 2px rgb(0 0 0 / 60%), inset 0 2px 3px rgb(0 0 0 / 35%); }
+.ny-remote-button.is-power.is-down { box-shadow: 0 .5px 0 #5a120c, 0 1px 2px rgb(0 0 0 / 60%), inset 0 2px 3px rgb(0 0 0 / 40%); }
+.ny-remote-button:focus-visible { outline: 2px solid var(--brass, #c4a66a); outline-offset: 2px; }
+.ny-remote-say {
+  position: absolute; left: calc(100% + 8px); top: 14px; white-space: nowrap; pointer-events: none;
+  padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 750; color: #f3ead7;
+  background: rgb(10 14 11 / 88%); box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 6px 14px rgb(0 0 0 / 45%);
+  animation: ny-say-in .18s ease-out both;
+}
+@keyframes ny-say-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+
+/*
+ * Lights behind glass on a hovered menu button (owner: «гирлянды за стеклом… свет… раза в 4-5 больше… в разных местах мигать…
+ * И прям сделай на кнопке эффект стекла прям вот натурально стеклянный»): the lights on a canvas inside the button
+ * (GarlandOverlay), behind its text; over them a pane of glass — frosted a little (it softens what is behind), a reflection
+ * band on its upper half with a sharp lower edge, a bright top edge and lit sides, depth at the bottom, a sheen passing once.
+ */
+:root[data-new-year] .sidebar .nav-link { isolation: isolate; }
+.ny-glass-lights { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit; pointer-events: none; }
+:root[data-new-year] .sidebar .nav-link::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .25s ease;
+  background:
+    linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 18%) 46%, rgb(255 255 255 / 5%) 52%, transparent 58%) -160% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / 19%) 0%, rgb(255 255 255 / 7%) 45%, rgb(255 255 255 / 0%) 46%, rgb(0 0 0 / 0%) 70%, rgb(0 0 0 / 16%) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  backdrop-filter: blur(1.4px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 42%), inset 0 -1px 0 rgb(255 255 255 / 10%),
+    inset 1px 0 0 rgb(255 255 255 / 15%), inset -1px 0 0 rgb(255 255 255 / 8%),
+    inset 0 -10px 16px -12px rgb(0 0 0 / 55%), 0 2px 6px rgb(0 0 0 / 30%);
+}
+:root[data-new-year] .sidebar .nav-link:hover::after { opacity: 1; animation: ny-glass-sheen 1.5s ease-out both; }
+@keyframes ny-glass-sheen { from { background-position: -160% 0, 0 0, 0 0; } to { background-position: 260% 0, 0 0, 0 0; } }
+
+/* the notification counters stay the plain red circle (owner, 30.11.2026: «убрать лампочку уведомлений на стандартный красный круг») */
+
+/* the bosses split around the tree (BossFigures with a tree) */
+.boss-figures.has-tree { left: 34%; right: 22px; justify-content: center; --overlap: 26px; }
+.boss-figures.has-tree .boss-side { position: relative; display: flex; align-items: flex-end; height: 100%; min-width: 0; flex: 1 1 0; }
+.boss-figures.has-tree .boss-side.is-left { justify-content: flex-end; }
+.boss-figures.has-tree .boss-side.is-right { justify-content: flex-start; }
+.boss-figures.has-tree .boss-side .boss-figure:first-child { margin-left: 0; }
+.boss-figures.has-tree .boss-side .boss-figure { flex: 0 1 auto; }
+.boss-figures.has-tree .boss-tree-slot { position: relative; flex: none; height: 100%; aspect-ratio: .58; margin: 0 -26px; z-index: 0; pointer-events: none; }
+.boss-tree-slot > .boss-tree-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the tree's gifts take a click (owner, 26.11.2026: «не работает нажатие на LiDX и биткоин»): the card's text layer lies over the
+   whole card (.raid-content, z-index 2) and took every click on a desktop; with the tree in the card it lets the clicks through
+   but on its own buttons, links and the open map picker, as it does on the phone (styles/mobile.css) */
+:root:not([data-layout="mobile"]) .raid-card:has(> .boss-figures.has-tree) > .raid-content { pointer-events: none; }
+:root:not([data-layout="mobile"]) .raid-card:has(> .boss-figures.has-tree) > .raid-content :is(button, a, input, select, textarea, label, [role="button"], [tabindex], .raid-map-picker.is-open) { pointer-events: auto; }
+/* the test build only: why the tree did not come (ChristmasTree) */
+.boss-tree-slot > .boss-tree-failure { position: absolute; left: 50%; bottom: 18%; width: 92%; margin: 0; transform: translateX(-50%); padding: 6px 8px; border-radius: 7px; background: rgb(10 14 11 / 82%); color: #f0c9a0; font-size: 11px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+
+/* the word that rises where a gift on the tree was clicked (NewYearTree): «+2 дня», «Уже получено»… */
+.ny-tree-words { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.ny-tree-word {
+  position: absolute; transform: translate(-50%, -100%); white-space: nowrap;
+  padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 800; color: #efe6d2;
+  background: rgb(10 14 11 / 88%); box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 6px 14px rgb(0 0 0 / 45%);
+  animation: ny-word-rise 1.9s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.ny-tree-word.is-good { padding: 0; font-size: 17px; font-weight: 900; color: #ffe08a; background: none; box-shadow: none; text-shadow: 0 1px 2px rgb(0 0 0 / 80%), 0 0 10px rgb(255 196 70 / 55%); }
+@keyframes ny-word-rise {
+  0% { opacity: 0; transform: translate(-50%, -70%) scale(.9); }
+  12% { opacity: 1; transform: translate(-50%, -110%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -260%); }
+}
+@media (prefers-reduced-motion: reduce) { .ny-tree-word { animation-duration: 1.9s; animation-timing-function: steps(1, end); } }

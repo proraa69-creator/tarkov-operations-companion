@@ -14,6 +14,8 @@
    светлеть») — black at the top, a faint blue towards the horizon, the stars, as strong as the night is (dayNight.ts --dn-night);
    placed before the page's own layer (.content, isolated): over the body's background, under every block (AppShell). */
 .daynight-sky { display: none; }
+/* in winter the night sky is the winter's own, with its lights (src/winter .winter-night-sky): one starry sky, not two */
+:root[data-theme="daynight"][data-winter] .daynight-sky { display: none; }
 :root[data-theme="daynight"] .daynight-sky {
   display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--dn-night, 0); transition: opacity 3s ease;
   background:

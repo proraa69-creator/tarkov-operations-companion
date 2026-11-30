@@ -68,6 +68,11 @@ export function loadInbox() {
   return loading
 }
 
+/** Asks again after the request in flight, if any: the server has just written a popup for this account (a gift's days). */
+export function reloadInbox() {
+  return (loading ?? Promise.resolve()).then(() => loadInbox())
+}
+
 const post = (path: string, body?: unknown) => {
   const request = serviceClient()
   return request ? request('POST', path, body ?? {}) : Promise.resolve(null)

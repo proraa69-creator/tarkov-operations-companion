@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
  */
 vi.mock('../state/AppState', () => ({ useAppState: () => ({ raidMode: 'pvp' }) }))
 vi.mock('../overview/overviewDefaultsStore', () => ({ useOverviewDefaults: () => null }))
+vi.mock('../newYear/bossBackdrop', async (original) => ({ ...(await original<typeof import('../newYear/bossBackdrop')>()), useBossTree: () => false }))
 vi.mock('../data/bossFigures', () => ({
   bossFiguresFor: () => [
     { key: 'killa', url: '/killa.webp', name: { ru: 'Килла', en: 'Killa' }, height: 1 },

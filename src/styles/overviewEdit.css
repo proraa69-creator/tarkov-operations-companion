@@ -34,35 +34,43 @@
 @media (hover: hover) and (pointer: fine) {
   .overview-veil:hover { border-color: var(--brass); background: rgb(196 166 101 / 9%); }
 }
-/* The grip sits on the middle of the top edge, half outside: it never covers a title, a counter or a button. */
-.overview-grip {
-  position: absolute; top: -10px; left: 50%; transform: translateX(-50%); display: grid; place-items: center; width: 34px; height: 20px;
-  border: 1px solid color-mix(in srgb, var(--brass) 60%, transparent); border-radius: 7px;
-  background: var(--surf-1); color: var(--brass);
-}
 
-/* The cross that takes a block off the Overview (until «Сбросить»): at the top right corner, half outside like the grip. */
-.overview-remove {
-  position: absolute; top: -10px; right: 12px; z-index: 6; display: grid; place-items: center; width: 24px; height: 20px; padding: 0;
+/* The cross that takes a block off the Overview (until «Сбросить») and, right of it, the lock that pins the block (owner,
+   27.11.2026): at the top right corner, half outside the frame, so they never cover a title, a counter or a button. */
+.overview-remove, .overview-pin {
+  position: absolute; top: -10px; z-index: 6; display: grid; place-items: center; width: 24px; height: 20px; padding: 0;
   border: 1px solid color-mix(in srgb, var(--brass) 60%, transparent); border-radius: 7px;
   background: var(--surf-1); color: var(--text-dim); cursor: pointer;
-  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+  transition: color .15s ease, border-color .15s ease, background-color .15s ease, opacity .15s ease;
 }
+.overview-remove { right: 40px; }
+.overview-pin { right: 12px; }
 .overview-remove:hover { border-color: #b4574b; background: color-mix(in srgb, #b4574b 18%, var(--surf-1)); color: #f0c4bc; }
-.overview-remove:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.overview-pin:hover { border-color: var(--brass); color: var(--brass-strong); }
+.overview-pin[aria-pressed="true"] { border-color: var(--brass); background: color-mix(in srgb, var(--brass) 22%, var(--surf-1)); color: var(--brass-strong); }
+.overview-remove:focus-visible, .overview-pin:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+/* A pinned block is not picked up: no hand over it, a solid frame. */
+.overview-block.is-pinned .overview-veil { cursor: default; border-style: solid; border-color: color-mix(in srgb, var(--brass) 70%, transparent); }
 .dashboard-layout.is-single { grid-template-columns: minmax(0, 1fr); }
 
-/* The carried block: above the others, opaque (the panels are slightly see-through), with a shadow; its transform
-   comes from useOverviewEditor. */
+/* While editing, every block of the free grid is a layer of its own: carried or gliding, it is moved, never drawn again
+   (owner, 27.11.2026: «Перенос… сильно лагает»). And none of them anchors the page's scroll: a block moved under the window made
+   the browser scroll the whole page after it, the carried block jumping with it. */
+.overview-free > .overview-block.is-editing { will-change: transform; }
+.overview-editing .overview-free { overflow-anchor: none; }
+
+/* The carried block: above the others, opaque (the panels are slightly see-through), with a shadow; where it is drawn (its
+   `translate`) comes from useOverviewEditor. The cross and the lock step aside while it is carried. */
 .overview-block.is-lifted { scale: 1.02; background: var(--panel); box-shadow: 0 22px 50px rgb(0 0 0 / 48%); transition: box-shadow .22s var(--ease-out), scale .32s cubic-bezier(.3, 1.25, .4, 1); }
 .overview-block.is-lifted .overview-veil { cursor: grabbing; border-style: solid; border-color: var(--brass); background: rgb(196 166 101 / 7%); }
+.overview-block.is-lifted > :is(.overview-remove, .overview-pin) { opacity: 0; pointer-events: none; }
 /* picked up and put down on the springs of «Стекло» (owner, 20.11.2026: «анимации должны быть все плавные») */
 .overview-block:not(.is-lifted) { transition: box-shadow .3s var(--ease-out), scale .38s cubic-bezier(.22, 1.2, .36, 1); }
 @media (prefers-reduced-motion: reduce) { .overview-block, .overview-block.is-lifted { scale: none; transition: none; } }
 .overview-editing { user-select: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .overview-veil, .overview-block.is-lifted, .overview-block:not(.is-lifted) { transition: none; }
+  .overview-veil, .overview-block.is-lifted, .overview-block:not(.is-lifted), .overview-remove, .overview-pin { transition: none; }
 }
 
 /* The phone (src/overview/phoneLayout.ts): one column of blocks, every one moves up or down; two half-wide blocks

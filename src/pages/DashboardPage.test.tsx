@@ -226,11 +226,13 @@ describe('DashboardPage', () => {
     const order = () => [...container.querySelectorAll('.overview-free > .overview-block')].map((element) => element.getAttribute('data-block'))
     // «Требования рейда» up past every block to the very top (owner, 20.11.2026: «подвинуть блок требования рейда наверх»)
     for (let step = 0; step < 9; step += 1) fireEvent.keyDown(veil('requirements'), { key: 'ArrowUp' })
-    expect(order()[0]).toBe('requirements')
     expect(JSON.parse(localStorage.getItem('raidos-overview-free-v2')!).order[0]).toBe('requirements')
+    // while editing the blocks keep their order in the page (a move never takes one out of it and back)
+    expect(order()[0]).toBe('stat-screen')
 
-    // «Готово» ends the editing; the layout stays after a reload
+    // «Готово» ends the editing: the page's order follows the layout, which stays after a reload
     await user.click(screen.getByRole('button', { name: /Готово/ }))
+    expect(order()[0]).toBe('requirements')
     expect(container.querySelector('.overview-veil')).toBeNull()
     unmount()
     const again = renderDashboard()
@@ -238,10 +240,41 @@ describe('DashboardPage', () => {
     expect(reloaded()[0]).toBe('requirements')
     await user.click(screen.getByRole('button', { name: /Настроить блоки/ }))
     await user.click(screen.getByRole('button', { name: /Сбросить/ }))
-    expect(reloaded()).toEqual(['stat-screen', 'stat-conditions', 'stat-kappa', 'stat-goons', 'raid', 'tasks', 'squad', 'gunsmith', 'requirements', 'favorites'])
     expect(localStorage.getItem('raidos-overview-free-v2')).toBeNull()
     expect(localStorage.getItem('raidos-overview-layout-v1')).toBeNull()
     expect(screen.getByRole('button', { name: /Сбросить/ })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: /Готово/ }))
+    expect(reloaded()).toEqual(['stat-screen', 'stat-conditions', 'stat-kappa', 'stat-goons', 'raid', 'tasks', 'squad', 'gunsmith', 'requirements', 'favorites'])
+  })
+
+  it('«Настроить блоки»: the cross and, right of it, the lock; a pinned block is not moved by the arrows, the pin is kept and «Сбросить» takes it off', async () => {
+    const user = userEvent.setup()
+    const { container, unmount } = renderDashboard()
+    await user.click(screen.getByRole('button', { name: /Настроить блоки/ }))
+    // no grip on the blocks any more (owner, 27.11.2026: «посередине вот эти точки убери… а крестик оставь»)
+    expect(container.querySelector('.overview-grip')).toBeNull()
+    const block = (id: string) => container.querySelector(`[data-block="${id}"]`) as HTMLElement
+    const tools = [...block('gunsmith').querySelectorAll(':scope > button')].map((button) => button.className)
+    expect(tools).toEqual(['overview-remove', 'overview-pin'])
+    const lock = within(block('gunsmith')).getByRole('button', { name: /Закрепить блок/ })
+    expect(lock).toHaveAttribute('aria-pressed', 'false')
+    await user.click(lock)
+    expect(within(block('gunsmith')).getByRole('button', { name: /Открепить блок/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(block('gunsmith')).toHaveClass('is-pinned')
+    const saved = () => JSON.parse(localStorage.getItem('raidos-overview-free-v2') ?? '{}') as { order?: string[]; pinned?: Record<string, number> }
+    expect(Object.keys(saved().pinned ?? {})).toEqual(['gunsmith'])
+    const before = saved().order
+    fireEvent.keyDown(block('gunsmith').querySelector('.overview-veil')!, { key: 'ArrowUp' })
+    expect(saved().order).toEqual(before)
+    // after a restart the lock is still closed
+    unmount()
+    const again = renderDashboard()
+    await user.click(screen.getByRole('button', { name: /Настроить блоки/ }))
+    const restarted = again.container.querySelector('[data-block="gunsmith"]') as HTMLElement
+    expect(within(restarted).getByRole('button', { name: /Открепить блок/ })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: /Сбросить/ }))
+    expect(within(restarted).getByRole('button', { name: /Закрепить блок/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(localStorage.getItem('raidos-overview-free-v2')).toBeNull()
   })
 
   it('market favourites show the PvP flea price (cheapest offer), not the highest quote nor another mode\'s price', () => {

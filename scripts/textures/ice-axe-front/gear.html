@@ -1,0 +1,247 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
+<body>
+<script type="module">
+// An ice screw driven into a wall of ice (the plane z = 0) with a carabiner hanging on its hanger, seen from the front a little
+// from above: `part=screw` draws the screw (its tube going into the ice, the hanger standing off it, its crank folded), `part=biner`
+// the carabiner alone, hanging straight down from the point it hangs by (printed as `pivot`, px), `part=shadow` the shadows.
+// Real metal (owner, 28.11.2026: «текстуры… вкрученного крепления страховочного… реалистичные»): steel turned on a lathe (fine
+// rings round the tube and the collar), the hanger's stamped plate dull and worn bright at its edges, scratches and wear on all
+// of it. The carabiner a thick steel one of climbing gear (owner: «карабин сделай другой, помощнее, не такой жидкий. Сделай
+// стальной толстый карабин для альпинистского снаряжения»): an offset D of 10.5 mm bar, 105 mm tall, its gate with a knurled
+// locking sleeve.
+import * as THREE from 'three'
+import { RoomEnvironment } from './RoomEnvironment.js'
+const q = new URLSearchParams(location.search)
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+const W = num('w', 600), H = num('h', 800)
+const part = q.get('part') ?? 'all'
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(1)
+renderer.setSize(W, H)
+renderer.setClearColor(q.has('grey') ? 0x2a3036 : 0x000000, q.has('grey') ? 1 : 0)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.NeutralToneMapping
+renderer.localClippingEnabled = true
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+document.body.appendChild(renderer.domElement)
+const scene = new THREE.Scene()
+const pmrem = new THREE.PMREMGenerator(renderer)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+scene.environmentIntensity = num('env', 0.9)
+scene.add(new THREE.HemisphereLight(0xe8f0f8, 0x1a1d22, 0.8))
+const key = new THREE.DirectionalLight(0xffffff, num('key', 1.7))
+key.position.set(-0.3, 1.0, 2.6)
+key.castShadow = true
+key.shadow.mapSize.set(2048, 2048)
+key.shadow.camera.left = -0.18; key.shadow.camera.right = 0.18; key.shadow.camera.top = 0.15; key.shadow.camera.bottom = -0.25
+key.shadow.camera.near = 0.01; key.shadow.camera.far = 5
+key.shadow.radius = 5
+key.shadow.bias = -0.0005
+scene.add(key)
+const camera = new THREE.PerspectiveCamera(num('fov', 24), W / H, 0.01, 10)
+const eyeYaw = THREE.MathUtils.degToRad(num('eyeYaw', 16)), eyePitch = THREE.MathUtils.degToRad(num('eyePitch', 28))
+const centre = new THREE.Vector3(0, num('cy', -0.035), 0.01)
+const ice = new THREE.Vector3(0, 0, 0)
+const dist = num('dist', 0.42)
+camera.position.copy(centre).add(new THREE.Vector3(Math.sin(eyeYaw) * Math.cos(eyePitch), Math.sin(eyePitch), Math.cos(eyeYaw) * Math.cos(eyePitch)).multiplyScalar(dist))
+camera.lookAt(centre)
+
+// ---- the metal's own look, painted once: a seeded random, so every shot is the same ----
+let seed = 7
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
+function painted(size, paint) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  paint(canvas.getContext('2d'), size)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  texture.anisotropy = 8
+  return texture
+}
+/**
+ * Steel turned on a lathe: fine rings across `v` (round a tube's girth), a few deeper ones, scratches every way, worn spots.
+ * `rough`: the roughness map of it (light = rough), else the colour.
+ */
+function lathe(rough, base) {
+  seed = 11
+  return painted(512, (c, s) => {
+    c.fillStyle = rough ? '#6a6a6a' : base
+    c.fillRect(0, 0, s, s)
+    for (let y = 0; y < s; y += 1) {
+      const v = (rnd() - 0.5) * (rough ? 46 : 26)
+      c.fillStyle = rough ? `rgba(${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${Math.abs(v) / 255})` : `rgba(${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${Math.abs(v) / 300})`
+      c.fillRect(0, y, s, 1)
+    }
+    for (let k = 0; k < 14; k += 1) {
+      c.fillStyle = rough ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.18)'
+      c.fillRect(0, rnd() * s, s, 1 + rnd() * 2)
+    }
+    scratches(c, s, rough, 70)
+    wear(c, s, rough, 10)
+  })
+}
+/** A stamped plate: no rings, a fine grain both ways, the same scratches and wear. */
+function stamped(rough, base) {
+  seed = 23
+  return painted(512, (c, s) => {
+    c.fillStyle = rough ? '#8a8a8a' : base
+    c.fillRect(0, 0, s, s)
+    for (let n = 0; n < 9000; n += 1) {
+      const v = rnd()
+      c.fillStyle = rough ? `rgba(${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},0.18)` : `rgba(${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},0.07)`
+      c.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2, 1)
+    }
+    scratches(c, s, rough, 90)
+    wear(c, s, rough, 14)
+  })
+}
+function scratches(c, s, rough, count) {
+  for (let n = 0; n < count; n += 1) {
+    const x = rnd() * s, y = rnd() * s, a = rnd() * Math.PI, l = 8 + rnd() * 70
+    c.strokeStyle = rough ? `rgba(0,0,0,${0.25 + rnd() * 0.3})` : `rgba(255,255,255,${0.12 + rnd() * 0.22})`
+    c.lineWidth = 0.6 + rnd() * 0.9
+    c.beginPath()
+    c.moveTo(x, y)
+    c.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (rnd() - 0.5) * 6, y + Math.sin(a) * l * 0.5 + (rnd() - 0.5) * 6, x + Math.cos(a) * l, y + Math.sin(a) * l)
+    c.stroke()
+  }
+}
+function wear(c, s, rough, count) {
+  for (let n = 0; n < count; n += 1) {
+    const x = rnd() * s, y = rnd() * s, r = 10 + rnd() * 40
+    const g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, rough ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.10)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    c.fillStyle = g
+    c.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+}
+/** The sleeve's knurl: fine diamonds. */
+function knurl() {
+  return painted(256, (c, s) => {
+    c.fillStyle = '#808080'
+    c.fillRect(0, 0, s, s)
+    c.strokeStyle = 'rgba(0,0,0,0.55)'
+    c.lineWidth = 3
+    for (let k = -s; k < s * 2; k += 16) {
+      c.beginPath(); c.moveTo(k, 0); c.lineTo(k + s, s); c.stroke()
+      c.beginPath(); c.moveTo(k, s); c.lineTo(k + s, 0); c.stroke()
+    }
+  })
+}
+function metal(color, roughness, map, roughMap, repeat, extra = {}) {
+  const m = new THREE.MeshStandardMaterial({ color, metalness: 1, roughness, ...extra })
+  if (map) { m.map = map.clone(); m.map.colorSpace = THREE.SRGBColorSpace; m.map.repeat.set(...repeat); m.map.needsUpdate = true }
+  if (roughMap) { m.roughnessMap = roughMap.clone(); m.roughnessMap.repeat.set(...repeat); m.roughnessMap.needsUpdate = true; m.bumpMap = m.roughnessMap; m.bumpScale = num('bump', 0.6) }
+  return m
+}
+const latheColour = lathe(false, '#b9c0c6'), latheRough = lathe(true)
+const plateColour = stamped(false, '#a4abb2'), plateRough = stamped(true)
+const knurlMap = knurl()
+const steel = metal(0xb9c0c7, 0.55, latheColour, latheRough, [1, 2])
+const darkSteel = metal(0x9aa1a8, 0.6, latheColour, latheRough, [1, 6])
+// the hanger's flat faces the light's reflection: an even dull finish (its scratches as relief only), or the light's spot made
+// it a white tag on the dark ice
+const plateSteel = metal(0x8a929a, 0.78, plateColour, null, [26, 26])
+plateSteel.bumpMap = plateRough.clone()
+plateSteel.bumpMap.repeat.set(26, 26)
+plateSteel.bumpMap.needsUpdate = true
+plateSteel.bumpScale = num('bump', 0.6)
+const binerSteel = metal(0xc4cad0, 0.48, latheColour, latheRough, [1, 8])
+const sleeveSteel = metal(0xb4bbc2, 0.5, null, knurlMap, [1, 3])
+const front = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
+for (const m of [steel, darkSteel]) m.clippingPlanes = [front]
+const hidden = part === 'shadow'
+for (const m of [steel, darkSteel, plateSteel, binerSteel, sleeveSteel]) { if (hidden) { m.colorWrite = false; m.depthWrite = false } }
+
+// the screw: its tube into the ice, a little down; the hanger (a plate with a round eye) standing off the ice at its head
+const screw = new THREE.Group()
+const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.14, 40, 1, true), darkSteel)
+tube.rotation.x = Math.PI / 2
+tube.position.z = -0.06
+screw.add(tube)
+// the thread round the tube where it shows
+const thread = []
+for (let i = 0; i <= 160; i += 1) { const t = i / 160; const a = t * Math.PI * 2 * 7; thread.push(new THREE.Vector3(Math.cos(a) * 0.0098, Math.sin(a) * 0.0098, 0.004 - t * 0.05)) }
+screw.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(thread), 400, 0.0011, 8), darkSteel))
+// the head: a short collar at the ice
+const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.008, 40), steel)
+collar.rotation.x = Math.PI / 2
+collar.position.z = 0.004
+screw.add(collar)
+// the hanger: a plate turned towards the eye, an eye hole at its end
+const plate = new THREE.Shape()
+plate.moveTo(-0.012, 0)
+plate.lineTo(0.012, 0)
+plate.absarc(0, -0.026, 0.012, 0, Math.PI, true)
+plate.lineTo(-0.012, 0)
+const hole = new THREE.Path()
+hole.absarc(0, -0.027, 0.0062, 0, Math.PI * 2, false)
+plate.holes.push(hole)
+const hanger = new THREE.Mesh(new THREE.ExtrudeGeometry(plate, { depth: 0.0022, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2 }), plateSteel)
+hanger.position.set(0, 0.004, 0.009)
+hanger.rotation.x = -0.35
+screw.add(hanger)
+// the crank folded against the tube's head
+const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.03, 16), steel)
+crank.rotation.z = Math.PI / 2
+crank.position.set(0.012, 0.012, 0.011)
+screw.add(crank)
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 18, 12), darkSteel)
+knob.position.set(0.027, 0.012, 0.011)
+screw.add(knob)
+
+// the carabiner through the hanger's eye, hanging down by the top of its spine: an offset D of round steel bar, narrow at the
+// top where it hangs, wide at the bottom; the gate on the right from the nose down to its hinge, a locking sleeve on it
+const pivot = new THREE.Vector3(0, 0.004 - 0.027 * Math.cos(0.35) - 0.0035, 0.009 + 0.0011 + 0.027 * Math.sin(0.35))
+const biner = new THREE.Group()
+const bar = num('bar', 0.00525)
+const tall = num('tall', 0.105)
+const wide = num('wide', 0.06)
+// the bar's middle line, from the hinge at the bottom right, round the bottom, up the spine on the left, over the top to the nose
+const frame = [
+  [0.78, -0.86], [0.55, -0.99], [0.2, -1.03], [-0.1, -0.98], [-0.3, -0.86], [-0.36, -0.62], [-0.34, -0.36], [-0.27, -0.13],
+  [-0.17, -0.02], [-0.03, 0.03], [0.1, 0.0], [0.19, -0.08], [0.22, -0.15],
+].map(([x, y]) => new THREE.Vector3(x * wide, y * tall + bar, 0))
+const body = new THREE.CatmullRomCurve3(frame, false, 'centripetal')
+biner.add(new THREE.Mesh(new THREE.TubeGeometry(body, 220, bar, 20), binerSteel))
+// the nose and the hinge: the bar's ends rounded
+for (const end of [frame[0], frame[frame.length - 1]]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(bar * 1.02, 20, 14), binerSteel); cap.position.copy(end); biner.add(cap) }
+// the gate: a straight bar a little thinner, from the hinge up to the nose
+const hinge = frame[0], nose = frame[frame.length - 1]
+const gateBar = bar * 0.82
+const gate = new THREE.Mesh(new THREE.CylinderGeometry(gateBar, gateBar, hinge.distanceTo(nose), 18), binerSteel)
+gate.position.copy(hinge).add(nose).multiplyScalar(0.5)
+gate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nose.clone().sub(hinge).normalize())
+biner.add(gate)
+// the locking sleeve over the gate's top, knurled
+const sleeveLength = tall * 0.24
+const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(bar * 1.38, bar * 1.38, sleeveLength, 28), sleeveSteel)
+const towardsNose = nose.clone().sub(hinge).normalize()
+sleeve.position.copy(nose).addScaledVector(towardsNose, -sleeveLength / 2 - bar * 0.3)
+sleeve.quaternion.copy(gate.quaternion)
+biner.add(sleeve)
+// it hangs by the inside of its top (the bar's highest middle line is 0.03 of its height over its origin): that is at the pivot
+biner.position.copy(pivot).add(new THREE.Vector3(0, -0.03 * tall, 0))
+biner.rotation.y = THREE.MathUtils.degToRad(num('binerTurn', 35))
+screw.add(biner)
+screw.rotation.z = THREE.MathUtils.degToRad(num('roll', -6))
+scene.add(screw)
+for (const o of [screw]) o.traverse((m) => { if (m.isMesh) m.castShadow = true })
+if (part === 'screw' || part === 'shadow') biner.visible = false
+if (part === 'biner') { tube.visible = false; collar.visible = false; hanger.visible = false; crank.visible = false; knob.visible = false; screw.children.filter((c) => c.isMesh && c.geometry.type === 'TubeGeometry').forEach((c) => { c.visible = false }) }
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: num('shadow', 0.45) }))
+wall.receiveShadow = true
+if (part === 'shadow' || part === 'all') scene.add(wall)
+renderer.render(scene, camera)
+scene.updateMatrixWorld(true)
+// the point it hangs by, where it swings about in the app
+const p = screw.localToWorld(pivot.clone()).project(camera)
+const o = ice.clone().project(camera)
+window.info = { pivot: { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }, ice: { x: (o.x + 1) / 2 * W, y: (1 - o.y) / 2 * H } }
+window.done = true
+</script>
+</body></html>

@@ -29,6 +29,10 @@
  * `work_commit`: how the work ended. Claude reads and writes these through server/src/services/reportsAgent.ts on the
  * owner's computer, by SSH, and never through a route. The work starts only by `ownerWork('approve')`, the owner's button.
  *
+ * Reports the server writes by itself (`source` 'server', `createServerReport`: «Попытка обмана» of the winter bonuses,
+ * services/winterBonusGuard.ts) name the account, but it never hears of them: Claude's analysis does not take them
+ * (`agentPending`), no button on them sends the account a window and no days are granted for them (routes/bugReports.ts).
+ *
  * «Добавить точку» (owner, 10.11.2026, src/shared/pointSuggestion.ts): an idea may carry a point for the map —
  * `suggest_json` (emblem, name, map, the place read from the screenshot's name). The owner's «Принять точку» puts it on
  * the map and closes the report (`acceptPoint`); `suggest_point_id` is the map point it became, so it is accepted once.
@@ -65,6 +69,9 @@ export const BUG_REPORT_STORAGE = {
   retentionMs: 90 * DAY,
   pruneEveryMs: 60 * 60 * 1000,
 }
+
+/** What a report the server wrote by itself shows for the platform. */
+export const SERVER_REPORT_PLATFORM = 'Сервер Raid OS'
 
 export const STORAGE_FULL_MESSAGE = 'Хранилище скриншотов сейчас заполнено. Отправьте отчёт без скриншотов — опишите проблему словами.'
 
@@ -135,6 +142,8 @@ const ADDED_COLUMNS: Array<[string, string]> = [
   ['work_changed_at', 'INTEGER'],
   ['suggest_json', 'TEXT'],
   ['suggest_point_id', 'TEXT'],
+  // 'server': a report the server wrote by itself (createServerReport); NULL: a player's.
+  ['source', 'TEXT'],
 ]
 
 export class BugReportError extends Error {
@@ -197,6 +206,8 @@ export interface BugReportSummary {
   group?: string
   email?: string
   accountId?: string
+  /** 'server': the server wrote it by itself (createServerReport); its account hears nothing of it. */
+  source?: 'server'
   topic: string
   appVersion: string
   platform: string
@@ -377,6 +388,18 @@ export class BugReportStore {
   }
 
   /**
+   * A report the server writes by itself («Попытка обмана», services/winterBonusGuard.ts), inside the caller's transaction (it
+   * opens none): text only, `source` 'server', waiting for the owner like any new one. The account named never hears of it.
+   */
+  createServerReport(accountId: string, email: string | undefined, input: { topic: string; description: string }): { id: number; createdAt: string } {
+    const at = this.now()
+    const result = this.db.prepare(`INSERT INTO bug_reports (kind, account_id, email, topic, description, app_version, platform, status, created_at, source)
+      VALUES ('bug', ?, ?, ?, ?, '', ?, 'open', ?, 'server')`)
+      .run(accountId, email ?? null, input.topic.slice(0, BUG_REPORT_LIMITS.topic), input.description.slice(0, BUG_REPORT_LIMITS.description), SERVER_REPORT_PLATFORM, at)
+    return { id: Number(result.lastInsertRowid), createdAt: iso(at)! }
+  }
+
+  /**
    * A page of reports, newest first, of one status and / or kind; `counts`: open / closed of that kind (all kinds when
    * none is given); `kinds`: open reports of each kind (the admin panel's «Ошибки» / «Предложения» switch).
    */
@@ -500,9 +523,9 @@ export class BugReportStore {
     this.db.prepare('INSERT INTO report_agent_state (id, seen_at) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET seen_at = excluded.seen_at').run(this.now())
   }
 
-  /** New reports nobody has analysed yet, the oldest first. */
+  /** New reports of the players nobody has analysed yet, the oldest first (the server's own are the owner's alone). */
   agentPending(limit: number): AgentReport[] {
-    return this.agentRows("r.work_status = 'review' AND r.triage_at IS NULL", 'r.id', limit)
+    return this.agentRows("r.work_status = 'review' AND r.triage_at IS NULL AND r.source IS NULL", 'r.id', limit)
   }
 
   /**
@@ -679,6 +702,7 @@ export class BugReportStore {
       ...suggestOf(row),
       ...(row.email == null ? {} : { email: String(row.email) }),
       ...(row.account_id == null ? {} : { accountId: String(row.account_id) }),
+      ...(row.source === 'server' ? { source: 'server' as const } : {}),
       topic: String(row.topic),
       appVersion: String(row.app_version ?? ''),
       platform: String(row.platform ?? ''),

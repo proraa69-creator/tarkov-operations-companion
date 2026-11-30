@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { isAppActive, onAppActivityChange } from '../app/appActivity'
-import { SMOKE_GREEN_HUE, useRaidSmokeEnabled, useRaidSmokeOptions, type RaidSmokeOptions } from '../app/raidSmokeSetting'
+import { SMOKE_GREEN_HUE, useRaidSmokeOptions, type RaidSmokeOptions } from '../app/raidSmokeSetting'
 import { bossFiguresFor } from '../data/bossFigures'
 import { useOverviewDefaults } from '../overview/overviewDefaultsStore'
 import { useAppState } from '../state/AppState'
@@ -11,6 +11,7 @@ import puff4 from '../assets/smoke/puff-4.webp'
 import glowUrl from '../assets/smoke/glow.webp'
 import { isMobileLayout } from '../platform'
 import '../styles/raidSmoke.css'
+import { useBossSmoke } from '../newYear/bossBackdrop'
 
 /**
  * Green signal smoke behind the boss figures of the Overview raid card (decorative, like a smoke grenade in the game).
@@ -21,7 +22,8 @@ import '../styles/raidSmoke.css'
  * (on/off, plume width, speed, colour).
  */
 export function RaidSmoke({ mapId }: { mapId: string }) {
-  const enabled = useRaidSmokeEnabled()
+  // «Дым за боссами»; in the New Year season on the PC it and «Ёлка» are never both on (src/newYear/bossBackdrop.ts)
+  const enabled = useBossSmoke()
   const { raidMode } = useAppState()
   const own = useOverviewDefaults()?.bosses
   // The figures follow the game mode (Black Division only in Season), so the smoke does too; a new key re-measures them.

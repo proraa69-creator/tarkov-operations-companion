@@ -29,6 +29,15 @@ function reduced() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+/** A change inside a layer that moves no blocks (marked data-motion-ignore), or the layer itself coming or going. */
+export function ignoredByMotion(record: MutationRecord) {
+  const at = record.target instanceof Element ? record.target : record.target.parentElement
+  if (at?.closest('[data-motion-ignore]')) return true
+  if (record.type !== 'childList') return false
+  const nodes = [...record.addedNodes, ...record.removedNodes]
+  return nodes.length > 0 && nodes.every((node) => node instanceof Element && node.hasAttribute('data-motion-ignore'))
+}
+
 /** Turns the soft motion on for the phone layout; returns a cleanup. */
 export function installSoftMotion(): () => void {
   if (!SOFT_MOTION || typeof document === 'undefined' || typeof MutationObserver === 'undefined') return () => {}
@@ -111,7 +120,9 @@ export function installSoftMotion(): () => void {
     scheduled = true
     queueMicrotask(settle)
   }
-  const observer = new MutationObserver(changed)
+  // what a decoration does inside its own layer (winter's snow crumbs and sprays: data-motion-ignore) moves no block: no need to
+  // measure them all again for it
+  const observer = new MutationObserver((records) => { if (records.some((record) => !ignoredByMotion(record))) changed() })
   const content = () => document.querySelector('.content') ?? document.body
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'aria-expanded', 'hidden'] })
   const sizes = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(changed) : null

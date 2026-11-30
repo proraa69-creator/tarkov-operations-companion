@@ -1,8 +1,10 @@
 import { HALLOWEEN, isHalloween } from './halloween'
 import { prepareTheme, prepareThemeWhenIdle, withThemeTransition, type ThemeOrigin } from './themeTransition'
 import { startDayNight, stopDayNight } from './dayNight'
+import { isWinterSeason } from '../winter/winter'
 
-export interface ThemeOption { id: string; label: string; swatch: [string, string, string] }
+/** `winter`: one of the winter schemes, listed under their own line in the top bar's menu. */
+export interface ThemeOption { id: string; label: string; swatch: [string, string, string]; winter?: boolean }
 
 export const THEMES: ThemeOption[] = [
   // The original olive scheme (id «tarkov», kept so saved choices stay); shown as «Олива» since 08.10.2026.
@@ -14,6 +16,11 @@ export const THEMES: ThemeOption[] = [
   { id: 'gear', label: 'Снаряжение', swatch: ['#12130e', '#5d6041', '#c9ad7a'] },
   // Halloween with zombies (owner, 31.10.2026): styles/theme-bloodmoon.css (CSS only)
   { id: 'bloodmoon', label: 'Кровавая луна', swatch: ['#0c0808', '#7a1d24', '#ff7a22'] },
+  // Winter (owner, 26.11.2026: «Сделай на свое усмотрение несколько зимних тем, 4 штуки… со всякими разными эффектами»): the
+  // colours in styles/theme-winter.css, the northern lights, the snow and the icicles that break off in src/winter. «Иней» and
+  // «Новогодняя» were taken out the same day (owner: «Останется только северное сияние и лед»; a saved one falls back to the default)
+  { id: 'aurora', label: 'Северное сияние', swatch: ['#05080f', '#0f1726', '#59f2b0'], winter: true },
+  { id: 'glacier', label: 'Лёд', swatch: ['#0c0f12', '#1c2127', '#e4edf3'], winter: true },
   // «Сталь», «Перфорация» and «Алькантара» were removed from the picker on 04.10.2026, «Багровый» and «Ржавая сталь» on
   // 06.10.2026 (their CSS stays; a saved choice falls back to the default)
 ]
@@ -95,11 +102,20 @@ export function saveStyle(style: AppStyle, origin?: ThemeOrigin) {
   window.dispatchEvent(new Event(STYLE_CHANGED_EVENT))
 }
 
-/** The player's own choice (kept, and synced to the account), or the default. */
+/**
+ * The schemes offered now: the winter ones only in winter by the player's own calendar, from 1 December on their own (owner,
+ * 30.11.2026: «как у человека наступает 1 декабря… у него появляется автоматически тема»; winter/winter.ts isWinterSeason).
+ */
+export function availableThemes(now = Date.now()) {
+  const winter = isWinterSeason(now)
+  return THEMES.filter((theme) => !theme.winter || winter)
+}
+
+/** The player's own choice (kept, and synced to the account), or the default; a winter scheme out of winter is the default. */
 export function savedTheme() {
   showGlassOnce()
   const saved = read(THEME_KEY)
-  return THEMES.some((theme) => theme.id === saved) || saved === DAY_NIGHT_THEME.id ? saved! : defaultTheme()
+  return availableThemes().some((theme) => theme.id === saved) || saved === DAY_NIGHT_THEME.id ? saved! : defaultTheme()
 }
 
 /** Picked in this run of the app. */
@@ -150,10 +166,11 @@ export function saveAppearance(theme: string, { picked = true, origin }: { picke
   } else applyAppearance()
 }
 
-/** The scheme the top-bar button puts on next. */
+/** The scheme the top-bar button puts on next (of those offered now). */
 export function nextTheme() {
-  const index = THEMES.findIndex((theme) => theme.id === currentTheme())
-  return THEMES[(index + 1) % THEMES.length]!
+  const offered = availableThemes()
+  const index = offered.findIndex((theme) => theme.id === currentTheme())
+  return offered[(index + 1) % offered.length]!
 }
 
 /** Next theme in the list, for the top-bar button that cycles through them; `origin`: that button. */

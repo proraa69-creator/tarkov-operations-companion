@@ -43,6 +43,10 @@ export const SETTING_HELP = {
     ru: 'Украшение: зелёный дым за фигурами боссов в карточке рейда на «Обзоре». Выключите, чтобы снизить нагрузку.',
     en: 'A decoration: green smoke behind the boss figures on the Overview raid card. Turn it off to reduce the load.',
   },
+  newYearTree: {
+    ru: 'Украшение до 14 января: новогодняя ёлка между боссами в карточке рейда на «Обзоре». Включите её — дым за боссами выключится.',
+    en: 'A decoration until 14 January: a New Year tree between the bosses on the Overview raid card. Switch it on and the smoke behind the bosses goes off.',
+  },
   theme: {
     ru: 'Оформление всего приложения. Нажмите на схему: она сразу применится и сохранится.',
     en: 'The look of the whole app. Tap a scheme: it applies and saves at once.',

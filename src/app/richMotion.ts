@@ -13,6 +13,7 @@
 import '../styles/richMotion.css'
 import { canAnimate, EASE_OUT } from '../shared/motion'
 import { startupIntroShown } from '../startup/startupIntro'
+import { ignoredByMotion } from './softMotion'
 
 export const RICH_MOTION = true
 
@@ -399,7 +400,10 @@ export function installRichMotion(): () => void {
   let page = pageOf()
   let pageAt = performance.now()
 
-  const observer = new MutationObserver((records) => {
+  const observer = new MutationObserver((all) => {
+    // winter's crumbs and sprays in their own layer (data-motion-ignore) are no blocks, windows or menus
+    const records = all.filter((record) => !ignoredByMotion(record))
+    if (!records.length) return
     glideChanged(records)
     if (!moving()) return
     if (pageOf() !== page) { page = pageOf(); pageAt = performance.now() }

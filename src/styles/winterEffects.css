@@ -1,0 +1,73 @@
+/* The layers of winter (src/winter/WinterLayer.tsx): under the page the northern lights and the far snow; over it, under the
+   top bar and the menu, the near snow. In the page's own layer (.content, isolated; src/winter/pageLayer.ts), over its blocks
+   and under what it opens over them (a list, a menu: z-index 5 and up), the snow lying on the blocks, the icicles, the falling
+   ice and the ice axe (owner, 27.11.2026: «если открывается окно, оно должно быть поверх всего… если летит снег, то снег должен
+   быть в приоритете поверх. Но не весь»). None of them takes a click, except an icicle under the pointer
+   (src/winter/icicles/engine.ts switches that on for the moment it is hovered). */
+.winter-on-page { display: contents; }
+/* the map one piece of the page under them, as before: its own layers (Leaflet's panes and buttons, z-index 400–1000) inside it */
+:root[data-winter-page]:not([data-layout="mobile"]) .content .map-stage { isolation: isolate; }
+/* z-index 0, placed before the page's own layer (.content, isolated): over the body's background (which is painted over anything
+   below 0 here, the html element having a background of its own), under every block of the page */
+.winter-aurora { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; transition: opacity 3s ease; }
+/* the snow's two canvases are made by SnowFall.tsx inside this box, which lays out nothing of its own */
+.winter-snow { display: contents; }
+.winter-snow-back { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+/* the night of the winter «Смена дня и ночи»: «Северное сияние»'s sky — black at the top, a faint blue towards the horizon, the
+   stars — over the hour's own sky, as dark as the night is (WinterLayer sets the opacity) */
+.winter-night-sky {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; transition: opacity 3s ease;
+  background:
+    url("../assets/textures/winter/stars.webp") 0 0 / 1024px 1024px,
+    radial-gradient(ellipse 120% 60% at 50% 115%, rgb(28 60 92 / 55%), transparent 70%),
+    linear-gradient(180deg, #02040a 0%, #050a16 45%, #0a1628 100%);
+}
+/* snow lying on the blocks' tops (src/winter/SnowDrifts.tsx): one layer over the page's blocks in its coordinates (it scrolls
+   with it), under what the page opens; each drift a small canvas of its own heap, redrawn only when its snow changes */
+.winter-drifts { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; }
+/* «Лёд»: the ice axe in «Текущие задания» (winter/IceAxe.tsx) — over the block, in the room beside the tasks, clicks go through */
+.winter-ice-axe-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 4; pointer-events: none; }
+.winter-ice-axe { position: absolute; left: var(--axe-x); top: var(--axe-y); max-width: none; pointer-events: none; user-select: none; opacity: 0; transition: opacity .45s ease; }
+.winter-ice-axe.is-shown { opacity: 1; }
+/* tied to its block: --axe-x/--axe-y are from the block's corner and the browser keeps the axe there in every frame, whatever
+   moves the block (another monitor's zoom, the window folded and unfolded, the page shifting). The layer then makes no box of
+   its own, so the axe's containing block holds the block, as the anchor wants; same z-index, now on the axe itself. */
+@supports (anchor-name: --winter-ice-axe) {
+  .content .panel[data-winter-ice-axe] { anchor-name: --winter-ice-axe; }
+  .winter-ice-axe-layer { display: contents; }
+  .winter-ice-axe {
+    z-index: 4; position-anchor: --winter-ice-axe; position-visibility: always;
+    left: calc(anchor(left) + var(--axe-x)); top: calc(anchor(top) + var(--axe-y));
+  }
+}
+.winter-drift { position: absolute; pointer-events: none; }
+.winter-drift canvas { display: block; width: 100%; height: 100%; }
+/* snow thrown up by the cursor sweeping through a drift, or by ice striking it: up and away the way it was pushed, then down */
+.winter-snow-spray {
+  position: absolute; width: var(--s, 3px); height: var(--s, 3px); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0 45%, #e6eefa 62%, rgb(230 238 250 / 0%) 74%);
+  animation: winter-snow-spray var(--dur, .7s) linear both;
+}
+@keyframes winter-snow-spray {
+  0% { transform: translate(0, 0); opacity: 1; }
+  30% { transform: translate(calc(var(--dx) * .45), calc(var(--up) * -1)); }
+  50% { transform: translate(calc(var(--dx) * .65), calc(var(--up) * -1.1)); }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .winter-snow-spray { display: none; } }
+/* a clump sliding off a drift's end: loose crumbs over the edge and down past the block's side */
+.winter-drift-crumb {
+  position: absolute; width: var(--s, 3px); height: var(--s, 3px); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0 45%, #e6eefa 62%, rgb(230 238 250 / 0%) 74%);
+  animation: winter-crumb var(--dur, 1.2s) linear forwards;
+}
+@keyframes winter-crumb {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  25% { transform: translate(calc(var(--dx) * .55), calc(var(--dy) * .08)) rotate(calc(var(--rot) * .25)); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .winter-drift-crumb { display: none; } }
+.winter-snow-front { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 34; pointer-events: none; }
+.winter-icicles { position: fixed; z-index: 4; pointer-events: none; touch-action: manipulation; }
+.winter-ice-fall { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 4; pointer-events: none; }
+

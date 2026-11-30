@@ -1417,13 +1417,20 @@ export class AdminStore {
 
   /** «Выдать / продлить подписку на N дней»: from the end of the running paid period (or now), logged with the reason. */
   grant(actor: string, id: string, days: number, reason: string) {
-    const target = this.mustUser(id)
-    transaction(this.db, () => {
-      const { until } = this.applyGrant(actor, id, days, reason)
-      this.audit(actor, 'subscription.grant', target.email, { days, reason, paidUntil: new Date(until).toISOString() })
-    })
+    transaction(this.db, () => this.grantWithin(actor, id, days, reason))
     this.notifyGrant(id, days, reason)
     return this.user(id)
+  }
+
+  /**
+   * The same grant and audit entry as `grant`, inside the caller's transaction and without the popup: days the server gives
+   * by itself once (services/newYearGifts.ts, services/icicleBonus.ts), whose caller sends its own. Returns the new paid-until.
+   */
+  grantWithin(actor: string, id: string, days: number, reason: string) {
+    const target = this.mustUser(id)
+    const { until } = this.applyGrant(actor, id, days, reason)
+    this.audit(actor, 'subscription.grant', target.email, { days, reason, paidUntil: new Date(until).toISOString() })
+    return until
   }
 
   private notifyGrant(id: string, days: number, reason: string) {

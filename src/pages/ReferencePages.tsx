@@ -29,7 +29,7 @@ import { useAppState } from "../state/AppState";
 import { formatPrice, timeAgo } from "../shared/format";
 import { bestSale, displayPrice, fleaSale, traderQuotes } from "../domain/itemPrices";
 import { useLocale } from "../i18n/LocaleProvider";
-import { setRaidSmokeEnabled, useRaidSmokeEnabled } from "../app/raidSmokeSetting";
+import { setBossSmoke, setBossTree, useBossSmoke, useBossTree, useTreeOffered } from "../newYear/bossBackdrop";
 import { ServerAccountPanel } from "../components/ServerAccountPanel";
 import { usesWebAccount } from "../sync/serverSync";
 import { EconomyTabs } from "../components/EconomyParts";
@@ -847,7 +847,10 @@ export function SettingsPage() {
   const { updatedAt } = useTarkovDataStatus();
   // drawn again in the language chosen (its own words come through uiText)
   useLocale();
-  const raidSmoke = useRaidSmokeEnabled();
+  // «Дым за боссами» and, in the New Year season on the PC, «Ёлка»: never both on (src/newYear/bossBackdrop.ts)
+  const raidSmoke = useBossSmoke();
+  const treeOffered = useTreeOffered();
+  const bossTree = useBossTree();
   const raidTools = hasRaidTools();
   const support = <SupportPanel />;
   const interfacePanel = (
@@ -867,11 +870,28 @@ export function SettingsPage() {
             aria-checked={raidSmoke}
             aria-label={uiText("Дым за боссами")}
             className={`toggle ${raidSmoke ? "on" : ""}`}
-            onClick={() => setRaidSmokeEnabled(!raidSmoke)}
+            onClick={() => setBossSmoke(!raidSmoke)}
           >
             <span />
           </button>
         </div>
+        {/* Owner, 27.11.2026: «сделай просто в настройках кнопку елки. Она появляется и все, и исчезает». */}
+        {treeOffered && <div className="setting-row">
+          <span>
+            <strong>{uiText("Ёлка")}<SettingHelp id="newYearTree" /></strong>
+            <small>{uiText("Новогодняя ёлка в карточке рейда на обзоре")}</small>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={bossTree}
+            aria-label={uiText("Ёлка")}
+            className={`toggle ${bossTree ? "on" : ""}`}
+            onClick={() => setBossTree(!bossTree)}
+          >
+            <span />
+          </button>
+        </div>}
         {/* The colour scheme and the language are in the top bar on the PC (owner, 28.10.2026: «убери из настроек, у нас
             есть наверху»); the phone keeps them here. */}
         {isMobileLayout() && <ThemePicker />}

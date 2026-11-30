@@ -1,3 +1,5 @@
+import { WINTER_PREVIEW_EVENT, isWinterSeason, nightAmount } from '../winter/winter'
+
 /**
  * «Смена дня и ночи» (owner, 15.11.2026: «ориентируется по времени компьютера и… плавно меняется цвет с дневного на ночной»; the
  * olive look chosen of three): the olive scheme follows the clock of this device, brighter and warmer by day, orange at dawn and
@@ -24,9 +26,24 @@ const OLIVE: Look = {
 }
 
 
+/**
+ * The winter of «Смена дня и ночи» (owner, 26.11.2026: «С 1 декабря у нас будет новый зимний режим… Ночью у нас будет
+ * северное сияние… потом рассвет. И днем у нас будет идти снег»; the dates in winter/winter.ts): a deep polar night with the
+ * lights' green in the accents, a pink-violet dawn of the low winter sun on snow, a cold bright snowy day with ice-blue
+ * accents, a violet twilight. The lights, the snow and the icicles themselves are src/winter.
+ */
+const WINTER: Look = {
+  // the night is «Северное сияние»'s own colours (owner, 26.11.2026: «Сделай такое же и в смену дня и ночи»)
+  night: { bg: '#04070e', 'bg-elevated': '#070c17', panel: '#0a111e', 'panel-2': '#0e1727', 'panel-3': '#142034', line: '#19273b', 'line-strong': '#2a405a', 'line-soft': '#203248', text: '#e8f2f8', 'text-muted': '#9cb2c4', 'text-dim': '#627a8e', brass: '#4fe3a4', 'brass-strong': '#94ffd0', green: '#4fe3a4', 'surf-0': '#03060c', 'surf-1': '#08101b', 'surf-2': '#0c1523', 'dn-sky': '#02040a', 'dn-glow': 'rgb(80 255 170 / 6%)' },
+  dawn: { bg: '#120c14', 'bg-elevated': '#18111b', panel: '#1d1520', 'panel-2': '#241a28', 'panel-3': '#2d2132', line: '#3a2b40', 'line-strong': '#523d58', 'line-soft': '#45334b', text: '#f6ecf2', 'text-muted': '#bfa9b8', 'text-dim': '#8a7686', brass: '#f2a07a', 'brass-strong': '#ffc29e', green: '#9fb4a8', 'surf-0': '#0e090f', 'surf-1': '#160f18', 'surf-2': '#1c141e', 'dn-sky': '#5a3550', 'dn-glow': 'rgb(255 160 140 / 18%)' },
+  day: { bg: '#1a2129', 'bg-elevated': '#212932', panel: '#28313b', 'panel-2': '#2f3944', 'panel-3': '#38434f', line: '#46525f', 'line-strong': '#5f6e7d', 'line-soft': '#525f6d', text: '#f7fafc', 'text-muted': '#c4cfd9', 'text-dim': '#93a0ac', brass: '#9fd2ff', 'brass-strong': '#cfe9ff', green: '#a8d8c0', 'surf-0': '#161c23', 'surf-1': '#1d242c', 'surf-2': '#242c35', 'dn-sky': '#8aa4bd', 'dn-glow': 'rgb(240 248 255 / 22%)' },
+  dusk: { bg: '#0e0b17', 'bg-elevated': '#13101e', panel: '#181424', 'panel-2': '#1e192d', 'panel-3': '#262038', line: '#322a47', 'line-strong': '#473d63', 'line-soft': '#3c3355', text: '#efe9f7', 'text-muted': '#aba1c2', 'text-dim': '#776d90', brass: '#c79bff', 'brass-strong': '#dcc0ff', green: '#8fa6c8', 'surf-0': '#0a0811', 'surf-1': '#100d19', 'surf-2': '#151221', 'dn-sky': '#2a2152', 'dn-glow': 'rgb(170 120 255 / 14%)' },
+}
 
 /** The hours each palette holds (24-hour clock); the colours slide between neighbours. */
 const STOPS: Array<[number, keyof Look]> = [[0, 'night'], [4.5, 'night'], [6.5, 'dawn'], [9, 'day'], [17, 'day'], [19.5, 'dusk'], [21.5, 'night'], [24, 'night']]
+/** The winter's: dark early and late — the night from 18:00 (the lights' hour, winter/winter.ts) to 6:00, the day 9–16. */
+const WINTER_STOPS: Array<[number, keyof Look]> = [[0, 'night'], [6, 'night'], [7.5, 'dawn'], [9, 'day'], [16, 'day'], [17, 'dusk'], [18, 'night'], [24, 'night']]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
@@ -57,12 +74,13 @@ export function nightShare(hour: number) {
 }
 
 /** The colours at this hour of the day (0–24, fractions are minutes). */
-export function dayNightPalette(hour: number): Palette {
-  const look = OLIVE
+export function dayNightPalette(hour: number, winter = isWinterSeason()): Palette {
+  const look = winter ? WINTER : OLIVE
+  const stops = winter ? WINTER_STOPS : STOPS
   const h = ((hour % 24) + 24) % 24
-  const next = STOPS.findIndex(([at]) => at > h)
-  const [fromAt, from] = STOPS[Math.max(0, next - 1)]!
-  const [toAt, to] = STOPS[next < 0 ? STOPS.length - 1 : next]!
+  const next = stops.findIndex(([at]) => at > h)
+  const [fromAt, from] = stops[Math.max(0, next - 1)]!
+  const [toAt, to] = stops[next < 0 ? stops.length - 1 : next]!
   const t = toAt > fromAt ? smooth((h - fromAt) / (toAt - fromAt)) : 0
   const a = look[from]
   const b = look[to]
@@ -70,7 +88,7 @@ export function dayNightPalette(hour: number): Palette {
 }
 
 /** The hour now on this device; a preview may set `window.__raidosDayNightHour` to show another one. */
-function hourNow() {
+export function dayNightHour() {
   const forced = (window as Window & { __raidosDayNightHour?: number }).__raidosDayNightHour
   if (typeof forced === 'number' && Number.isFinite(forced)) return forced
   const now = new Date()
@@ -81,10 +99,15 @@ let applied: string[] = []
 let timer: ReturnType<typeof setInterval> | undefined
 
 /** Paints the colours of this moment on the page. */
-export function paintDayNight(hour = hourNow()) {
+export function paintDayNight(hour = dayNightHour()) {
   const root = document.documentElement
+  const winter = isWinterSeason()
+  root.toggleAttribute('data-winter', winter)
+  // the winter night wears «Северное сияние»'s top bar and blocks (styles/theme-winter.css)
+  root.toggleAttribute('data-winter-night', winter && nightAmount(hour) >= 0.5)
   const palette = dayNightPalette(hour)
-  const night = nightShare(hour)
+  // in winter the night is the winter's own (18:00 to 6:00, winter/winter.ts), its sky and its lights src/winter's
+  const night = winter ? nightAmount(hour) : nightShare(hour)
   applied = [...Object.keys(palette).map((name) => `--${name}`), '--dn-night']
   for (const [name, value] of Object.entries(palette)) root.style.setProperty(`--${name}`, value)
   // the stars as strong as the night is; at night the top bar, the menu and the blocks are «Северное сияние»'s
@@ -98,6 +121,11 @@ export function startDayNight() {
   if (timer) return
   timer = setInterval(() => paintDayNight(), 60_000)
   document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener(WINTER_PREVIEW_EVENT, onPreview)
+}
+
+function onPreview() {
+  paintDayNight()
 }
 
 function onVisible() {
@@ -108,7 +136,10 @@ export function stopDayNight() {
   if (timer) clearInterval(timer)
   timer = undefined
   document.removeEventListener('visibilitychange', onVisible)
+  window.removeEventListener(WINTER_PREVIEW_EVENT, onPreview)
   const root = document.documentElement
+  root.removeAttribute('data-winter')
+  root.removeAttribute('data-winter-night')
   for (const name of applied) root.style.removeProperty(name)
   root.removeAttribute('data-daynight-night')
   applied = []
