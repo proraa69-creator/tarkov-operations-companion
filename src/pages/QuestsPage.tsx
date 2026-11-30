@@ -44,6 +44,7 @@ import { QuestTreeView, QuestViewSwitch } from '../quests/tree/QuestTreeView'
 import { openRequiredItems, requiredItemCount } from '../raidprep/objectives'
 import { questItemRows } from '../quests/questItemRows'
 import { QuestOfferUnlocks } from '../quests/QuestOfferUnlocks'
+import { QuestTraderGroups } from '../quests/QuestTraderGroups'
 
 const filterLabels: Record<string, string> = {
   active: 'Текущие',
@@ -174,6 +175,11 @@ export function QuestsPage() {
   const deferredEmpty = statusFilter === 'active' && deferredRows.length > 0 && trader === 'Все торговцы'
     && (!query || deferredRows.some(({ quest }) => `${quest.name} ${uiText(quest.name)}`.toLowerCase().includes(query.toLowerCase())))
   const selectedAvailability = selected ? availability.get(selected.id) : undefined
+  // Variant 1 of four (owner, 30.11.2026: «Вот такой у нас теперь будет блок квесты»): on the PC's catalog tabs a narrow
+  // list by trader and a wide quest card in two columns (src/quests/QuestTraderGroups.tsx).
+  const wide = !mobile && !treeView && statusFilter !== 'story' && statusFilter !== 'chronology'
+  const [taskOpenId, setTaskOpenId] = useState<string | null>(null)
+  const selectQuest = (questId: string) => setParams((current) => { const next = new URLSearchParams(current); next.set('selected', questId); return next })
   const questsById = useMemo(() => new Map(data.quests.map((quest) => [quest.id, quest])), [data.quests])
   // what dates the selected quest's status: the logs, a chain, the chronology (src/progression/chronology.ts)
   const selectedNote = selected && !isStoryQuest(selected) ? chronologyNote(selected, selectedAvailability, progress, questsById) : undefined
@@ -188,6 +194,10 @@ export function QuestsPage() {
   const showAllStory = statusFilter === 'story' && params.get('all') === '1'
   const setShowAllStory = (on: boolean) => setParams((current) => { const next = new URLSearchParams(current); if (on) { next.set('all', '1'); next.delete('selected') } else next.delete('all'); return next })
 
+  const requiredBlock = selected && ((openRequiredItems(selected, progress).length || questItemRows(selected, data.questItems).length) ? <div className="detail-section"><h4>{uiText("Требуемые предметы")}</h4>
+          {questItemRows(selected, data.questItems).map(({ item, action }) => <div className="item-row" key={`quest-item-${item.id}`}>{item.iconUrl ? <img className="item-thumb" src={item.iconUrl} alt="" /> : <span className="item-thumb" />}<span><strong>{uiText(item.name)}</strong><small className="dim">{uiText(action)}</small></span></div>)}
+          {openRequiredItems(selected, progress).slice(0, 12).map((id) => { const item = data.items.find((entry) => entry.id === id); return item ? <Link className="item-row" key={id} to={`/flea?selected=${id}`}><img className="item-thumb" src={item.iconUrl} alt={uiText("")} /><span><strong>{uiText(item.name)}{requiredItemCount(selected.raidRequirements ?? [], id) > 1 ? <span className="mono"> ×{requiredItemCount(selected.raidRequirements ?? [], id)}</span> : null}</strong></span></Link> : null })}</div> : null)
+  const rewardsBlock = selected && <div className="detail-section"><h4>{uiText("Награды")}</h4>{selected.rewards.map((reward) => <div className="quest-objective" key={reward}><Trophy size={15} color="var(--brass)" /><span>{uiText(reward)}</span></div>)}<QuestOfferUnlocks quest={selected} />{!selected.rewards.length && !selected.offerUnlocks?.length && <p className="dim">{uiText("Награды не указаны.")}</p>}</div>
   return <div className="page">
     <header className="page-header"><div><div className="eyebrow">{uiText("Прогресс операции · ")}{uiText(state.activeProfile.displayName)}</div><h1 className="page-title">{uiText(pageTitles[statusFilter] ?? 'Текущие задания')}</h1>{statusFilter === 'endings' && <p className="page-subtitle">{uiText('Четыре концовки, решающие выборы на пути к ним и что из каждого выбора выходит.')}</p>}{statusFilter !== 'story' && statusFilter !== 'endings' && <p className="page-subtitle">{uiText(!mobile ? 'Принятые в игре задания этого режима по журналам EFT.' : 'Принятые в игре задания этого режима приходят с сервера от приложения для ПК.')}{!mobile && logLine && <small className="log-watch-line" data-testid="log-watch-line">{logLine}</small>}</p>}</div>{statusFilter !== 'endings' && <div className="quest-header-side"><span className="tag brass"><Trophy size={12} /> {uiText(statusFilter === 'story' ? `Текущих: ${storyQuests.length}` : `Капа: выполнено ${kappaKeys.filter((row) => row.state === 'completed').length} из ${kappaKeys.length}`)}</span>{canScan && <div className="quest-header-actions"><QuestsHelpButton locale={locale} /><button type="button" className={`button small ${playerScanUntil ? 'primary' : ''}`} data-testid="quest-screen-scan" onClick={() => (playerScanUntil ? stopPlayerQuestScan() : startPlayerQuestScan())}>{playerScanUntil ? <Check size={14} aria-hidden="true" /> : <ScanSearch size={14} aria-hidden="true" />}{uiText(playerScanUntil ? ' Готово' : ' Найти квесты по экрану')}</button></div>}{kappaBadge && <ManualAddButton quests={data.quests} availability={availability} mode={state.raidMode} locale={locale} />}</div>}</header>
     {!mobile && tableScanUntil && statusFilter !== 'endings' && <div className="panel import-warning" data-testid="quest-table-scan"><RefreshCw size={17} />{uiText('Синхронизация по экрану включена. Откройте в игре «Персонаж» → «Задания» и медленно пролистайте весь список: текущие задания добавятся сами. Сюжетные главы добавляйте вручную.')}</div>}
@@ -200,7 +210,7 @@ export function QuestsPage() {
       {!mobile && <DeferredQuestsButton className="button quest-deferred-button" count={deferredRows.length} onOpen={() => setDeferredOpen(true)} />}
     </div>
 
-    {statusFilter === 'endings' && featureEnabled('storyEndings') ? <StoryEndingsView mode={state.raidMode} /> : showAllStory ? <StoryChaptersAll availability={availability} progress={progress} onBack={() => setShowAllStory(false)} /> : <div className={`split-page${treeView ? ` quest-tree-page${selected ? ' has-card' : ''}` : ''}`}>
+    {statusFilter === 'endings' && featureEnabled('storyEndings') ? <StoryEndingsView mode={state.raidMode} /> : showAllStory ? <StoryChaptersAll availability={availability} progress={progress} onBack={() => setShowAllStory(false)} /> : <div className={`split-page${treeView ? ` quest-tree-page${selected ? ' has-card' : ''}` : ''}${wide ? ' quest-wide' : ''}`}>
       <section className="panel">
         <div className="panel-header">{statusFilter === 'chronology' ? <QuestViewSwitch /> : <div className="panel-title">{uiText(statusFilter === 'story' ? 'Главы истории' : 'Каталог заданий')}</div>}</div>
         {treeView && <QuestTreeView quests={factionQuests} traders={data.traders} availability={availability} query={query} />}
@@ -217,7 +227,9 @@ export function QuestsPage() {
             <span className="quest-card-copy"><h3>{uiText(quest.name)}</h3><p>{uiText('В блоке «Оружейник»: оружие, модули и пример сборки')}</p></span>
             <span className="tag brass">{uiText('Оружейник')}</span>
           </Link>)}
-          {uiText(filtered.map((quest) => {
+          {wide ? <QuestTraderGroups quests={filtered} traders={data.traders} maps={data.maps} progress={progress} statusOf={(quest) => availability.get(quest.id)?.status ?? 'unknown'}
+            selectedId={selected?.id} onSelect={selectQuest} menuOf={questMenuOf} tagsOf={(quest) => <ManualTag progress={progress} questId={quest.id} locale={locale} />} />
+          : uiText(filtered.map((quest) => {
             const info = availability.get(quest.id)
             const stageIndex = currentStoryStageIndex(quest, progress)
             const stage = quest.stages?.[stageIndex]
@@ -252,22 +264,47 @@ export function QuestsPage() {
         {(mobile || treeView) && selected && <button type="button" className="registration-close quest-sheet-close" onClick={closeSelected} aria-label={uiText('Закрыть карточку')}><X size={16} /></button>}
         {uiText(!selected && <div className="map-detail-empty"><div><Search size={30} /><h3>{uiText("Нет выбранного задания")}</h3><p>{uiText(emptyCopy(statusFilter))}</p></div></div>)}
         {uiText(selected && <div>
-        <div className="detail-hero"><div className="eyebrow">{uiText(selected.trader)}{uiText(!isStoryQuest(selected) ? ` · уровень ${selected.level}` : '')}</div><h2 style={{ margin: '10px 0 9px', fontSize: 'calc(28px * var(--font-scale, 1))' }}>{uiText(selected.name)}</h2><div className="filter-row" style={{ margin: 0 }}><QuestStatusTag status={selectedAvailability?.status ?? 'unknown'} kappa={selected.kappa} story={isStoryQuest(selected)} /><ManualTag progress={progress} questId={selected.id} locale={locale} />{uiText(!isStoryQuest(selected) && (selected.anyMap ? <span className="tag"><MapPin size={11} />{uiText(" Любая карта")}</span> : questMapsLabel(selected, data.maps, 6) && <span className="tag"><MapPin size={11} /> {uiText(questMapsLabel(selected, data.maps, 6))}</span>))}</div>{selectedNote && <p className="quest-full-note">{uiText(selectedNote)}</p>}{!isStoryQuest(selected) && <ManualMarkActions questId={selected.id} mode={state.raidMode} progress={progress} locale={locale} />}</div>
+        {wide && !isStoryQuest(selected) ? <div className="detail-hero quest-hero-wide">
+          {(() => { const picture = data.traders.find((entry) => entry.name === selected.trader)?.imageUrl; return picture ? <img className="quest-hero-portrait" src={picture} alt="" /> : <span /> })()}
+          <div>
+            <div className="eyebrow">{uiText(selected.trader)}{uiText(` · уровень ${selected.level}`)}</div>
+            <h2 style={{ fontSize: 'calc(28px * var(--font-scale, 1))' }}>{uiText(selected.name)}</h2>
+            <div className="filter-row" style={{ margin: 0 }}><QuestStatusTag status={selectedAvailability?.status ?? 'unknown'} kappa={selected.kappa} /><ManualTag progress={progress} questId={selected.id} locale={locale} />{uiText(selected.anyMap ? <span className="tag"><MapPin size={11} />{uiText(' Любая карта')}</span> : questMapsLabel(selected, data.maps, 6) && <span className="tag"><MapPin size={11} /> {uiText(questMapsLabel(selected, data.maps, 6))}</span>)}</div>
+          </div>
+          <div className="quest-hero-actions">
+            {(selected.anyMap || selected.mapId || selected.mapIds?.length) ? <Link className="button small" to={`/maps/${mapTarget}?quest=${selected.id}`}><MapPin size={13} />{uiText(' Показать на карте')}</Link> : null}
+            <ManualMarkActions questId={selected.id} mode={state.raidMode} progress={progress} locale={locale} />
+            {isCurrentTrackedQuest(selected, progress) && !deferred.has(selected.id) && <button type="button" className="button small ghost" onClick={() => deferCatalogQuest(selected.id)}>{uiText('Отложить')}</button>}
+          </div>
+          {selectedNote && <p className="quest-full-note quest-hero-note">{uiText(selectedNote)}</p>}
+        </div> : <div className="detail-hero"><div className="eyebrow">{uiText(selected.trader)}{uiText(!isStoryQuest(selected) ? ` · уровень ${selected.level}` : '')}</div><h2 style={{ margin: '10px 0 9px', fontSize: 'calc(28px * var(--font-scale, 1))' }}>{uiText(selected.name)}</h2><div className="filter-row" style={{ margin: 0 }}><QuestStatusTag status={selectedAvailability?.status ?? 'unknown'} kappa={selected.kappa} story={isStoryQuest(selected)} /><ManualTag progress={progress} questId={selected.id} locale={locale} />{uiText(!isStoryQuest(selected) && (selected.anyMap ? <span className="tag"><MapPin size={11} />{uiText(" Любая карта")}</span> : questMapsLabel(selected, data.maps, 6) && <span className="tag"><MapPin size={11} /> {uiText(questMapsLabel(selected, data.maps, 6))}</span>))}</div>{selectedNote && <p className="quest-full-note">{uiText(selectedNote)}</p>}{!isStoryQuest(selected) && <ManualMarkActions questId={selected.id} mode={state.raidMode} progress={progress} locale={locale} />}</div>}
         {isStoryQuest(selected) ? <><StoryChapterPanel key={selected.id} quest={selected} progress={progress} maps={data.maps} quests={data.quests} changing={params.get('change') === '1'} onChangingDone={() => setParams((current) => { const next = new URLSearchParams(current); next.delete('change'); return next }, { replace: true })} onOpenChapter={(questId) => setParams((current) => { const next = new URLSearchParams(current); next.set('selected', questId); return next })} onDone={mobile ? closeSelected : undefined} /><StoryDecisionNotes quest={selected} /><QuestCuratedRequirements quest={selected} items={data.items} />{selected.pointHints?.length ? <div className="detail-section"><h4>{uiText('Где искать')}</h4><QuestPointHints quest={selected} /></div> : null}</> : <>
+        {wide ? <div className="quest-detail-columns"><div>
+          <QuestObjectivesPanel quest={selected} />
+          <div className="detail-section"><h4>{uiText("Задача")}</h4><p className={`quest-task-text${taskOpenId === selected.id ? '' : ' is-short'}`}>{uiText(selected.description)}</p>{taskOpenId !== selected.id && selected.description.length > 220 && <button type="button" className="quest-task-more" onClick={() => setTaskOpenId(selected.id)}>{uiText('Читать полностью')}</button>}</div>
+          <StoryDecisionNotes quest={selected} />
+          {selectedBuilds.length > 0 && <div className="detail-section"><h4>{uiText('Сборка оружия')}</h4>{selectedBuilds.map((entry, index) => <WeaponBuildDetails key={`${entry.weaponId}-${index}`} build={entry} questId={selected?.id} />)}{selected && selectedGunsmith && <Link className="button small gunsmith-how" to={gunsmithHref(selected)}>{uiText('Как собрать')}</Link>}</div>}
+          {requiredBlock}
+          <QuestCuratedRequirements quest={selected} items={data.items} progress={progress} />
+        </div><div>
+          <QuestGuidePhotos quest={selected} />
+          {selected.pointHints?.length ? <div className="detail-section"><h4>{uiText('Где искать')}</h4><QuestPointHints quest={selected} /></div> : null}
+          {selected.guideImages?.length ? <div className="detail-section"><h4>{uiText('Где искать')}</h4><QuestGuideImages quest={selected} /></div> : null}
+          {rewardsBlock}
+        </div></div> : <>
         <div className="detail-section"><h4>{uiText("Задача")}</h4><p>{uiText(selected.description)}</p></div>
         <QuestObjectivesPanel quest={selected} />
         <QuestGuidePhotos quest={selected} />
         <StoryDecisionNotes quest={selected} />
         {selectedBuilds.length > 0 && <div className="detail-section"><h4>{uiText('Сборка оружия')}</h4>{selectedBuilds.map((entry, index) => <WeaponBuildDetails key={`${entry.weaponId}-${index}`} build={entry} questId={selected?.id} />)}{selected && selectedGunsmith && <Link className="button small gunsmith-how" to={gunsmithHref(selected)}>{uiText('Как собрать')}</Link>}</div>}
         {/* the quest's quest items too, with their pictures and what to do with them (report 162): not sold, no flea link */}
-        {(openRequiredItems(selected, progress).length || questItemRows(selected, data.questItems).length) ? <div className="detail-section"><h4>{uiText("Требуемые предметы")}</h4>
-          {questItemRows(selected, data.questItems).map(({ item, action }) => <div className="item-row" key={`quest-item-${item.id}`}>{item.iconUrl ? <img className="item-thumb" src={item.iconUrl} alt="" /> : <span className="item-thumb" />}<span><strong>{uiText(item.name)}</strong><small className="dim">{uiText(action)}</small></span></div>)}
-          {openRequiredItems(selected, progress).slice(0, 12).map((id) => { const item = data.items.find((entry) => entry.id === id); return item ? <Link className="item-row" key={id} to={`/flea?selected=${id}`}><img className="item-thumb" src={item.iconUrl} alt={uiText("")} /><span><strong>{uiText(item.name)}{requiredItemCount(selected.raidRequirements ?? [], id) > 1 ? <span className="mono"> ×{requiredItemCount(selected.raidRequirements ?? [], id)}</span> : null}</strong></span></Link> : null })}</div> : null}
+        {requiredBlock}
         <QuestCuratedRequirements quest={selected} items={data.items} progress={progress} />
         {selected.pointHints?.length ? <div className="detail-section"><h4>{uiText('Где искать')}</h4><QuestPointHints quest={selected} /></div> : null}
         {selected.guideImages?.length ? <div className="detail-section"><h4>{uiText('Где искать')}</h4><QuestGuideImages quest={selected} /></div> : null}
-        <div className="detail-section"><h4>{uiText("Награды")}</h4>{selected.rewards.map((reward) => <div className="quest-objective" key={reward}><Trophy size={15} color="var(--brass)" /><span>{uiText(reward)}</span></div>)}<QuestOfferUnlocks quest={selected} />{!selected.rewards.length && !selected.offerUnlocks?.length && <p className="dim">{uiText("Награды не указаны.")}</p>}</div>
-        <div className="detail-section stack">{uiText((selected.anyMap || selected.mapId || selected.mapIds?.length || selectedStage?.mapIds.length) && <Link className="button ghost" to={`/maps/${mapTarget}?quest=${selected.id}${isStoryQuest(selected) ? `&stage=${selectedStageIndex}` : ''}`}><MapPin size={15} />{uiText(" Показать на карте")}</Link>)}</div>
+        {rewardsBlock}
+        {!wide && <div className="detail-section stack">{uiText((selected.anyMap || selected.mapId || selected.mapIds?.length || selectedStage?.mapIds.length) && <Link className="button ghost" to={`/maps/${mapTarget}?quest=${selected.id}${isStoryQuest(selected) ? `&stage=${selectedStageIndex}` : ''}`}><MapPin size={15} />{uiText(" Показать на карте")}</Link>)}</div>}
+        </>}
         </>}
         </div>)}
       </aside>

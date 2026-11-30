@@ -30,7 +30,8 @@ const deferThrough = (name: string) => {
   fireEvent.contextMenu(row(name)!, { clientX: 200, clientY: 300 })
   fireEvent.click(within(screen.getByRole('menu', { name: 'Меню квеста' })).getByRole('menuitem', { name: 'Отложить квест' }))
   fireEvent.click(screen.getByRole('radio', { name: 'Бессрочно' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Отложить' }))
+  // the dialog's «Отложить» (the wide quest card has one of its own, owner 30.11.2026)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Отложить' }).find((button) => button.classList.contains('primary'))!)
 }
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear() })

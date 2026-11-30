@@ -77,6 +77,8 @@ export const QUEST_PHRASES: Array<[string, string]> = [
   ['Убрать ненайденные', 'Remove not found'],
   // «Задания для Каппы» → the path to a key task (src/components/KappaQuestPath.tsx)
   ['Путь к заданию', 'Path to the task'], ['Не выполнено', 'Not done'], ['Что нужно сделать', 'What to do'],
+  // «Квесты» on the PC, the wide card (src/pages/QuestsPage.tsx)
+  ['Читать полностью', 'Read more'],
 ]
 
 /** Templates of the quest chronology (names inside «» stay as they are). */
@@ -131,4 +133,5 @@ export const QUEST_RULES: Array<[RegExp, string]> = [
   [/^Показать все \((\d+)\)$/g, 'Show all ($1)'],
   // «Задания для Каппы» → the path to a key task (src/components/KappaQuestPath.tsx)
   [/^Выполнено (\d+) из (\d+)$/g, 'Done $1 of $2'],
+  [/^(\d+) из (\d+) целей$/g, '$1 of $2 objectives'],
 ]
