@@ -63,8 +63,16 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
  * the desktop app through the Electron main process. A desktop browser tab without the shell stays local.
  */
 export function usesWebAccount() {
-  return typeof window !== 'undefined' && !isDesktopShell() && (isNative() || isMobileLayout())
+  return typeof window !== 'undefined' && !isDesktopShell() && (webAccountAlways || isNative() || isMobileLayout())
 }
+
+/**
+ * The owner's standalone admin app (src/admin/main.tsx) talks over fetch at any width: in the Mac app's wide window
+ * neither the phone nor the phone layout held, so the chat's screenshots and the sticker packs found no way to the
+ * server and showed «Скриншот недоступен» (owner, 30.11.2026).
+ */
+let webAccountAlways = false
+export function alwaysUseWebAccount() { webAccountAlways = true }
 
 const webAccountApi = { status: webAccountStatus, login: webAccountLogin, loginConfirm: webAccountLoginConfirm, logout: webAccountLogout, phoneSignIn: webAccountPhoneSignIn, emailSignIn: webAccountEmailSignIn, register: webAccountRegister, registerConfirm: webAccountRegisterConfirm }
 
