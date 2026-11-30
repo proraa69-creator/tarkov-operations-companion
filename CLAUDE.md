@@ -10,7 +10,7 @@ the file a line points to. Read them at the start of the work, wherever the sess
 the phone (owner, 30.11.2026: «чтобы сессия на ПК и сессия в облаке тоже знала, что ты делаешь»). A new note goes
 there too, with its line in `MEMORY.md`. On this PC the clone is `E:/FromC/raidos-memory`, and `bash sync.sh pull` /
 `bash sync.sh push` move the notes between it and the session's own folder. Nothing secret goes in that repository: no
-passwords, keys, player e-mails or copies of the account database — it is closed, but that is no place to keep them..
+passwords, keys, player e-mails or copies of the account database — it is closed, but that is no place to keep them.
 
 Before working, read `docs/coordination/LATEST.json`, `PROJECT_STATE.md`, `WORK_QUEUE.md`, `COORDINATION.md` and `WORK_LOG.md`.
 This `sync/codex-claude-context` branch captures deployed source changes that were not committed in the VPS checkout.
