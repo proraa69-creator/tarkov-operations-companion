@@ -12237,3 +12237,21 @@ Not pushed, not released, nothing uploaded.
 - Checked on this PC: dist-admin builds; an offscreen Electron window loads https://localhost/index.html, shows the sign-in,
   https://raidos.app/health answers 200 from that origin, a missing file is 404. Not checked: the Mac build itself, the Dock,
   the simulator — they need the Mac (this PC can't reach it).
+
+## 2026-11-30 — Claude: reports 258/260/261/263/265, Labs modules, AMG-10, the quest database audit
+
+Branch claude/referral-steps (local, not pushed, not released): 58a343f6, 8f872999, 73b3d9a1, 6f34a094, a62416b9, 84ca074b,
+bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
+- 258: item card over «Выходы»; both carried with the mouse and kept (components/movableSpot.ts); the car exit's «?» → «машина».
+- 260: the card's tier letter ranks like its tier list (screen/useItemTier.ts, tierLists.ts tierRowsOf).
+- 261: cross asks «Свернуть в трей / Закрыть» (+ «Больше не спрашивать»), tray menu, «Автозапуск» (electron/windowClose.ts). Not
+  tried in the packaged app.
+- 263: square copy button in «Торговля»; a double click on an item's name copies it (components/copyName.tsx).
+- 265: tarkov.dev now lists the Balance Shift quests without places / with English goals: curated places and Russian fill in.
+- Admin screens select text; Battle Pass documents window off once for everyone; «Отправить шаблон» and the payment notice
+  from claude/admin-apps; the Mac admin app's screenshots fix.
+- «Модули на лабе» layer (scripts/lab-module-spawns.mjs from SPT, 58 spots); AMG-10: three places in «Замена масла», no «100 %».
+- Audit (PvP/PvE/Season, ru/en, 537 quests, 1206 photos): Russian for 7 goals tarkov.dev left English (data/questTextRu.ts);
+  31 zone points in 11 quests were hidden behind one zone id; «Разведка боем» stand-in zone; 6 KORD BREACH points.
+- Still without a point (no source has the place): «Судовая электрика» ×4 (Icebreaker), 10 KORD BREACH objectives.
+- Local test failures as before only (owner-exe /tmp, Linux updater, appVersion E:\E:\, AdminPanelPage CRLF, map tests under load).
