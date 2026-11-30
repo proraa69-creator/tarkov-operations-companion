@@ -12894,3 +12894,41 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Риски: серверное выкладывается только с выпуском (publisher) — без него тестовая сборка показывает окна «Тестовая версия» и
   дни не пишутся; второй аккаунт на общем ПК после трёх отказов попадёт в отчёт; для повторной проверки владельцу нужно чистить
   строки на сервере и данные тестовой сборки.
+
+## 2026-12-01 02:05 — Claude: место на корне VPS — чистка, сборки и зеркало git на втором диске
+
+- Владелец 01.12.2026: «проверь сервер, там осталось 6.6 гб памяти, посмотри что можно удалить или перенести на второй диск
+  NVMe», затем «Чистка и перенос». К началу работы на корне (/dev/sda1, 48 ГБ) было свободно 4,4 ГБ (91 %), на втором диске
+  (/dev/sdb, 80 ГБ, /var/lib/raidos/map-mirror) — 56 ГБ.
+- Почему кончалось место: auto-release.mjs держит на корне 3 сборки в /opt/raidos-builds (по 4,4 ГБ), зеркало
+  /opt/raidos-release-mirror.git (7,6 ГБ, растёт) и две копии сайта dist-old-* (по 1,4 ГБ). Резервные папки
+  /etc/raidos/auto-release-* (~650 МБ на выпуск) raidos-backup-prune.timer раз в сутки сокращает до 3, но 30.11 было 4 выпуска,
+  и их набралось 7. Выпуск останавливается, если на /opt меньше 5 ГиБ; база API тоже на корне.
+- Сделано под замком выпуска (/run/lock/raidos-release.lock), между выпусками, около 02:00 по Бангкоку:
+  - удалены сборки 356 и 357 (1bb8bf30…-1796027727549, 9d636974…-1796040536210) и копия сайта website/dist-old-1796040684150:
+    публикатор удалил бы их сам на ближайших выпусках, для отката они не нужны;
+  - prune-release-backups.sh запущен сразу (KEEP=3): удалены 4 старые auto-release-*, их копии базы ушли сжатыми в
+    .server-storage/var/backups/raidos-db;
+  - apt-get clean; logrotate -f /etc/logrotate.d/nginx — вчерашний access.log (877 МБ) сжат, логи nginx 1,8 → 0,96 ГБ;
+  - ручные копии базы из /var/lib/raidos/backups (10 файлов *.sqlite, 1,4 ГБ) перенесены в
+    /var/lib/raidos/map-mirror/.server-storage/var/lib/raidos/backups, на старом месте ссылки. Копии самого API
+    (companion-daily-/before-restart-/manual-…, server/src/services/serverBackups.ts) под перенос не попадают;
+  - /opt/raidos-builds теперь на втором диске (.server-storage/opt/raidos-builds) и подключён на старое место bind-монтированием.
+    Строка в /etc/fstab: «/var/lib/raidos/map-mirror/.server-storage/opt/raidos-builds /opt/raidos-builds none
+    bind,nofail,x-systemd.requires-mounts-for=/var/lib/raidos/map-mirror 0 0», копия до правки — /etc/fstab.bak-20261201-raidos-builds.
+    Именно bind, не ссылка: pruneArtifacts падает на ссылках, assertLocalTree сверяет ссылки сборки по realpath, а через
+    /var/lib/raidos (700, raidos-api) сборщик raidos-build не пройдёт;
+  - /opt/raidos-release-mirror.git — ссылка на .server-storage/opt/raidos-release-mirror.git (37 700 файлов, 7,6 ГБ; копия сверена
+    по числу и размеру файлов, git через ссылку видит f2945995). Зеркало читает только root (auto-release.mjs).
+- Итог: корень — занято 17 из 48 ГБ, свободно 31 ГБ (35 %); второй диск — 34 из 79 ГБ, свободно 42 ГБ.
+- Проверено: raidos-api и nginx active, /api/health ok, сайт 200, version.json 0.6.0-358, /download/windows 200. Откат 358 на
+  месте: auto-release-1796061792288 из state.json, dist-old-1796061494908, node_modules-old-1796061494908, companion-before-358.
+  opt-raidos\x2dbuilds.mount active и идёт после var-lib-raidos-map\x2dmirror.mount, findmnt --verify без ошибок; raidos-build
+  пишет в /opt/raidos-builds, realpath ссылки внутри остаётся под /opt/raidos-builds.
+- Риски: выпуск в 13:00 — первый со сборкой на втором диске, посмотреть его журнал. Публикатор по-прежнему держит 3 сборки
+  (~13 ГБ, теперь на втором диске) и до 3 резервных папок плюс выпуски дня. Зеркало растёт (тысячи pack-файлов, gc на partial
+  clone падает). Логи nginx — 0,5–0,9 ГБ в день, хранятся 14 дней. Если второй диск не смонтируется при загрузке (nofail),
+  сборки снова пойдут на корень. scripts/server-disk-cleanup.sh (08.10) считает размеры /opt/raidos-builds и зеркала так, будто
+  они на корне.
+- Откат переноса: umount /opt/raidos-builds, вернуть /etc/fstab из копии, перенести сборку обратно в /opt/raidos-builds; для
+  зеркала — удалить ссылку и cp -a папку обратно.
