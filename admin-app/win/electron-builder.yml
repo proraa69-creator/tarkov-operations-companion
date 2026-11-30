@@ -13,6 +13,8 @@ files:
   - win/*.cjs
   - win/banner.html
   - win/sounds/*.wav
+  # The owner's own notification sound, when it is there (kept out of the repository).
+  - win/sounds/*.mp3
   - mac/serve.cjs
   - mac/icon.png
   # admin-app/node_modules holds the phone app's plugins: nothing the Windows shell needs.

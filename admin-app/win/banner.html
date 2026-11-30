@@ -138,9 +138,18 @@
     requestAnimationFrame(() => requestAnimationFrame(() => {
       box.classList.add('in')
       if (query.get('sound') === '1') {
+        // The owner's own sound for every notification (01.12.2026: «Сделай этот звук уведомлением»): sounds/complete.mp3,
+        // put into his build only, never into the public repository (.gitignore). Without it, each kind's own sound.
         const sound = document.getElementById('sound')
-        sound.src = `sounds/${SOUNDS[query.get('kind')] || 'glass'}.wav`
-        sound.volume = 0.7
+        sound.onerror = () => {
+          sound.onerror = null
+          sound.src = `sounds/${SOUNDS[query.get('kind')] || 'glass'}.wav`
+          sound.volume = 0.7
+          void sound.play().catch(() => {})
+        }
+        sound.src = 'sounds/complete.mp3'
+        // It is quieter than ours: full volume.
+        sound.volume = 1
         void sound.play().catch(() => {})
       }
       timer = setTimeout(leave, STAY_MS)

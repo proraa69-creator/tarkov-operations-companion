@@ -36,4 +36,6 @@ release-test/
 *.pem
 release-mac-admin/
 release-win-admin/
+# The owner's own notification sound for the Windows admin app: in his build only, not in this public repository.
+admin-app/win/sounds/complete.mp3
 build/ios-simulator/
