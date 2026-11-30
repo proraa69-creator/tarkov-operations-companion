@@ -4,6 +4,14 @@ This repository contains the Raid OS desktop client, website and centralized VPS
 
 ## Shared Codex / Claude Context
 
+The notes a session keeps — what the owner decided and why, how the server is put together, where the builds and the
+game shots live — are in the private repository `proraa69-creator/raidos-memory`: read `memory/MEMORY.md` first, then
+the file a line points to. Read them at the start of the work, wherever the session runs: this PC, a cloud session or
+the phone (owner, 30.11.2026: «чтобы сессия на ПК и сессия в облаке тоже знала, что ты делаешь»). A new note goes
+there too, with its line in `MEMORY.md`. On this PC the clone is `E:/FromC/raidos-memory`, and `bash sync.sh pull` /
+`bash sync.sh push` move the notes between it and the session's own folder. Nothing secret goes in that repository: no
+passwords, keys, player e-mails or copies of the account database — it is closed, but that is no place to keep them..
+
 Before working, read `docs/coordination/LATEST.json`, `PROJECT_STATE.md`, `WORK_QUEUE.md`, `COORDINATION.md` and `WORK_LOG.md`.
 This `sync/codex-claude-context` branch captures deployed source changes that were not committed in the VPS checkout.
 It is not main and is not an automatic production deployment. Use separate feature branches and declare owned files before editing.
