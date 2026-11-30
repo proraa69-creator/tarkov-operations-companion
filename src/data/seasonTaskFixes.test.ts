@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quest } from '../domain/types'
-import { withSeasonTaskFixes } from './catalogSource'
+import { PVP_TASK_FIXES, withSeasonTaskFixes } from './catalogSource'
 import { applyQuestCorrections } from './questCorrections'
 
 const VACATE = '67d03be712fb5f8fd2096332'
@@ -43,6 +43,14 @@ describe('report 192: «Освободить помещение» in Season', ()
   it('without the quest, the data stays as it is', () => {
     const root = { tasks: { other: { id: 'other' } } }
     expect(withSeasonTaskFixes(root, { data: { tasks: {} } }, 'ru')).toBe(root)
+  })
+
+  it('PvP too: 24 PMC operatives, its rewards as they are; PvE keeps any 36 targets (owner, 30.11.2026)', () => {
+    const raw = { data: { tasks: { [VACATE]: rawTask() } }, dictionary }
+    const tasks = withSeasonTaskFixes({ tasks: { [VACATE]: translatedTask() } }, raw, 'ru', PVP_TASK_FIXES) as { tasks: Record<string, Task> }
+    expect(tasks.tasks[VACATE]!.objectives[0]).toMatchObject({ count: 24, targetNames: ['любых бойцов ЧВК'], description: 'Устранить бойцов ЧВК в Лабиринте' })
+    expect(tasks.tasks[VACATE]!.finishRewards.offerUnlock).toHaveLength(1)
+    expect(PVP_TASK_FIXES[VACATE]!.noOfferUnlock).toBeUndefined()
   })
 
   it('the description says ЧВК in Season only', () => {

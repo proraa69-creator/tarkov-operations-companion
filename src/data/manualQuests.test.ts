@@ -43,13 +43,14 @@ describe('the quests changed by hand (owner, 23.11.2026: «помечай. И п
     }
   })
 
-  it('marks them in the catalog with the date and what was changed, a Season-only fix in Season only', () => {
+  it('marks them in the catalog with the date and what was changed, a fix for some modes in those modes only', () => {
     const [vitamins, other] = markManualQuests([quest('5b478eca86f7744642012254'), quest('other')], 'pve')
     expect(vitamins!.manualCorrection).toMatchObject({ checkedAt: '2026-11-23' })
     expect(vitamins!.manualCorrection!.changes).toHaveLength(2)
     expect(vitamins!.manualCorrection!.changes![1]).toMatch(/^2026-11-23: Берег убран/)
     expect(other!.manualCorrection).toBeUndefined()
-    expect(manualQuest('67d03be712fb5f8fd2096332', 'pvp')).toBeUndefined()
+    expect(manualQuest('67d03be712fb5f8fd2096332', 'pve')).toBeUndefined()
+    expect(manualQuest('67d03be712fb5f8fd2096332', 'pvp')?.name).toBe('Освободить помещение')
     expect(manualQuest('67d03be712fb5f8fd2096332', 'seasonal')?.name).toBe('Освободить помещение')
     // a pinned correction keeps its own source and date (src/data/questCorrections.ts)
     const pinned = { ...quest('64f5deac39e45b527a7c4232'), manualCorrection: { source: 'tarkov.help', checkedAt: '2026-10-14' } }

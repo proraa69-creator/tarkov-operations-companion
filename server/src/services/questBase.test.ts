@@ -366,7 +366,9 @@ test('quest base renames: the earlier title of the same id becomes an OCR alias,
   const manual = questBase.report().modes.pvp.manualQuests!
   assert.equal(manual.marked, 0)
   assert.ok(manual.unmatched.some((fix) => fix.questId === '5b478eca86f7744642012254' && fix.name === 'Витамины' && !fix.objectiveId))
-  assert.ok(!manual.unmatched.some((fix) => fix.questId === '67d03be712fb5f8fd2096332'), 'a Season-only fix is not looked for in PvP')
+  // «Освободить помещение» is fixed in PvP and Season (owner, 30.11.2026), not in PvE
+  assert.ok(manual.unmatched.some((fix) => fix.questId === '67d03be712fb5f8fd2096332'), 'a PvP and Season fix is looked for in PvP')
+  assert.ok(!(questBase.report().modes.pve?.manualQuests?.unmatched ?? []).some((fix) => fix.questId === '67d03be712fb5f8fd2096332'), 'it is not looked for in PvE')
   assert.ok(lines.some((line) => line.includes('hand fixes the data no longer matches') && line.includes('Витамины')))
 
   titles = [['q1', 'Новое имя', 'New name'], ['q3', 'Третье', 'Third']]

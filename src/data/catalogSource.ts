@@ -95,9 +95,10 @@ export async function fetchLiveCatalog(mode: RaidMode, locale: AppLocale = 'ru',
 
   // Season: the quests its data lacks, from the PvP data (SEASON_BORROWED_TASKS); without the PvP data, Season as it is.
   // Every mode: quests tarkov.dev splits into more objectives than the game asks (TASK_OBJECTIVE_MERGES).
+  // PvP and Season: quests the game asks otherwise than tarkov.dev's data (PVP_TASK_FIXES, SEASON_TASK_FIXES).
   const seasonTasks = withTaskObjectiveMerges(upstreamMode === 'pvp-season'
     ? withSeasonTaskFixes(await borrowRegularTasks(upstreamTasks, rawTasks, locale, fetcher).catch(() => upstreamTasks), rawTasks, locale)
-    : upstreamTasks, rawTasks, locale)
+    : upstreamMode === 'regular' ? withSeasonTaskFixes(upstreamTasks, rawTasks, locale, PVP_TASK_FIXES) : upstreamTasks, rawTasks, locale)
 
   // Quests the game has and tarkov.dev does not («На свет», src/data/curatedQuests.ts), in tarkov.dev's own shape.
   const now = options.now ?? Date.now()
@@ -260,17 +261,25 @@ interface SeasonTaskFix {
  * (18.11.2026, the game's own Season screen): «Освободить помещение» asks to eliminate 24 PMC operatives in the Labyrinth,
  * not any 36 targets, and its rewards open no «Алтын» at Ragman's.
  */
-export const SEASON_TASK_FIXES: Readonly<Record<string, SeasonTaskFix>> = {
-  '67d03be712fb5f8fd2096332': {
-    objectives: {
-      '67d03be712fb5f8fd2096334': {
-        count: 24,
-        targetNames: ['AnyPmc'],
-        description: { ru: 'Устранить бойцов ЧВК в Лабиринте', en: 'Eliminate PMC operatives inside The Labyrinth' },
-      },
-    },
-    noOfferUnlock: true,
+const VACATE_THE_PREMISES_PMC: SeasonTaskFix['objectives'] = {
+  '67d03be712fb5f8fd2096334': {
+    count: 24,
+    targetNames: ['AnyPmc'],
+    description: { ru: 'Устранить бойцов ЧВК в Лабиринте', en: 'Eliminate PMC operatives inside The Labyrinth' },
   },
+}
+
+export const SEASON_TASK_FIXES: Readonly<Record<string, SeasonTaskFix>> = {
+  '67d03be712fb5f8fd2096332': { objectives: VACATE_THE_PREMISES_PMC, noOfferUnlock: true },
+}
+
+/**
+ * Quests the game gives otherwise in PvP than tarkov.dev's `regular` data. «Освободить помещение» (a player's chat, 30.11.2026,
+ * the EFT wiki in English and the owner: «в пве 36 любых целей а в пвп и сезоне 24 чвк»): tarkov.dev's PvP has the PvE objective,
+ * any 36 targets; the game asks 24 PMC operatives in the Labyrinth. Its rewards stay as they are.
+ */
+export const PVP_TASK_FIXES: Readonly<Record<string, SeasonTaskFix>> = {
+  '67d03be712fb5f8fd2096332': { objectives: VACATE_THE_PREMISES_PMC },
 }
 
 /**
