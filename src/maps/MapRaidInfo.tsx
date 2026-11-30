@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Clock3, DoorOpen, Hourglass, Moon, Sun } from 'lucide-react'
 import { raidRunning, useRaidState } from '../app/useRaidState'
 import { canonicalMapId } from '../data/mapIds'
@@ -8,7 +9,11 @@ import { uiText } from '../i18n/renderText'
 import { formatClock, raidTimer, tarkovClocks } from '../overview/infoCardClock'
 import { formatCountdown } from '../restock/restock'
 import { RAID_LATE_MS, setExitsListOn, setExitsListOpen, setRaidClockOn, useExitsListOn, useExitsListOpen, useRaidClockOn, type RaidExitRow } from './raidInfoSettings'
+import { clampSpot, storedSpot, useCarry, type Spot } from '../components/movableSpot'
 import './raidInfo.css'
+
+/** Where «Выходы» was carried (report 258): pixels from the map's top left; none — under «Ключи». */
+export const exitsSpot = storedSpot('raidos-map-exits-spot-v1')
 
 function useNow(interval = 1000) {
   const [now, setNow] = useState(() => Date.now())
@@ -66,10 +71,51 @@ export function MapExitsButton({ rows, scanned }: { rows: readonly RaidExitRow[]
   const { locale } = useLocale()
   const label = uiText('Выходы')
   // The car exit's word (owner: «выход на машине пишется, есть или нет»); in English its own, not the app's «есть» = «have».
-  const carState = (state: RaidExitRow['state']) => state === 'unknown' ? '?' : locale === 'en' ? (state === 'open' ? 'open' : 'closed') : state === 'open' ? 'есть' : 'нет'
+  // Not read yet (owner, 30.11.2026: «что это за вопросик?»): the word «машина» and why, not a bare «?».
+  const carState = (state: RaidExitRow['state']) => state === 'unknown' ? uiText('машина') : locale === 'en' ? (state === 'open' ? 'open' : 'closed') : state === 'open' ? 'есть' : 'нет'
   const listed = rows.filter((row) => row.state === 'open').length
-  return (
-    <div className="map-exits">
+
+  // Report 258 (owner, 30.11.2026): «Выходы» carried anywhere over the map with the mouse, the open list always whole in sight
+  // («ниже, чем блок с выходом нельзя опустить»); the place is kept on this device. Its HUD place stays as an anchor.
+  const spot = exitsSpot.use()
+  const [carried, setCarried] = useState<Spot | null>(null)
+  const [stage, setStage] = useState<HTMLElement | null>(null)
+  const anchorRef = useRef<HTMLElement | null>(null)
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  const place = carried ?? spot
+  useLayoutEffect(() => { setStage((anchorRef.current ?? boxRef.current)?.closest<HTMLElement>('.map-stage') ?? null) }, [])
+  const fit = useCallback((target: Spot) => {
+    const box = boxRef.current
+    return stage && box ? clampSpot(target, box.offsetWidth, box.offsetHeight, { width: stage.clientWidth, height: stage.clientHeight }) : target
+  }, [stage])
+  const carry = useCarry({
+    origin: () => {
+      const area = stage?.getBoundingClientRect()
+      const box = boxRef.current?.getBoundingClientRect()
+      return area && box ? { x: box.left - area.left, y: box.top - area.top } : null
+    },
+    onMove: setCarried,
+    onDrop: (target) => { exitsSpot.set(fit(target)); setCarried(null) },
+  })
+  // The map's size or the list's length changes: the block moves back into sight.
+  const [, setResized] = useState(0)
+  useEffect(() => {
+    if (!stage || !place || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => setResized((value) => value + 1))
+    watch.observe(stage)
+    if (boxRef.current) watch.observe(boxRef.current)
+    return () => watch.disconnect()
+  }, [stage, place])
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    if (!place || !box) return
+    const shown = fit(place)
+    box.style.left = `${shown.x}px`
+    box.style.top = `${shown.y}px`
+  })
+
+  const block = (
+    <div ref={boxRef} className={`map-exits${place ? ' is-free' : ''}${carried ? ' is-carried' : ''}`} style={place ? { left: place.x, top: place.y } : undefined} onPointerDown={carry}>
       <button type="button" className={`map-hud-keys map-exits-button${open ? ' is-open' : ''}`} aria-expanded={open} onClick={() => setExitsListOpen(!open)}>
         <DoorOpen size={13} aria-hidden="true" />{label}{scanned ? <small>{listed}</small> : null}
       </button>
@@ -81,13 +127,15 @@ export function MapExitsButton({ rows, scanned }: { rows: readonly RaidExitRow[]
               <span className="map-exits-dot" aria-hidden="true" />
               <span className="map-exits-name" title={uiText(row.title)}>{uiText(row.title)}</span>
               {row.flare && <small className="map-exits-tag is-flare">{uiText('сигнальный патрон')}</small>}
-              {row.car && <small className="map-exits-tag is-car">{carState(row.state)}</small>}
+              {row.car && <small className={`map-exits-tag is-car${row.state === 'unknown' ? ' is-unknown' : ''}`} title={row.state === 'unknown' ? uiText('Есть ли машина, видно после двойного O в игре') : undefined}>{carState(row.state)}</small>}
             </li>
           ))}
         </ul>
       )}
     </div>
   )
+  if (!place) return block
+  return <><i ref={anchorRef} className="map-exits-anchor" hidden />{stage && createPortal(block, stage)}</>
 }
 
 function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {

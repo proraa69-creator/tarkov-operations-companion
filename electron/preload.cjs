@@ -111,6 +111,13 @@ contextBridge.exposeInMainWorld('tarkovDesktop', {
   saveProfileBackup: (json) => ipcRenderer.invoke('profile:save-backup', json),
   openProfileBackup: () => ipcRenderer.invoke('profile:open-backup'),
   getVersion: () => ipcRenderer.invoke('app:version'),
+  /** Report 261: the window to the tray, «Автозапуск», the cross's question (electron/windowClose.ts). */
+  windowPrefs: () => ipcRenderer.invoke('app:window-prefs'),
+  setWindowPrefs: (patch) => ipcRenderer.invoke('app:set-window-prefs', patch),
+  onCloseAsk: (callback) => subscribe('app:close-ask', () => callback()),
+  closeAsked: () => ipcRenderer.send('app:close-asked'),
+  answerClose: (action, remember) => ipcRenderer.invoke('app:close-answer', { action, remember: remember === true }),
+  setTrayLabels: (labels) => ipcRenderer.send('app:tray-labels', { open: String(labels?.open ?? ''), quit: String(labels?.quit ?? '') }),
   notify: (title, body, icon, silent) => ipcRenderer.invoke('app:notify', String(title ?? ''), String(body ?? ''), icon, silent === true),
   confirm: (message, locale) => ipcRenderer.sendSync('app:confirm', String(message ?? ''), locale === 'en' ? 'en' : 'ru') === true,
   refreshPlayerProfile: (mode, accountId) => ipcRenderer.invoke('profile:refresh', mode, accountId),

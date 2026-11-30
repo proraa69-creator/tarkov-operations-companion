@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode, type Ref } from 'react'
+import { copyNameProps } from './copyName'
 import { Heart, ShoppingCart, Star, X } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
 import { useTarkovData } from '../data/DataProvider'
@@ -55,7 +56,7 @@ export function FleaItemDetail({ item: catalogItem, onClose, panelRef, className
   return <aside ref={panelRef} className={`panel detail-panel flea-detail ${className}`.trim()}>
     <button className="registration-close" onClick={onClose} aria-label={uiText("Закрыть карточку")}><X size={16} /></button>
     <div className="item-detail-visual"><img src={selected.iconUrl} alt={uiText(selected.name)} /></div>
-    <div className="detail-hero"><div className="eyebrow">{uiText(selected.category)} · {uiText(selected.shortName)}</div><h2 style={{ margin: '10px 0 7px', fontSize: 'calc(24px * var(--font-scale, 1))' }}>{uiText(selected.name)}</h2><div className="filter-row" style={{ margin: 0 }}>{uiText(selected.slots && <span className="tag">{uiText(selected.slots)}</span>)}{uiText(selected.weight && <span className="tag">{uiText(selected.weight)}{uiText(" кг")}</span>)}{uiText(selected.caliber && <span className="tag brass">{uiText(selected.caliber)}</span>)}</div></div>
+    <div className="detail-hero"><div className="eyebrow">{uiText(selected.category)} · {uiText(selected.shortName)}</div><h2 style={{ margin: '10px 0 7px', fontSize: 'calc(24px * var(--font-scale, 1))' }} {...copyNameProps(uiText(selected.name))}>{uiText(selected.name)}</h2><div className="filter-row" style={{ margin: 0 }}>{uiText(selected.slots && <span className="tag">{uiText(selected.slots)}</span>)}{uiText(selected.weight && <span className="tag">{uiText(selected.weight)}{uiText(" кг")}</span>)}{uiText(selected.caliber && <span className="tag brass">{uiText(selected.caliber)}</span>)}</div></div>
     <div className="detail-section"><h4>{uiText("Описание")}</h4><p>{uiText(selected.description)}</p></div>
     {extra && <div className="detail-section">{extra}</div>}
     {uiText((selected.damage || selected.penetration) && <div className="detail-section grid-2"><div><div className="stat-label">{uiText("Урон")}</div><div className="stat-value">{uiText(selected.damage)}</div></div><div><div className="stat-label">{uiText("Пробитие")}</div><div className="stat-value">{uiText(selected.penetration)}</div></div></div>)}

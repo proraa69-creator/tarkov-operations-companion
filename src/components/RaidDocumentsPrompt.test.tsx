@@ -4,7 +4,7 @@ import { createLocalProfile } from '../domain/progress'
 import { LocaleProvider } from '../i18n/LocaleProvider'
 import { rememberLastRaid } from '../overview/infoCardClock'
 import { addDocumentsFound, readDocumentDay } from '../progression/documentDailyLimit'
-import { ASK_WITHIN_MS, readDocumentsAfterRaid, setDocumentsAfterRaid, takeRaidToAsk } from '../progression/documentsAfterRaid'
+import { ASK_WITHIN_MS, readDocumentsAfterRaid, resetDocumentsAfterRaidOnce, setDocumentsAfterRaid, takeRaidToAsk } from '../progression/documentsAfterRaid'
 import { AppStateProvider } from '../state/AppState'
 import { DocumentsAfterRaidSetting, RaidDocumentsPrompt } from './RaidDocumentsPrompt'
 
@@ -85,5 +85,16 @@ describe('the window after a raid', () => {
     expect(toggle()).toHaveAttribute('aria-checked', 'true')
     fireEvent.click(toggle())
     expect(readDocumentsAfterRaid()).toBe(false)
+  })
+})
+
+describe('owner 30.11.2026: off once for everyone, then each player decides', () => {
+  it('turns off a window that was on, once; turned on again it stays on', () => {
+    localStorage.setItem('raidos-documents-after-raid', 'on')
+    resetDocumentsAfterRaidOnce()
+    expect(readDocumentsAfterRaid()).toBe(false)
+    setDocumentsAfterRaid(true)
+    resetDocumentsAfterRaidOnce()
+    expect(readDocumentsAfterRaid()).toBe(true)
   })
 })

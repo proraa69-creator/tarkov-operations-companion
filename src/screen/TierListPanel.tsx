@@ -1,5 +1,5 @@
 import { matchesSearchTerms, searchTerms } from '../shared/textSearch'
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -9,8 +9,6 @@ import {
 import { uiText } from '../i18n/renderText'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useTarkovData, useTarkovDataStatus } from '../data/DataProvider'
-import { gearStatsIndex } from '../data/gearStats'
-import { tarkovJson } from '../data/tarkovApi'
 import { useLivePrices, withLivePrices } from '../data/livePrices'
 import { ammoFromCatalog, caliberLabel, damageText, useAmmoStats } from '../arsenal/ammoSource'
 import { effectiveArmorClass } from '../arsenal/ballistics'
@@ -20,9 +18,10 @@ import { useGunCatalog } from '../arsenal/gunCatalog'
 import { buildableWeapon } from '../arsenal/tieredBuilds'
 import { canToggleVisor, visorPhoto } from './helmetVisors'
 import './tierLists.css'
-import { mirrorMode } from '../data/tarkovDataset'
+import { useCatalogExtras } from './catalogExtras'
+import { copyNameProps } from '../components/copyName'
 import { useAppState } from '../state/AppState'
-import type { GearStats, Item, RaidMode } from '../domain/types'
+import type { GearStats, Item } from '../domain/types'
 import { useEconomySnapshot } from '../data/useEconomy'
 import { questAvailabilityOf } from '../quests/questReadModel'
 import { ItemDrawer } from '../components/ItemDrawer'
@@ -30,8 +29,8 @@ import { itemBarterUses, itemQuestUses } from './itemUses'
 import { ItemNeedsList } from './ItemNeedsList'
 import { formatPrice, timeAgo } from '../shared/format'
 import {
-  ammoTierRows, BACKPACK_STEPS, BY_WHOLE_PRICE, LEVEL_GROUPS, gearTierRows, HEADSET_STEPS, helmetsBlocking, helmetWorn, isFigurine,
-  foodStatsIndex, foodTierRows, mobilityPenalty, ricochetLevel, slotTierRows, tilePictures, TIERS, type FoodStats, type GearGroup,
+  ammoTierRows, BACKPACK_STEPS, GEAR_GROUPS, BY_WHOLE_PRICE, LEVEL_GROUPS, gearTierRows, HEADSET_STEPS, helmetsBlocking, helmetWorn, isFigurine,
+  foodTierRows, mobilityPenalty, ricochetLevel, slotTierRows, tilePictures, TIERS, type FoodStats,
   type PriceCategory, type TierRow, type VisorPosition,
 } from './tierLists'
 
@@ -55,12 +54,6 @@ const CATEGORIES: Array<{ id: PriceCategory; label: string; icon: LucideIcon }> 
   { id: 'containers', label: 'Контейнеры', icon: Archive },
 ]
 
-/**
- * The categories listed by their stats, and the gear kind each lists (src/data/gearStats.ts). Armor, rigs, plates and
- * helmets go by protection level, backpacks by their cells, all with no prices (tierLists.ts LEVEL_GROUPS); headsets also
- * have a price list.
- */
-const GEAR: Partial<Record<PriceCategory, GearGroup>> = { armor: 'armor', rig: 'rig', plates: 'plate', helmet: 'helmet', headphones: 'headphones', backpacks: 'backpack' }
 type Basis = 'stats' | 'price'
 /** «Еда и напитки»: the price per slot, or per point of energy or of water. */
 type FoodBasis = keyof FoodStats
@@ -85,28 +78,6 @@ const percent = (fraction = 0) => `${fraction > 0 ? '+' : fraction < 0 ? '−' :
 function agoEnglish(timestamp: number) {
   const minutes = Math.max(0, Math.round((Date.now() - timestamp) / 60_000))
   return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`
-}
-
-/**
- * Gear stats when the catalog came without them (a server that does not send `Item.gear`, or not yet the plates and the
- * helmets' visors): the mode's items file through the data gateway, shared with the other pages that read it.
- */
-function useCatalogExtras(mode: RaidMode, needed: boolean) {
-  const [extras, setExtras] = useState<{ mode: RaidMode; gear: Map<string, GearStats>; food: Map<string, FoodStats> } | null>(null)
-  // The mode whose items file did not load (another mode's failure says nothing about this one).
-  const [failedMode, setFailedMode] = useState<RaidMode | null>(null)
-  useEffect(() => {
-    if (!needed || extras?.mode === mode) return
-    let alive = true
-    void tarkovJson(`${mirrorMode(mode)}/items`)
-      .then((root) => {
-        const data = (root as { data?: unknown })?.data ?? root
-        if (alive) setExtras({ mode, gear: gearStatsIndex(data), food: foodStatsIndex(data) })
-      })
-      .catch(() => { if (alive) setFailedMode(mode) })
-    return () => { alive = false }
-  }, [mode, needed, extras?.mode])
-  return { extras: extras?.mode === mode ? extras : null, failed: failedMode === mode }
 }
 
 /**
@@ -172,7 +143,7 @@ function TierTile({ row, metric, facts, needs, onOpen, missing, onMissing, visor
   // The menu outside the tile: its events do not reach the tile's hover card.
   return (
     <>
-      <div className={`tier-tile${weapon ? ' is-weapon' : ''}`} tabIndex={0} {...anchorProps} onContextMenu={onContextMenu} onClick={onOpen} onKeyDown={onKeyDown}>
+      <div className={`tier-tile${weapon ? ' is-weapon' : ''}`} tabIndex={0} {...copyNameProps(uiText(row.item.name))} {...anchorProps} onContextMenu={onContextMenu} onClick={onOpen} onKeyDown={onKeyDown}>
         {url ? <img key={url} src={url} alt="" loading="lazy" onError={fail} /> : <span className="tier-no-icon" />}
         {visor && <img className="tier-tile-visor" src={visor} alt="" loading="lazy" />}
         <span className="tier-name">{uiText(row.item.shortName)}</span>
@@ -261,7 +232,7 @@ export function TierListPanel() {
   // Helmets whose visor the player raised (helmetVisors.ts); the rest have it down, as the list ranks them.
   const [raised, setRaised] = useState<ReadonlySet<string>>(() => new Set())
   const isAmmo = category === 'ammo'
-  const group = GEAR[category]
+  const group = GEAR_GROUPS[category]
   const byLevel = group ? LEVEL_GROUPS.has(group) : false
   const byStats = Boolean(group) && (byLevel || basis === 'stats')
   // Ammo and the level lists show no price (owner, 02.11.2026: «в тир листе патронов убери цену», «бронежилетов - убери

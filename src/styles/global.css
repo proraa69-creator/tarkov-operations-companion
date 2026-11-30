@@ -15,6 +15,9 @@ body {
    and the few things kept to be copied by their own rules (a squad's code, a streamer's link, the support chat, the logs) */
 body { -webkit-user-select: none; user-select: none; }
 :is(input, textarea, [contenteditable="true"], [contenteditable=""]) { -webkit-user-select: text; user-select: text; }
+/* The admin screens (owner, 30.11.2026: «во всех админ приложениях… мышкой потянуть и выделить текст»): everything there selects and
+   copies, on the phone too (admin/adminTextSelection.ts). */
+:root[data-admin-select] :is(body, body *) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button, input, select { font: inherit; }
 /* Native lists (owner, 21.11.2026, the module window's «Меньше отдача»: «нужно сделать в нашем зелёном стиле. Когда оно сделано вот
    так серо-белым, все надписи теряются»): Windows drew every <select>'s popup white with the app's light text on it. A dark scheme

@@ -87,7 +87,10 @@ describe('MapExitsButton', () => {
     render(<MapExitsButton rows={raidExitRows(MARKERS, 'customs', 'pmc', null)} scanned={false} />)
     fireEvent.click(screen.getByRole('button', { name: /Выходы/ }))
     expect(screen.getByText('Дважды O в игре — выходы рейда')).toBeTruthy()
-    expect(document.querySelector('.map-exits-tag.is-car')?.textContent).toBe('?')
+    // owner, 30.11.2026: «что это за вопросик?» — the word and why, not a bare «?»
+    const car = document.querySelector('.map-exits-tag.is-car')
+    expect(car?.textContent).toBe('машина')
+    expect(car?.getAttribute('title')).toBe('Есть ли машина, видно после двойного O в игре')
   })
 })
 

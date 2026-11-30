@@ -713,6 +713,7 @@ export function TradersPage() {
 
 import { ThemePicker } from "../components/ThemePicker";
 import { AppUpdateSettings } from "../components/AppUpdateSettings";
+import { WindowSettings } from "../components/WindowSettings";
 import { AndroidUpdateSettings } from "../mobile/AndroidUpdatePanel";
 import { AccountDeletionPanel } from "../account/IosAccount";
 import { isAndroidApp, isDesktopShell, hidesPayments, isMobileLayout } from "../platform";
@@ -929,6 +930,8 @@ export function SettingsPage() {
         {/* No «Каталог» counts row (owner, 28.10.2026: «удали строку каталог… задания, предметы, карты»). */}
         {/* iPhone: no app update in the app (owner, 17.10.2026: «функции автообновления на айфоне не будет, на андроиде да»). */}
         {isAndroidApp() ? <AndroidUpdateSettings /> : isDesktopShell() ? <AppUpdateSettings /> : null}
+        {/* Report 261: «Автозапуск» and what the window's cross does. */}
+        {isDesktopShell() && !isAndroidApp() ? <WindowSettings /> : null}
       </div>
     </section>
   );

@@ -1,7 +1,8 @@
 // First: wraps ipcMain.handle / ipcMain.on before any handler is registered (IPC only from the app's own pages).
 import { APP_INDEX_FILE, devRendererUrl, isTrustedAppPage } from './ipcGuard.js'
 import { totalmem } from 'node:os'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, Notification, powerMonitor, protocol, screen, session, shell, type IpcMainInvokeEvent, type MessageBoxOptions, type WebContents } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, Notification, powerMonitor, protocol, screen, session, shell, Tray, type IpcMainInvokeEvent, type MessageBoxOptions, type WebContents } from 'electron'
+import { closeAnswer, closeDecision, DEFAULT_TRAY_LABELS, mergeWindowPrefs, readWindowPrefs, trayLabels, writeWindowPrefs, type WindowPrefs } from './windowClose.js'
 import { describeSystemBrief } from './systemBrief.js'
 import { displayScale, followDisplayScale, INTERFACE_ZOOM_MODE, opensMaximized, scaledWindowSize } from './uiScale.js'
 import { readSavedWindow, rememberWindow, restoredBounds } from './windowState.js'
@@ -560,6 +561,22 @@ function createWindow() {
     if (!isEmbeddableWebviewUrl(params.src)) event.preventDefault()
   })
 
+  // Report 261: the cross asks «Свернуть в трей или закрыть?» in the app's own window, or does what was chosen with
+  // «Больше не спрашивать» (electron/windowClose.ts). A page that does not show the question within 2 seconds: the app closes.
+  mainWindow.on('close', (event) => {
+    const decision = closeDecision(windowPrefs(), quitting, pageLoaded)
+    if (decision === 'close') return
+    event.preventDefault()
+    if (decision === 'tray') { hideToTray(); return }
+    mainWindow?.webContents.send('app:close-ask')
+    if (closeAskTimer) clearTimeout(closeAskTimer)
+    closeAskTimer = setTimeout(() => { closeAskTimer = null; quitApp() }, 2000)
+  })
+  // Windows logging off or shutting down: nothing holds the window.
+  mainWindow.on('query-session-end', () => { quitting = true })
+  mainWindow.on('session-end', () => { quitting = true })
+  ensureTray()
+
   // The only window: closing it ends the app.
   mainWindow.on('closed', () => {
     noteDarkWindowClose()
@@ -571,6 +588,60 @@ function createWindow() {
   })
 
   loadRenderer(mainWindow, '')
+}
+
+/**
+ * Report 261 (owner, 30.11.2026): the window to the tray instead of closing, a tray icon whose right click has «Открыть Raid OS»
+ * and «Закрыть», and «Автозапуск» in the settings (electron/windowClose.ts).
+ */
+let savedWindowPrefs: WindowPrefs | null = null
+const windowPrefsFile = () => join(app.getPath('userData'), 'window-prefs.json')
+const windowPrefs = () => (savedWindowPrefs ??= readWindowPrefs(windowPrefsFile()))
+/** The app is ending (the tray's «Закрыть», the answer «Закрыть», an update, Windows): the cross no longer asks. */
+let quitting = false
+let closeAskTimer: ReturnType<typeof setTimeout> | null = null
+let tray: Tray | null = null
+let trayText = DEFAULT_TRAY_LABELS
+
+function quitApp() {
+  quitting = true
+  app.quit()
+}
+
+function trayMenu() {
+  return Menu.buildFromTemplate([
+    { label: trayText.open, click: () => bringToFront(mainWindow) },
+    { type: 'separator' },
+    { label: trayText.quit, click: quitApp },
+  ])
+}
+
+function ensureTray() {
+  if (tray || process.platform !== 'win32') return
+  try {
+    tray = new Tray(join(appDir, '../../dist/app-icon.ico'))
+    tray.setToolTip('Raid OS')
+    tray.setContextMenu(trayMenu())
+    tray.on('click', () => bringToFront(mainWindow))
+  } catch {
+    tray = null
+  }
+}
+
+function hideToTray() {
+  ensureTray()
+  if (!tray) { quitApp(); return }
+  mainWindow?.hide()
+}
+
+/** The exe Windows starts at sign-in: the installed app's or the portable one; none in a development run. */
+const autostartExe = () => (app.isPackaged && process.platform === 'win32' ? updatableExe() : null)
+
+/** Windows' own list of what starts at sign-in follows «Автозапуск»; again at each start, the exe may have moved. */
+function applyAutostart(on: boolean) {
+  const exe = autostartExe()
+  if (!exe) return
+  try { app.setLoginItemSettings({ openAtLogin: on, path: exe, args: [], name: 'Raid OS' }) } catch { /* Windows refused: the switch stays as chosen */ }
 }
 
 function loadRenderer(window: BrowserWindow, hash: string) {
@@ -659,6 +730,9 @@ app.whenReady().then(async () => {
   // What the portable exe left in %TEMP% on earlier starts goes a minute in, never while the game runs (same file).
   setTimeout(() => { void removePortableLeftovers(async () => await isTarkovRunning() !== false) }, 60_000).unref()
   registerIpc()
+  // An update, the tray or the system ending the app: the cross must not hold it (report 261).
+  app.on('before-quit', () => { quitting = true })
+  if (windowPrefs().autostart) applyAutostart(true)
   createWindow()
   // A test build for friends counts its launches and removes itself after the last one (electron/trial.ts).
   if (!serverMode && !(await startTrial(() => mainWindow))) return
@@ -795,6 +869,32 @@ const OWNER_CHANNELS = [
 ]
 
 function registerIpc() {
+  // Report 261: the question «Свернуть в трей или закрыть?» is on screen; its answer; the settings; the tray menu's language.
+  ipcMain.on('app:close-asked', () => { if (closeAskTimer) { clearTimeout(closeAskTimer); closeAskTimer = null } })
+  ipcMain.handle('app:close-answer', (_event, answer: unknown) => {
+    const chosen = closeAnswer(answer)
+    if (!chosen) return false
+    if (chosen.remember) {
+      savedWindowPrefs = mergeWindowPrefs(windowPrefs(), { close: chosen.action })
+      writeWindowPrefs(windowPrefsFile(), savedWindowPrefs)
+    }
+    if (chosen.action === 'tray') hideToTray()
+    else quitApp()
+    return true
+  })
+  ipcMain.handle('app:window-prefs', () => ({ ...windowPrefs(), autostartAvailable: Boolean(autostartExe()) }))
+  ipcMain.handle('app:set-window-prefs', (_event, patch: unknown) => {
+    const before = windowPrefs()
+    savedWindowPrefs = mergeWindowPrefs(before, patch)
+    writeWindowPrefs(windowPrefsFile(), savedWindowPrefs)
+    if (savedWindowPrefs.autostart !== before.autostart) applyAutostart(savedWindowPrefs.autostart)
+    return { ...savedWindowPrefs, autostartAvailable: Boolean(autostartExe()) }
+  })
+  ipcMain.on('app:tray-labels', (_event, labels: unknown) => {
+    trayText = trayLabels(labels)
+    tray?.setContextMenu(trayMenu())
+  })
+
   ipcMain.handle('app:clear-data', async () => {
     // Everything read from the logs is forgotten too; they are found and read again from the start.
     logWatcher.stop()
