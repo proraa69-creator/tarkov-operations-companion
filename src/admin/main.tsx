@@ -6,6 +6,9 @@ import { installNoPageZoom } from '../mobile/noPageZoom'
 import './adminBase.css'
 
 document.documentElement.setAttribute('data-layout', 'mobile')
+// The Mac app (admin-app/mac/main.cjs opens the page with «?mac»): room for the window buttons on the left and a bar to
+// drag the window by (adminStandalone.css).
+if (new URLSearchParams(window.location.search).has('mac')) document.documentElement.setAttribute('data-admin-mac', '')
 // The owner's phone app: no page zoom on an accidental double tap or pinch either.
 installNoPageZoom()
 

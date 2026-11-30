@@ -37,3 +37,21 @@ body { margin: 0; min-width: 320px; background: #060807; }
 .admin-splash-card .admin-auth-mark, .admin-denied-card .admin-auth-mark { margin-bottom: 5px; }
 .admin-denied-card .admin-auth-submit { width: 100%; margin-top: 12px; }
 @media (min-width: 760px) { .admin-standalone-shell > .admin-mobile-page { max-width: 760px; margin: 0 auto; } }
+
+/* A wide window — the Mac app on a 15-inch screen (owner, 30.11.2026: «адаптируй приложение под Mac, под экран Mac'а
+   15-дюймового»): the sections move from the bottom bar to a column on the left, and the page takes the width. */
+@media (min-width: 1100px) {
+  .admin-standalone-shell { --admin-side: 232px; --admin-session: 53px; }
+  .admin-standalone-shell > .admin-mobile-page { box-sizing: border-box; width: min(1280px, calc(100% - var(--admin-side))); max-width: none; margin: 0 auto 0 calc(var(--admin-side) + max(0px, (100% - var(--admin-side) - 1280px) / 2)); padding-inline: 32px; }
+  .admin-standalone-shell .admin-mobile-page.has-tabbar { padding-bottom: 40px; }
+  .admin-standalone-shell .admin-tabbar { top: var(--admin-session); left: 0; right: auto; bottom: 0; width: var(--admin-side); transform: none; display: flex; flex-direction: column; gap: 4px; padding: 18px 12px; border-top: 0; border-right: 1px solid var(--line); }
+  .admin-standalone-shell .admin-tabbar button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 46px; padding: 0 14px; font-size: 14px; letter-spacing: 0; }
+  .admin-standalone-shell .admin-tab-badge { top: -7px; }
+  .admin-standalone-shell .admin-banner { left: calc(var(--admin-side) + 16px); }
+}
+
+/* The Mac app (data-admin-mac, src/admin/main.tsx): the window has no title bar, its buttons sit over the top left
+   corner. The session bar leaves them room and drags the window; a strip along the top does it on the sign-in page. */
+:root[data-admin-mac] body::before { content: ''; position: fixed; z-index: 1; top: 0; left: 0; right: 0; height: 30px; -webkit-app-region: drag; }
+:root[data-admin-mac] .admin-standalone-session { padding-left: 86px; -webkit-app-region: drag; }
+:root[data-admin-mac] .admin-standalone-session button { -webkit-app-region: no-drag; }

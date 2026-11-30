@@ -41,8 +41,11 @@ async function notify(title: string, body: string, reportId?: number) {
   if (reportId) shown.onclick = () => { window.focus(); window.dispatchEvent(new CustomEvent(OPEN_REPORT_EVENT, { detail: reportId })) }
 }
 
+/** The amount first (owner, 30.11.2026: «прошла оплата, у меня там добавилось 300 рублей… появляется уведомление»). */
+const PLAN_NAMES: Record<string, string> = { '1m': '1 месяц', '3m': '3 месяца', '6m': '6 месяцев', '12m': '12 месяцев' }
+
 function paymentNotice(payment: AdminPayment, previous?: PaymentStatus) {
-  if (payment.status === 'succeeded' && previous !== 'succeeded') return { title: 'Raid OS · Новая оплата', body: `${payment.email} · ${payment.plan} · ${payment.amount} ₽` }
+  if (payment.status === 'succeeded' && previous !== 'succeeded') return { title: 'Raid OS · Новая оплата', body: `+${payment.amount} ₽ · ${PLAN_NAMES[payment.plan] ?? payment.plan} · ${payment.email}` }
   if (previous === undefined && payment.status === 'pending') return { title: 'Raid OS · Попытка оплаты', body: `${payment.email} · ${payment.plan}` }
   return null
 }
