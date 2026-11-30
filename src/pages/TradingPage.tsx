@@ -25,6 +25,7 @@ import { TRADING_PROFIT_STEPS, useTradingSettings, writeTradingSettings } from '
 import { CopyNameButton, copyNameProps } from '../components/copyName'
 import '../styles/economy.css'
 import '../styles/trading.css'
+import { CurrencyConverter } from '../trading/CurrencyConverter'
 
 type Fee = Omit<FleaFeeOptions, 'count'>
 type Locale = 'ru' | 'en'
@@ -887,6 +888,8 @@ export function TradingPage() {
             <button type="button" className={period === 7 ? 'active' : ''} onClick={() => setPeriod(7)}>{t('Цена за неделю', 'Price for a week')}</button>
           </div>}
           <div className="filter-row trading-toolbar-right">
+            {/* «Обмен валют», left of «Купленные» (report 266, owner 30.11.2026) */}
+            <CurrencyConverter mode={mode} locale={locale} />
             <div className="mode-switch">
               <button type="button" className={view === 'bought' ? 'active' : ''} onClick={() => setView('bought')}>{t('Купленные', 'Bought')}{positions.length ? ` (${positions.length})` : ''}</button>
             </div>
