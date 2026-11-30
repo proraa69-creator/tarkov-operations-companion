@@ -70,7 +70,7 @@ function KitCard({ icon, title, line, picture: pictureUrl, more, hover, onOpen }
     <div className={`raid-need raid-kit${onOpen ? ' is-clickable' : ''}`} {...(onOpen ? { role: 'button', tabIndex: 0, onClick: onOpen, onKeyDown: (event: { key: string }) => { if (event.key === 'Enter') onOpen() } } : {})} {...anchorProps}>
       {pictureUrl ? <img className="item-thumb" src={pictureUrl} alt="" /> : <span className="item-thumb raid-kit-glyph">{icon}</span>}
       <span className="raid-need-copy">
-        <strong className="raid-kit-title">{icon}{uiText(title)}{more ? <span className="tag raid-need-badge">+{more}</span> : null}</strong>
+        <strong className="raid-kit-title">{uiText(title)}{more ? <span className="tag raid-need-badge">+{more}</span> : null}</strong>
         {line && <small>{line}</small>}
       </span>
     </div>

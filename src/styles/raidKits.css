@@ -2,7 +2,6 @@
 .raid-kit { cursor: default; border-color: color-mix(in srgb, var(--brass, #c9b26a) 30%, var(--line-soft)); }
 .raid-kit:hover, .raid-kit:focus-visible { border-color: color-mix(in srgb, var(--brass, #c9b26a) 60%, var(--line-soft)); outline: none; }
 .raid-kit-title { display: inline-flex; align-items: center; gap: 5px; }
-.raid-kit-title svg { color: var(--brass, #c9b26a); flex: none; }
 .raid-kit-glyph { display: grid; place-items: center; color: var(--brass, #c9b26a); }
 .raid-kit-list li { grid-template-columns: 28px minmax(0, 1fr) auto; }
 .raid-kit-list li span { display: grid; gap: 1px; }
