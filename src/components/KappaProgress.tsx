@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBlockTitle } from '../overview/blockTitle'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -8,6 +8,9 @@ import { useLocale } from '../i18n/LocaleProvider'
 import { questCardHref } from '../quests/questCardLink'
 import type { CollectorTaskRow, CollectorTaskState } from './collectorKeyTasks'
 import { CountUp } from './CountUp'
+import { KappaQuestPath } from './KappaQuestPath'
+import type { Quest } from '../domain/types'
+import type { TaskAvailability } from '../progression/requirementEngine'
 
 const STATE_LABELS: Record<CollectorTaskState, string> = { completed: 'выполнено', active: 'текущее', open: 'не выполнено' }
 
@@ -34,12 +37,15 @@ export function KappaStatCard({ completed, total, open, onOpen, controlsId }: { 
  * four key tasks with their state in this profile. Esc, «×» or a click outside closes it and gives the focus back to
  * «Квесты». Loyalty and reputation are not in the game logs, so those two lines are plain text.
  */
-export function KappaBreakdownPanel({ id, open, rows, completed, total, onClose }: { id: string; open: boolean; rows: CollectorTaskRow[]; completed: number; total: number; onClose: () => void }) {
+export function KappaBreakdownPanel({ id, open, rows, completed, total, onClose, paths }: { id: string; open: boolean; rows: CollectorTaskRow[]; completed: number; total: number; onClose: () => void; paths?: { quests: readonly Quest[]; availability: Map<string, TaskAvailability> } }) {
   const { locale } = useLocale()
   const quoted = (name: string) => locale === 'en' ? `“${uiText(name)}”` : `«${uiText(name)}»`
   const closeRef = useRef<HTMLButtonElement>(null)
   const closeLatest = useRef(onClose)
   useEffect(() => { closeLatest.current = onClose })
+  // a key task picked: the path to it in place of the list (owner, 30.11.2026); closing the window forgets it
+  const [pathTo, setPathTo] = useState<Quest | null>(null)
+  if (!open && pathTo) setPathTo(null)
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -60,13 +66,15 @@ export function KappaBreakdownPanel({ id, open, rows, completed, total, onClose 
       <span className={`kappa-quest-state${row.state === 'completed' ? ' tag green' : row.state === 'active' ? ' tag brass' : ''}`}>{uiText(STATE_LABELS[row.state])}</span>
     </>
     const className = `kappa-quest${row.state === 'completed' ? ' is-counted' : ''}`
+    const target = paths ? row.main ?? row.quest : undefined
+    if (target) return <li key={row.key}><button type="button" className={className} onClick={() => setPathTo(target)}>{content}</button></li>
     return <li key={row.key}>{row.quest
       ? <Link to={questCardHref(row.quest)} className={className}>{content}</Link>
       : <div className={className}>{content}</div>}</li>
   }
 
   return createPortal(<div className="registration-overlay kappa-breakdown-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section id={id} className="panel kappa-breakdown-panel" role="dialog" aria-modal="true" aria-label={uiText('Задания для Каппы')}>
+    <section id={id} className={`panel kappa-breakdown-panel${pathTo ? ' is-path' : ''}`} role="dialog" aria-modal="true" aria-label={uiText('Задания для Каппы')}>
       <div className="panel-header">
         <div className="panel-title">{uiText('Задания для Каппы')}</div>
         <div className="kappa-breakdown-actions">
@@ -75,6 +83,7 @@ export function KappaBreakdownPanel({ id, open, rows, completed, total, onClose 
         </div>
       </div>
       <div className="panel-body">
+        {pathTo && paths ? <KappaQuestPath target={pathTo} quests={paths.quests} availability={paths.availability} onBack={() => setPathTo(null)} /> : <>
         <p className="kappa-conditions-lead">{uiText('Скупщик выдаёт «Коллекционера», когда выполнены три условия:')}</p>
         <ol className="kappa-conditions">
           <li><strong>{uiText('Лояльность 4 (корона)')}</strong> <span>{uiText('у Прапора, Терапевта, Лыжника, Миротворца, Механика, Барахольщика и Егеря')}</span></li>
@@ -83,6 +92,7 @@ export function KappaBreakdownPanel({ id, open, rows, completed, total, onClose 
             <ul className="kappa-breakdown-grid">{rows.map(task)}</ul>
           </li>
         </ol>
+        </>}
       </div>
     </section>
   </div>, document.body)

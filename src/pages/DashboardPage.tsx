@@ -396,7 +396,7 @@ export function DashboardPage() {
           className={statCards[id] ? 'is-card' : undefined}>{titled(id, pcBlocks[id].node)}</OverviewBlock>)}
       </div>}
     {mobile && phone.choosing && <BlockChooser title={labelOf(phone.choosing, phoneBlocks)} choices={phoneChoices(phone.choosing)} onPick={(id) => phone.replace(phone.choosing!, id)} onClose={() => phone.setChoosing(null)} />}
-    <KappaBreakdownPanel id={kappaListId} open={kappaOpen} rows={kappaRows} completed={kappaDone} total={kappaRows.length} onClose={() => setKappaOpen(false)} />
+    <KappaBreakdownPanel id={kappaListId} open={kappaOpen} rows={kappaRows} completed={kappaDone} total={kappaRows.length} onClose={() => setKappaOpen(false)} paths={{ quests: data.quests, availability }} />
     <DeferItemMenu menu={deferMenu} onOpen={setDeferRequest} onClose={closeDeferMenu} onRemoveFromRaid={removeFromRaid} />
     {favoriteActions.menu}
     {deferRequest && <QuestDeferDialog request={deferRequest} onClose={closeDeferRequest} />}

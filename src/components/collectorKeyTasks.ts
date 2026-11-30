@@ -23,6 +23,8 @@ export interface CollectorTaskRow {
   state: CollectorTaskState
   /** The catalog task the row opens: the alternative that closed the step, else the main task. */
   quest?: Quest
+  /** The main task itself: the end of the path shown for it (owner, 30.11.2026). */
+  main?: Quest
   /** Alternatives of the main task, for «или …». */
   alternatives: Quest[]
 }

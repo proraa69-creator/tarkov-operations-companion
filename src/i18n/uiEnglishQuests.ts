@@ -75,6 +75,8 @@ export const QUEST_PHRASES: Array<[string, string]> = [
   ['взято', 'taken'], ['сдано', 'handed in'], ['лояльность', 'loyalty'], ['после', 'after'],
   ['Сетка квестов', 'Quest grid'],
   ['Убрать ненайденные', 'Remove not found'],
+  // «Задания для Каппы» → the path to a key task (src/components/KappaQuestPath.tsx)
+  ['Путь к заданию', 'Path to the task'], ['Не выполнено', 'Not done'], ['Что нужно сделать', 'What to do'],
 ]
 
 /** Templates of the quest chronology (names inside «» stay as they are). */
@@ -127,4 +129,6 @@ export const QUEST_RULES: Array<[RegExp, string]> = [
   [/^По хронологии: (\d+)$/g, 'By chronology: $1'],
   [/^снимок (\d)/g, 'snapshot of $1'],
   [/^Показать все \((\d+)\)$/g, 'Show all ($1)'],
+  // «Задания для Каппы» → the path to a key task (src/components/KappaQuestPath.tsx)
+  [/^Выполнено (\d+) из (\d+)$/g, 'Done $1 of $2'],
 ]
