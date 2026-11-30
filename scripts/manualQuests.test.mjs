@@ -9,12 +9,14 @@ describe('the data generators keep the quests changed by hand as they were (owne
     expect(next).toEqual({ '5b478eca86f7744642012254': { photos: ['old'] }, fresh: { photos: ['y'] } })
   })
 
-  it('a fix for one mode keeps that mode only, and data of every mode only the fixes for every mode', () => {
+  it('a fix for some modes keeps those modes only, and data of every mode only the fixes for every mode', () => {
     expect(manualQuest('67d03be712fb5f8fd2096332', 'seasonal')?.name).toBe('Освободить помещение')
-    expect(manualQuest('67d03be712fb5f8fd2096332', 'pvp')).toBeUndefined()
+    // PvP and Season since 30.11.2026, PvE not
+    expect(manualQuest('67d03be712fb5f8fd2096332', 'pvp')?.name).toBe('Освободить помещение')
+    expect(manualQuest('67d03be712fb5f8fd2096332', 'pve')).toBeUndefined()
     expect(manualQuest('67d03be712fb5f8fd2096332')).toBeUndefined()
     const next = { '67d03be712fb5f8fd2096332': { lines: ['new'] } }
-    expect(keepManualEntries(next, {}, 'pvp')).toEqual([])
+    expect(keepManualEntries(next, {}, 'pve')).toEqual([])
     expect(next).toEqual({ '67d03be712fb5f8fd2096332': { lines: ['new'] } })
   })
 })
