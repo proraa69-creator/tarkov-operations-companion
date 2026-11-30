@@ -18,6 +18,8 @@ npmRebuild: false
 nodeGypRebuild: false
 mac:
   category: public.app-category.business
+  # The iPhone admin app's icon, rounded for the Dock (admin-app/mac/icon.png).
+  icon: icon.png
   target: dir
   # Signed ad hoc right after the build (scripts/mac/install-admin.sh): enough to run on this Mac, no Apple account needed.
   identity: null

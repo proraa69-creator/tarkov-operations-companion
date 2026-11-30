@@ -36,7 +36,8 @@ ELECTRON="$(node -p "require('./node_modules/electron/package.json').version")"
 rm -rf release-mac-admin
 npx electron-builder --mac --"$ARCH" --config admin-app/mac/electron-builder.yml \
   -c.electronVersion="$ELECTRON" -c.extraMetadata.version="$VERSION"
-BUILT="$(find release-mac-admin -maxdepth 2 -name "${APP_NAME}.app" -type d | head -1)"
+# Any .app: the Mac keeps «й» of the name in another Unicode form, and find does not match it (30.11.2026).
+BUILT="$(find release-mac-admin -maxdepth 2 -name '*.app' -type d | head -1)"
 [ -n "$BUILT" ] || { echo "Сборка не найдена в release-mac-admin"; exit 1; }
 
 say "Подпись для этого Mac"
