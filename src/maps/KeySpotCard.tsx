@@ -6,6 +6,7 @@ import { ItemBuySection } from '../components/ItemBuySection'
 import { keyTiers } from '../keys/locationKeysList'
 import type { QuestKeyRow } from '../quests/questKeys'
 import { formatPrice } from '../shared/format'
+import { copyNameProps } from '../components/copyName'
 import './keySpotCard.css'
 
 /**
@@ -39,7 +40,7 @@ export function KeySpotCard({ item, items, mode, owned, questRow, favorite, onFa
       </span>
       <span className="key-spot-card-name">
         {/* the name stands in the card's title; under a spot of several keys, the one picked */}
-        {showName && <strong>{uiText(item.name)}</strong>}
+        {showName && <strong {...copyNameProps(uiText(item.name))}>{uiText(item.name)}</strong>}
         <span className="key-spot-card-tags">
           <span className={`key-spot-card-stock${owned > 0 ? ' is-owned' : ''}`}>{owned > 0 ? `${uiText('Есть в схроне')}${owned > 1 ? ` · ${owned}` : ''}` : uiText('Нет в наличии')}</span>
           {worth && <span className="key-spot-card-price">{formatPrice(worth.price)}</span>}

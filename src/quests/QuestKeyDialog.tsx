@@ -11,6 +11,7 @@ import { useAppState } from '../state/AppState'
 import { QuestKeyBarterDialog, QuestKeyMarket } from './QuestKeyMarket'
 import { setOwnedKey, useOwnedKeys } from './ownedKeys'
 import { setQuestKeyFavorite, useQuestKeyFavorites } from './questKeyFavorites'
+import { copyNameProps } from '../components/copyName'
 import './questKeys.css'
 
 /**
@@ -59,7 +60,7 @@ export function QuestKeyDialog({ itemId, onClose }: { itemId: string; onClose: (
           {/* Small and centred (owner, 11.11.2026: «окно должно быть поменьше… не с левого края, а посередине… облагородь»):
               the key's picture, its name, whether the player has it, its price, then the two buttons. */}
           <span className="quest-key-dialog-picture">{item.iconUrl ? <img src={item.iconUrl} alt="" /> : <KeyRound size={28} aria-hidden="true" />}</span>
-          <strong className="quest-key-dialog-name" id={titleId}>{uiText(item.name)}</strong>
+          <strong className="quest-key-dialog-name" id={titleId} {...copyNameProps(uiText(item.name))}>{uiText(item.name)}</strong>
           {has
             ? <span className="tag green quest-key-owned">{uiText('Есть в наличии')}</span>
             : <span className="tag quest-key-missing">{uiText('Нет в наличии')}</span>}

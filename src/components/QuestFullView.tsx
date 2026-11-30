@@ -20,6 +20,7 @@ import { StoryDecisionNotes } from '../endings/StoryDecisionNotes'
 import { QuestGuideImages, QuestPointHints, RaidOsMark } from './QuestCuratedInfo'
 import { openRequiredItems, USED_UP_PURPOSES, usedQuestKeys } from '../raidprep/objectives'
 import { QuestOfferUnlocks } from '../quests/QuestOfferUnlocks'
+import { copyNameProps } from './copyName'
 import './traderQuests.css'
 
 interface QuestFullViewProps {
@@ -180,7 +181,7 @@ export function QuestFullView({ quest, availability, onOpenQuest }: QuestFullVie
           return <Link className="quest-full-item" key={row.itemId} to={`/flea?selected=${row.itemId}`}>
             {item.iconUrl ? <img src={item.iconUrl} alt="" loading="lazy" /> : <span className="quest-full-item-empty"><Package size={18} /></span>}
             <span>
-              <strong>{uiText(item.name)}{row.count > 1 ? ` ×${row.count}` : ''}{row.curated && <RaidOsMark />}</strong>
+              <strong {...copyNameProps(uiText(item.name))}>{uiText(item.name)}{row.count > 1 ? ` ×${row.count}` : ''}{row.curated && <RaidOsMark />}</strong>
               <small>{uiText([...row.purposes].map((purpose) => PURPOSES[purpose] ?? purpose).join(' · ') || item.category)}{row.mapIds.size ? ` · ${[...row.mapIds].map((id) => uiText(mapName(id))).join(', ')}` : ''}</small>
               {row.or?.length ? <small>{uiText('или')}: {row.or.map((id) => uiText(itemsById.get(id)?.name ?? id)).join(', ')}</small> : null}
               {row.comments?.map((comment) => <small key={comment} className="quest-curated-comment">{comment}</small>)}

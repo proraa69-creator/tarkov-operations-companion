@@ -19,6 +19,7 @@ import { useHideoutModules } from '../hideout/hideoutModulesStore'
 import { questAvailabilityOf } from '../quests/questReadModel'
 import { questNeeds } from '../quests/questItemNeeds'
 import { StashPicture } from './HideoutStashPage'
+import { copyNameProps } from '../components/copyName'
 import '../styles/cultistCircle.css'
 
 type Locale = 'ru' | 'en'
@@ -238,7 +239,7 @@ function CirclePutRow({ stack, item, price }: { stack: CircleStack; item: Item; 
   const copy = <>
     <span className="circle-picture"><StashPicture id={item.id} item={item} lazy={false} /></span>
     <span className="circle-put-copy">
-      <strong>{uiText(item.name)}{count > 1 ? ` ×${count}` : ''}</strong>
+      <strong {...copyNameProps(uiText(item.name))}>{uiText(item.name)}{count > 1 ? ` ×${count}` : ''}</strong>
       <small>{price === undefined ? uiText('на барахолке не продаётся') : `${formatPrice(price * count)} · ${uiText('барахолка')}`}</small>
     </span>
   </>

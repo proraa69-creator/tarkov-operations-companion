@@ -141,7 +141,7 @@ export function EconomyPage() {
                     >
                       <img className="item-thumb" src={item.iconUrl} alt={uiText("")} />
                       <span>
-                        <strong>{uiText(item.name)}</strong>
+                        <strong {...copyNameProps(uiText(item.name))}>{uiText(item.name)}</strong>
                         <small className="dim" style={{ display: "block" }}>
                           {uiText(item.shortName)}
                         </small>
@@ -726,6 +726,7 @@ import { ClickVolumeSetting } from "../components/ClickVolumeSetting";
 import { FONT_SIZES, FONT_SIZE_LABELS, setFontSize, useFontSize } from "../theme/fontSize";
 import { RaidToolsSettings, hasRaidTools } from "./RaidToolsSettings";
 import { LanguageButtons } from "../components/LanguagePicker";
+import { copyNameProps } from '../components/copyName';
 
 /** «Поддержка»: the chat, a bug report with its reward, an idea, and the donation card. */
 function SupportPanel() {

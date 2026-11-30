@@ -1,8 +1,10 @@
-import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Copy } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
 import { copyText } from '../reports/reportClipboard'
+import { useOptionalTarkovData } from '../data/DataProvider'
+import type { Item } from '../domain/types'
 import '../styles/copyName.css'
 
 /**
@@ -48,13 +50,52 @@ export function CopyNameButton({ name }: { name: string }) {
   )
 }
 
-/** Once in the app: the double click on any `data-copy-name`, and «Скопировано» by the pointer after any copy. */
+/** A shown text without its count («Жгут Эсмарха ×2», «LEDX 2 шт.») and spaces, lower case: the key it is looked up by. */
+const textKey = (text: string) => text.replace(/\s*[×x]\s*\d+\s*$/i, '').replace(/\s+\d+\s*шт\.?$/i, '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** Every item's full and short name, as shown in the app's language and as the catalog has them, to its full name shown. */
+export function itemNameIndex(items: readonly Pick<Item, 'name' | 'shortName'>[], show: (text: string) => string = uiText): Map<string, string> {
+  const index = new Map<string, string>()
+  for (const item of items) {
+    const full = show(item.name)
+    for (const text of [full, item.name]) if (text) index.set(textKey(text), full)
+    // a short name only when no item has it as its full name, and long enough not to be a common word
+    for (const text of [item.shortName ? show(item.shortName) : '', item.shortName ?? '']) {
+      const key = textKey(text)
+      if (key.length >= 3 && !index.has(key)) index.set(key, full)
+    }
+  }
+  return index
+}
+
+/** The item a double-clicked text names: the element itself, or one of the next two around it (a name split by a tag). */
+export function namedItem(target: Element | null, index: ReadonlyMap<string, string>): string | undefined {
+  let element: Element | null = target
+  for (let depth = 0; element && depth < 3; depth += 1, element = element.parentElement) {
+    const text = (element as HTMLElement).innerText ?? element.textContent ?? ''
+    if (text.length > 160) return undefined
+    const found = index.get(textKey(text))
+    if (found) return found
+  }
+  return undefined
+}
+
+/**
+ * Once in the app: the double click on any `data-copy-name`, or on any text that is an item's name (owner, 30.11.2026: «сделай
+ * это вообще на всех предметах… любой предмет»), and «Скопировано» by the pointer after any copy.
+ */
 export function CopiedNotice() {
   const [shown, setShown] = useState<(CopiedAt & { key: number }) | null>(null)
+  const items = useOptionalTarkovData()?.data.items
+  const index = useMemo(() => itemNameIndex(items ?? []), [items])
+  const indexRef = useRef(index)
+  useEffect(() => { indexRef.current = index }, [index])
   useEffect(() => {
     const onDouble = (event: MouseEvent) => {
-      const target = (event.target as Element | null)?.closest?.('[data-copy-name]')
-      const name = target?.getAttribute('data-copy-name')
+      const element = event.target as Element | null
+      if (element?.closest?.('input, textarea, [contenteditable="true"]')) return
+      const tagged = element?.closest?.('[data-copy-name]')?.getAttribute('data-copy-name')
+      const name = tagged || namedItem(element, indexRef.current)
       if (name) void copyName(name, { x: event.clientX, y: event.clientY })
     }
     const onCopied = (event: Event) => {

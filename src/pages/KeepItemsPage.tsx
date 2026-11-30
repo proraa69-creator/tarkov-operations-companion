@@ -9,6 +9,7 @@ import { COLLECTOR_CHANGED_EVENT, loadCollected } from '../kappa/collector'
 import { computeKeepList, filterKeepRows, type KeepReason, type KeepRow, type KeepSource } from '../raidprep/keepList'
 import { applyHideoutModules } from '../hideout/hideoutModules'
 import { useHideoutModules } from '../hideout/hideoutModulesStore'
+import { copyNameProps } from '../components/copyName'
 import '../styles/raidPrep.css'
 
 type SourceFilter = 'all' | KeepSource
@@ -114,7 +115,7 @@ function KeepTableRow({ row, onCount }: { row: KeepRow; onCount: (count: number)
         <span className="keep-item">
           {item.iconUrl ? <img className="item-thumb" src={item.iconUrl} alt="" loading="lazy" /> : <span className="item-thumb" />}
           <span>
-            <Link to={`/flea?selected=${item.id}`}><strong>{uiText(item.name)}</strong></Link>
+            <Link to={`/flea?selected=${item.id}`}><strong {...copyNameProps(uiText(item.name))}>{uiText(item.name)}</strong></Link>
             {row.needFoundInRaid > 0 && <span className="keep-fir" title={uiText('Нужно найти в рейде')}>{uiText('FIR')}{row.needFoundInRaid < row.need ? ` ${row.needFoundInRaid}` : ''}</span>}
           </span>
         </span>

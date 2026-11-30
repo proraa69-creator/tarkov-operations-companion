@@ -10,6 +10,7 @@ import type { DeferMenuState } from './QuestDeferDialog'
 import { TakenCheck, useItemTaken, useTakenItemsMarks } from '../overview/TakenItems'
 import type { FlareCard } from '../raidprep/exitFlares'
 import { RaidBlocksSettings, RaidKitBlocks } from './RaidKitBlocks'
+import { copyNameProps } from './copyName'
 
 export interface RaidNeedRow {
   key: string
@@ -147,7 +148,7 @@ function RaidNeed({ row, onDefer, compact = false }: { row: RaidNeedRow; onDefer
       {taken && <TakenCheck />}
       <img className={`item-thumb${row.alternatives?.turn ? ' raid-need-turn' : ''}`} key={turn} src={shown.iconUrl} alt="" />
       <span className="raid-need-copy">
-        <Link to={row.href} className="raid-need-link"><strong>{uiText(formatItemCountLabel(shown.name, row.count))}{row.alternatives?.badge && <span className="tag raid-need-badge">{row.alternatives.badge}</span>}</strong></Link>
+        <Link to={row.href} className="raid-need-link"><strong {...copyNameProps(uiText(shown.name))}>{uiText(formatItemCountLabel(shown.name, row.count))}{row.alternatives?.badge && <span className="tag raid-need-badge">{row.alternatives.badge}</span>}</strong></Link>
         {/* A key ticked «Взял» is with the player now (owner, 15.11.2026: «статус «Нет в наличии» снимается, ставится «Есть в наличии»»),
             and in «Ключи в схроне» too; «Не взял» leaves it there (owner, 16.11.2026: «ключ должен остаться «в наличии»»). */}
         {row.stock && <small className={`raid-need-stock is-${taken || row.stock === 'known' ? 'owned' : row.stock}`}>{uiText(taken || row.stock === 'known' ? 'Есть в наличии' : row.stock === 'owned' ? 'Есть в схроне' : 'Нет в наличии')}</small>}

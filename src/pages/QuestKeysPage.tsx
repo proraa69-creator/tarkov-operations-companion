@@ -22,6 +22,7 @@ import { setOwnedKey, useKeyUses, useOwnedKeys } from '../quests/ownedKeys'
 import { KeyCount, KeyScanHelp, UnsureKeysDialog } from '../quests/QuestKeysStash'
 import { useUnsureKeys } from '../quests/unsureKeys'
 import { useAppState } from '../state/AppState'
+import { copyNameProps } from '../components/copyName'
 import '../quests/questKeys.css'
 
 type QuestKeyTab = QuestKeyState | 'favorites'
@@ -216,7 +217,7 @@ export function QuestKeysPage() {
           <div className="quest-key-head">
             <span className="quest-key-picture">{row.item.iconUrl ? <img src={row.item.iconUrl} alt="" loading="lazy" /> : <KeyRound size={22} aria-hidden="true" />}</span>
             <div className="quest-key-title">
-              <strong>{uiText(row.item.name)}</strong>
+              <strong {...copyNameProps(uiText(row.item.name))}>{uiText(row.item.name)}</strong>
               {row.mapIds.length > 0 && <small>{row.mapIds.map(mapName).join(' · ')}</small>}
             </div>
             {stateTag && <span className={`tag ${stateTag.tone}`}>{uiText(stateTag.label)}</span>}
@@ -250,7 +251,7 @@ export function QuestKeysPage() {
         const left = uses.get(id)
         return <li key={id}>
           <span className="quest-key-picture">{item?.iconUrl ? <img src={item.iconUrl} alt="" loading="lazy" /> : <KeyRound size={20} aria-hidden="true" />}</span>
-          <span className="quest-keys-stash-name"><strong>{uiText(item?.name ?? id)}</strong></span>
+          <span className="quest-keys-stash-name"><strong {...(item ? copyNameProps(uiText(item.name)) : {})}>{uiText(item?.name ?? id)}</strong></span>
           {max !== undefined && left !== undefined && <small className="quest-keys-other-uses">{left} / {max}</small>}
           {pieces(id, uiText(item?.name ?? id))}
         </li>

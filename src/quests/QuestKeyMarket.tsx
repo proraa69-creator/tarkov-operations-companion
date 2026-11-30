@@ -6,6 +6,7 @@ import { fleaQuote, fleaRenewedAt } from '../domain/itemPrices'
 import type { Item, RaidMode, Trader } from '../domain/types'
 import { uiText } from '../i18n/renderText'
 import { formatPrice, timeAgo } from '../shared/format'
+import { copyNameProps } from '../components/copyName'
 
 /**
  * «Ключи для квестов»: a key's flea price and its barters (owner, 07.11.2026: «слева от нее будет писаться цена, актуальная… цены
@@ -57,7 +58,7 @@ export function QuestKeyBarterDialog({ item, barters, partOf, traderOf, loyalty,
         <h2 id={titleId}>{uiText('Бартер')}</h2>
         <div className="quest-key-barter-key">
           {item.iconUrl && <img src={item.iconUrl} alt="" />}
-          <strong>{uiText(item.name)}</strong>
+          <strong {...copyNameProps(uiText(item.name))}>{uiText(item.name)}</strong>
         </div>
         <ul className="quest-key-barters">
           {sorted.map((barter) => {

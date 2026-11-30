@@ -119,7 +119,7 @@ function TierTile({ row, metric, facts, needs, onOpen, missing, onMissing, visor
     <div className="tier-card">
       <div className="tier-card-head">
         <span className={`tier-card-badge tier-${row.tier.toLowerCase()}`}>{row.tier}</span>
-        <strong>{uiText(row.item.name)}</strong>
+        <strong {...copyNameProps(uiText(row.item.name))}>{uiText(row.item.name)}</strong>
       </div>
       <div className={`tier-card-picture${weapon ? ' is-weapon' : ''}${visor ? ' has-visor' : ''}`}>
         {url ? <img src={url} alt="" /> : <span className="tier-no-icon" />}
