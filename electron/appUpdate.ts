@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { closeSync, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs'
+import { closeSync, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
@@ -368,6 +368,9 @@ async function backgroundOnce(byClick = false) {
   // Without «Автообновление», not while the game runs: the download and the archive's rebuild would take the PC from it
   // (see the top); the top bar offers it by hand instead. With it, the raid gate above is the only one.
   if (!byClick && !updateSettings().autoInstall && await gameBlocksBackground()) { if (status.state === 'available' && !status.heldByGame) set({ ...status, heldByGame: true }); return }
+  // The whole exe of a fresh release: not by every copy in the same minutes (wholeDownloadAt); a later check takes it.
+  const kept = parts ? null : downloaded?.build === target.build && existsSync(downloaded.file) ? downloaded.file : keptDownload(target)
+  if (!parts && !kept && !byClick && Date.now() < wholeDownloadAt(target.build)) return
   const quiet = { background: true }
   set({ state: 'downloading', ...base, progress: 0, ...quiet })
   try {
@@ -400,7 +403,7 @@ async function backgroundOnce(byClick = false) {
       // Switched on for the next start only with «Автообновление»; otherwise it waits for «Установить обновление».
       if (updateSettings().autoInstall) activate(delta)
     } else {
-      const file = downloaded?.build === target.build && existsSync(downloaded.file) ? downloaded.file : keptDownload(target) ?? await download(target, quiet)
+      const file = kept ?? await download(target, quiet)
       downloaded = { file, build: target.build, size: target.size, sha256: target.sha256 }
     }
     nextStartBuild = target.build
@@ -423,6 +426,27 @@ export async function downloadUpdate() {
   background = backgroundOnce(true).finally(() => { background = null })
   await background
   return status
+}
+
+/**
+ * When this copy may start the background download of a release's whole exe or installer (ms since 1970). A release
+ * parts cannot bring (another Electron, 0.6.0.358: owner, 01.12.2026, «низкая скорость скачивания с сервера») was
+ * taken by every open copy within one check (5 minutes) — 50+ downloads of ~300 MB sharing the server's channel. Each
+ * copy now waits a random part of WHOLE_SPREAD_MS from the release's build time (the build number), so the downloads
+ * spread over an hour after it; a copy that sees the release later goes at once, and none waits longer than that from
+ * the moment it saw it (a PC clock far behind). Parts, a click and the startup installation never wait.
+ */
+const WHOLE_SPREAD_MS = 60 * 60_000
+const wholeStarts = new Map<number, number>()
+
+export function wholeDownloadAt(build: number, now = Date.now(), random = Math.random) {
+  let at = wholeStarts.get(build)
+  if (at === undefined) {
+    const offset = Math.floor(random() * WHOLE_SPREAD_MS)
+    at = Math.min(build + offset, now + offset)
+    wholeStarts.set(build, at)
+  }
+  return at
 }
 
 async function stageInBackground(target: Remote, delta: DeltaInfo) {
@@ -645,6 +669,8 @@ async function download(target: Remote, extra: Partial<UpdateStatus> = {}) {
   const base = { version: target.version, commit: target.commit, ...extra }
   if (firstCheck) { clearTimeout(firstCheck); firstCheck = null }
   set({ state: 'downloading', ...base, progress: 0 })
+  // The owner's exe comes by a one-time link: no second request for it, so neither resumed nor retried.
+  const resumable = !target.owner
   try {
     let url = `${source}${target.setup ? SETUP_FILE_PATH : '/download/windows'}`
     if (target.owner) {
@@ -653,30 +679,133 @@ async function download(target: Remote, extra: Partial<UpdateStatus> = {}) {
       if (link.size !== target.size) throw new Error('На сервере уже другой выпуск, попробуйте ещё раз')
       url = link.url
     }
-    const response = await fetch(url, { signal: AbortSignal.timeout(30 * 60_000) })
-    if (!response.ok || !response.body) throw new Error(`Сервер не отдал файл: HTTP ${response.status}`)
-    const hash = createHash('sha256')
     const report = downloadReporter(base)
-    let received = 0
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await fetchWhole(url, partial, target, report, resumable)
+        break
+      } catch (error) {
+        if (!resumable || !retriable(error) || attempt >= RESUME_ATTEMPTS) throw error
+        console.warn(`Raid OS: the download broke off (${failure(error)}), resuming`)
+        await new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS[attempt - 1] ?? RESUME_WAIT_MS[RESUME_WAIT_MS.length - 1]))
+      }
+    }
+    set({ state: 'downloading', ...base, progress: 100, phase: 'verifying' })
+    if (!fileMatches(partial, target.size, target.sha256)) throw new DownloadError('Файл обновления повреждён, попробуйте ещё раз')
+    await rm(resumeMarker(partial), { force: true }).catch(() => {})
+    return partial
+  } catch (error) {
+    // A connection that broke off keeps what came (and what it belongs to) for the next attempt; a damaged or foreign
+    // file, or the owner's one-time download, goes.
+    if (!resumable || !retriable(error)) {
+      await rm(partial, { force: true }).catch(() => {})
+      await rm(resumeMarker(partial), { force: true }).catch(() => {})
+    }
+    if (downloaded?.file === partial) downloaded = null
+    throw error
+  }
+}
+
+/**
+ * The whole exe or installer is ~300 MB; right after a release that cannot come in parts every copy takes it at once
+ * and the server's channel is shared by all of them (owner, 01.12.2026: «низкая скорость скачивания с сервера» — 0.6.0.358,
+ * another Electron: ~120 Mbit/s for 50+ copies, ~200 KB/s each). So a download is not cut after a fixed time but only
+ * when nothing came for RESUME_STALL_MS, and a connection that broke off goes on from the byte it reached (Range, checked
+ * by If-Range against the file the first part came from) — at once a few times, and on the next attempt from the same
+ * file (its resume marker says which release it belongs to).
+ */
+const RESUME_STALL_MS = 60_000
+const RESUME_ATTEMPTS = 5
+const RESUME_WAIT_MS = [2_000, 5_000, 15_000, 30_000]
+
+/** Not worth another try: damaged data, a refused request, or the folder that cannot be written. */
+class DownloadError extends Error {}
+
+function retriable(error: unknown) {
+  if (error instanceof DownloadError) return false
+  const code = (error as { code?: unknown } | null)?.code
+  return !(typeof code === 'string' && /^(EPERM|EACCES|ENOSPC|EROFS|EISDIR)$/.test(code))
+}
+
+function resumeMarker(partial: string) {
+  return `${partial}.part.json`
+}
+
+interface ResumeMarker { build: number; size: number; sha256: string; etag?: string }
+
+/** The bytes of this very release already in `partial` (0, and whatever is there removed, for any other file). */
+function resumeFrom(partial: string, target: Remote): { offset: number; etag?: string } {
+  try {
+    const marker = JSON.parse(readFileSync(resumeMarker(partial), 'utf8')) as Partial<ResumeMarker>
+    const size = existsSync(partial) ? statSync(partial).size : 0
+    if (marker.build === target.build && marker.size === target.size && marker.sha256 === target.sha256 && size > 0 && size < target.size) {
+      return { offset: size, ...(typeof marker.etag === 'string' && marker.etag ? { etag: marker.etag } : {}) }
+    }
+  } catch { /* no marker: nothing to resume */ }
+  rmSync(partial, { force: true })
+  rmSync(resumeMarker(partial), { force: true })
+  return { offset: 0 }
+}
+
+/** One request: the whole file, or the rest of it after what an earlier one left. */
+async function fetchWhole(url: string, partial: string, target: Remote, report: (done: number, total: number) => void, resumable: boolean) {
+  const from = resumable ? resumeFrom(partial, target) : { offset: 0 }
+  const controller = new AbortController()
+  let stall: NodeJS.Timeout | null = null
+  const watch = () => {
+    if (stall) clearTimeout(stall)
+    stall = setTimeout(() => controller.abort(new Error('Сервер перестал отдавать файл')), RESUME_STALL_MS)
+  }
+  watch()
+  try {
+    const headers: Record<string, string> = from.offset ? { range: `bytes=${from.offset}-`, ...(from.etag ? { 'if-range': from.etag } : {}) } : {}
+    const response = await fetch(url, { signal: controller.signal, headers })
+    let offset = 0
+    if (from.offset && response.status === 206) {
+      // Exactly the rest of a file of this size; anything else starts the file again.
+      const range = /^bytes (\d+)-\d+\/(\d+)$/.exec(response.headers.get('content-range') ?? '')
+      if (!range || Number(range[1]) !== from.offset || Number(range[2]) !== target.size) {
+        rmSync(partial, { force: true })
+        rmSync(resumeMarker(partial), { force: true })
+        throw new Error('Сервер отдал не ту часть файла')
+      }
+      offset = from.offset
+    } else if (!response.ok || response.status === 206) {
+      // 416: the kept part does not fit the file the server has now; the next try starts it again.
+      if (response.status === 416) { rmSync(partial, { force: true }); rmSync(resumeMarker(partial), { force: true }) }
+      throw response.status >= 500 || response.status === 408 || response.status === 429 || response.status === 416
+        ? new Error(`Сервер не отдал файл: HTTP ${response.status}`)
+        : new DownloadError(`Сервер не отдал файл: HTTP ${response.status}`)
+    }
+    if (!response.body) throw new Error('Сервер не отдал файл')
+    if (resumable) {
+      const etag = response.headers.get('etag')
+      const marker: ResumeMarker = { build: target.build, size: target.size, sha256: target.sha256, ...(etag && !etag.startsWith('W/') ? { etag } : {}) }
+      // Kept from an earlier part when this one has none: If-Range still checks the file a resumed part comes from.
+      if (offset && from.etag && !marker.etag) marker.etag = from.etag
+      writeFileSync(resumeMarker(partial), JSON.stringify(marker))
+    }
+    let received = offset
+    report(received, target.size)
     // pipeline closes the writer even if the connection fails, allowing a clean retry on Windows.
     await pipeline(
       Readable.fromWeb(response.body as import('node:stream/web').ReadableStream<Uint8Array>),
       new Transform({ transform(chunk: Buffer, _encoding, callback) {
         received += chunk.length
-        if (received > target.size) { callback(new Error('Файл обновления повреждён, попробуйте ещё раз')); return }
-        hash.update(chunk)
+        if (received > target.size) { callback(new DownloadError('Файл обновления повреждён, попробуйте ещё раз')); return }
+        watch()
         report(received, target.size)
         callback(null, chunk)
       } }),
-      createWriteStream(partial, { mode: 0o600 }),
+      createWriteStream(partial, { mode: 0o600, flags: offset ? 'a' : 'w' }),
+      // The stall watch ends the body too, not only the request (a stream that just stops sending).
+      { signal: controller.signal },
     )
-    set({ state: 'downloading', ...base, progress: 100, phase: 'verifying' })
-    if (received !== target.size || hash.digest('hex') !== target.sha256) throw new Error('Файл обновления повреждён, попробуйте ещё раз')
-    return partial
-  } catch (error) {
-    await rm(partial, { force: true }).catch(() => {})
-    if (downloaded?.file === partial) downloaded = null
-    throw error
+    // The body ended without an error but short: the server has another, smaller file (a connection that breaks off fails
+    // the pipeline instead) — no point in asking for its rest.
+    if (received !== target.size) throw new DownloadError('Файл обновления повреждён, попробуйте ещё раз')
+  } finally {
+    if (stall) clearTimeout(stall)
   }
 }
 
@@ -741,6 +870,8 @@ export async function installFromPortable(): Promise<UpdateStatus> {
 export function fileMatches(file: string, size: number, sha256: string) {
   let fd: number | null = null
   try {
+    // A part kept for resuming (fetchWhole) is never read whole just to learn it is not done.
+    if (statSync(file).size !== size) return false
     fd = openSync(file, 'r')
     const hash = createHash('sha256')
     const buffer = Buffer.allocUnsafe(1024 * 1024)

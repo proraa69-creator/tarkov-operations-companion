@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash, sign } from 'node:crypto'
-import { existsSync, mkdtempSync, readdirSync, unlinkSync, rmdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,19 +22,42 @@ const realOs = await vi.importActual<typeof import('node:os')>('node:os')
 const bytes = Buffer.from('MZ verified update')
 let remoteBuild: number
 let raidOnDownload: boolean
-let interrupted: boolean
-const fetchMock = vi.fn(async (url: string) => {
+/** How many of the next requests for the exe break off after its first bytes (or, `stalls`, stop sending them). */
+let breaks: number
+let stalls: boolean
+/** The Range and If-Range of each request for the exe: a broken download goes on from the byte it reached. */
+let ranges: Array<{ range: string | null; ifRange: string | null }>
+const ETAG = '"6b0dba68-12"'
+/** Real time, for the file system the fake timers do not drive. */
+const realSetTimeout = globalThis.setTimeout
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url.includes('/download/version.json')) {
     const { canonicalUpdatePayload } = await import('./updateManifest')
     const fields = { edition: 'client' as const, version: '0.5.4', build: remoteBuild, commit: 'new', size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
     return new Response(JSON.stringify({ ...fields, signature: sign(null, Buffer.from(canonicalUpdatePayload(fields)), keys.privateKey).toString('base64') }))
   }
   if (raidOnDownload) env.raid = true
-  if (interrupted) return new Response(new ReadableStream({
-    start(controller) { controller.enqueue(new Uint8Array(bytes.subarray(0, 4))) },
-    pull(controller) { controller.error(new Error('Connection interrupted')) },
-  }))
-  return new Response(new Uint8Array(bytes))
+  const headers = new Headers(init?.headers)
+  ranges.push({ range: headers.get('range'), ifRange: headers.get('if-range') })
+  const from = Number(/^bytes=(\d+)-$/.exec(headers.get('range') ?? '')?.[1] ?? 0)
+  const rest = bytes.subarray(from)
+  const answer = from
+    ? { status: 206, headers: { etag: ETAG, 'content-range': `bytes ${from}-${bytes.length - 1}/${bytes.length}` } }
+    : { status: 200, headers: { etag: ETAG } }
+  if (breaks > 0) {
+    breaks -= 1
+    return new Response(new ReadableStream({
+      start(controller) { controller.enqueue(new Uint8Array(rest.subarray(0, 4))) },
+      // The first bytes reach the file before the connection breaks (or, stalling, nothing more ever comes).
+      async pull(controller) {
+        if (stalls) return new Promise<void>(() => {})
+        const part = `${process.env.PORTABLE_EXECUTABLE_FILE}.update`
+        while (!existsSync(part) || statSync(part).size < from + Math.min(4, rest.length)) await new Promise((resolve) => realSetTimeout(resolve, 5))
+        controller.error(new Error('Connection interrupted'))
+      },
+    }), answer)
+  }
+  return new Response(new Uint8Array(rest), answer)
 })
 
 beforeEach(() => {
@@ -49,7 +72,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   remoteBuild = 200
   raidOnDownload = false
-  interrupted = false
+  breaks = 0
+  stalls = false
+  ranges = []
 })
 afterEach(() => {
   vi.clearAllTimers()
@@ -58,6 +83,7 @@ afterEach(() => {
   rmdirSync(env.dir)
   delete process.env.PORTABLE_EXECUTABLE_FILE
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 /** Offered only: launched during a raid, so nothing is downloaded in the background; the raid then ends. */
 async function offered() {
@@ -73,6 +99,13 @@ async function launch(autoCheck = true, autoInstall = true) {
   updater.startUpdateChecks(() => {}, { inRaid: async () => env.raid })
   await vi.advanceTimersByTimeAsync(3000)
   return updater
+}
+/** Lets fake time pass in small steps until `work` settles (a retry's wait is set only once the break is noticed). */
+async function settle<T>(work: Promise<T>, stepMs = 500, maxMs = 5 * 60_000) {
+  let done = false
+  void work.finally(() => { done = true }).catch(() => {})
+  for (let passed = 0; !done && passed < maxMs; passed += stepMs) await vi.advanceTimersByTimeAsync(stepMs)
+  return work
 }
 const downloads = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/download/windows')).length
 
@@ -110,6 +143,7 @@ describe('desktop update policy', () => {
     expect(env.quit).not.toHaveBeenCalled()
     // Later checks neither download it again nor restart.
     await vi.advanceTimersByTimeAsync(10 * 60_000)
+    console.log('DBG', JSON.stringify(fetchMock.mock.calls.map(([u]) => u)), JSON.stringify(ranges))
     expect(downloads()).toBe(1)
     expect(env.quit).not.toHaveBeenCalled()
   })
@@ -250,16 +284,70 @@ describe('desktop update policy', () => {
     expect(env.spawn).toHaveBeenCalledOnce()
     expect(env.quit).toHaveBeenCalled()
   })
-  it('an interrupted download leaves no partial file or restart and can be retried', async () => {
+  // Owner, 01.12.2026: «низкая скорость скачивания с сервера» — a download that broke off is not started again from zero.
+  it('a download that broke off goes on from the byte it reached, from the same file', async () => {
     const updater = await offered()
-    interrupted = true
-    await updater.installUpdate()
+    breaks = 1
+    await settle(updater.installUpdate())
+    expect(updater.updateStatus().state).toBe('installing')
+    expect(ranges).toEqual([{ range: null, ifRange: null }, { range: 'bytes=4-', ifRange: ETAG }])
+    expect(existsSync(`${process.env.PORTABLE_EXECUTABLE_FILE}.update.part.json`)).toBe(false)
+    expect(env.quit).toHaveBeenCalledOnce()
+  })
+  it('a server that stops sending is asked again after a minute without data, for the rest only', async () => {
+    const updater = await offered()
+    breaks = 1
+    stalls = true
+    const installing = updater.installUpdate()
+    await vi.advanceTimersByTimeAsync(55_000)
+    expect(ranges).toHaveLength(1)
+    await settle(installing)
+    expect(ranges.map(({ range }) => range)).toEqual([null, 'bytes=4-'])
+    expect(updater.updateStatus().state).toBe('installing')
+  })
+  it('still broken after every try: no restart, and the next attempt takes only the rest', async () => {
+    const updater = await offered()
+    breaks = 5
+    await settle(updater.installUpdate())
     expect(updater.updateStatus().state).toBe('error')
-    expect(existsSync(`${process.env.PORTABLE_EXECUTABLE_FILE}.update`)).toBe(false)
+    expect(ranges).toHaveLength(5)
+    expect(existsSync(`${process.env.PORTABLE_EXECUTABLE_FILE}.update`)).toBe(true)
     expect(env.quit).not.toHaveBeenCalled()
-    interrupted = false
     await updater.installUpdate()
+    expect(ranges.at(-1)?.range).toMatch(/^bytes=[1-9]\d*-$/)
+    expect(ranges.at(-1)?.ifRange).toBe(ETAG)
     expect(updater.updateStatus().state).toBe('installing')
     expect(env.quit).toHaveBeenCalledOnce()
+  })
+  it('a part of another release is never resumed: the file comes whole', async () => {
+    const updater = await offered()
+    writeFileSync(`${process.env.PORTABLE_EXECUTABLE_FILE}.update`, 'MZ v')
+    writeFileSync(`${process.env.PORTABLE_EXECUTABLE_FILE}.update.part.json`, JSON.stringify({ build: 199, size: bytes.length, sha256: 'a'.repeat(64) }))
+    await updater.installUpdate()
+    expect(ranges).toEqual([{ range: null, ifRange: null }])
+    expect(updater.updateStatus().state).toBe('installing')
+  })
+  // Owner, 01.12.2026: 0.6.0.358 (another Electron) was taken whole by every open copy within five minutes.
+  it('the whole exe of a fresh release is downloaded in the background at a random moment of the hour after it', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    remoteBuild = Date.now()
+    const updater = await launch(true, false)
+    expect(updater.updateStatus()).toMatchObject({ state: 'available' })
+    expect(downloads()).toBe(0)
+    await vi.advanceTimersByTimeAsync(25 * 60_000)
+    expect(downloads()).toBe(0)
+    // The check half an hour after the build takes it (just past it: the fake clock must not outrun the real download).
+    await vi.advanceTimersByTimeAsync(5 * 60_000 + 1_000)
+    await vi.waitFor(() => expect(updater.updateStatus()).toMatchObject({ state: 'available', ready: true }))
+    expect(downloads()).toBe(1)
+  })
+  it('the spread: a fresh release waits up to an hour, a later one or a PC clock far behind never longer than from now', async () => {
+    const { wholeDownloadAt } = await import('./appUpdate')
+    const now = 1_796_061_494_908
+    expect(wholeDownloadAt(now, now, () => 0.25)).toBe(now + 15 * 60_000)
+    // The same release keeps its moment.
+    expect(wholeDownloadAt(now, now + 1, () => 0.9)).toBe(now + 15 * 60_000)
+    expect(wholeDownloadAt(now - 2 * 60 * 60_000, now, () => 0.99)).toBeLessThan(now)
+    expect(wholeDownloadAt(now + 5 * 60 * 60_000, now, () => 0.5)).toBe(now + 30 * 60_000)
   })
 })
