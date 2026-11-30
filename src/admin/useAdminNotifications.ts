@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { adminApi, type AdminPayment, type PaymentStatus } from './adminApi'
+import { addNotice } from './adminNoticeLog'
 
 const SNAPSHOT_KEY = 'raidos-owner-mobile-notifications-v1'
 /** Every 20 s while the app is open (owner, 20.10.2026: «каждые 10–30 секунд»); iOS stops timers in the background. */
@@ -37,8 +38,12 @@ declare global {
   interface Window { raidosAdminDesktop?: AdminDesktopBridge }
 }
 
-/** `reportId`: tapping it opens that report in «Отчёты». */
-async function notify(title: string, body: string, kind: AdminNoticeKind, reportId?: number) {
+/**
+ * `reportId`: tapping it opens that report in «Отчёты»; `accountId`: that player's chat. Each is kept in «Уведомления»
+ * (src/admin/adminNoticeLog.ts) before it is shown.
+ */
+async function notify(title: string, body: string, kind: AdminNoticeKind, reportId?: number, accountId?: string) {
+  addNotice({ title: title.replace(/^Raid OS · /, ''), body, kind, ...(reportId ? { reportId } : {}), ...(accountId ? { accountId } : {}) })
   const desktop = typeof window !== 'undefined' ? window.raidosAdminDesktop : undefined
   if (desktop) {
     desktop.notify({ title, body, kind, ...(reportId ? { reportId } : {}) })
@@ -92,7 +97,9 @@ export function useAdminNotifications(enabled: boolean) {
         // the number knows nothing about it, so nothing is announced on its account.
         if (newest && next.latestReport > previous.latestReport) await notify(`Raid OS · ${newest.kind === 'idea' ? 'Новое предложение' : 'Новый отчёт'} №${newest.id}`, newest.topic, 'report', newest.id)
         const newChats = Math.max(0, next.unreadChats - previous.unreadChats)
-        if (newChats) await notify('Raid OS · Новое сообщение', newChats === 1 ? 'Пользователь написал в чат' : `Новых непрочитанных чатов: ${newChats}`, 'chat')
+        // The chat that has just been written to: its notification in «Уведомления» opens it.
+        const written = chats.threads?.[0]?.unread ? chats.threads[0] : undefined
+        if (newChats) await notify('Raid OS · Новое сообщение', newChats === 1 ? 'Пользователь написал в чат' : `Новых непрочитанных чатов: ${newChats}`, 'chat', undefined, newChats === 1 ? written?.accountId : undefined)
         for (const payment of [...paymentList.payments].reverse()) {
           const notice = paymentNotice(payment, previous.payments[payment.id])
           if (notice) await notify(notice.title, notice.body, notice.kind)

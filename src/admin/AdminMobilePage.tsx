@@ -4,7 +4,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
-  Activity, ArrowLeft, BellRing, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, CreditCard, Flag, Gift, ImagePlus, LayoutGrid, LineChart, LoaderCircle,
+  Activity, ArrowLeft, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, CreditCard, Flag, Gift, ImagePlus, LayoutGrid, LineChart, LoaderCircle,
   Maximize2, Megaphone, MessagesSquare, MessageSquareWarning, Newspaper, Paperclip, Power, Radio, RefreshCw, Search, Send, Shield, ShieldCheck, Smartphone, Sticker, Trash2, UserPlus, UserRound, Users, Wifi, WifiOff, X,
 } from 'lucide-react'
 import { uiLabel, uiText } from '../i18n/renderText'
@@ -23,7 +23,8 @@ import {
 } from './adminApi'
 import { ReportsTable } from '../reports/ReportsTable'
 import { REPORT_WORK_LABELS, type ReportTableView } from '../shared/reportWork'
-import { OPEN_REPORT_EVENT } from './useAdminNotifications'
+import { OPEN_REPORT_EVENT, type AdminNoticeKind } from './useAdminNotifications'
+import { clearNotices, markNoticesSeen, unseenCount, useNoticeLog, type SavedNotice } from './adminNoticeLog'
 import { count, dateOnly, dateTime, errorText, money, PLAN_IDS, PLAN_LABEL } from './adminFormat'
 import { AdminEmpty, AdminLoading, PaymentRow } from './adminShared'
 import { RegistrationsBlock } from './AdminRegistrations'
@@ -60,7 +61,7 @@ const PROGRAM_BUTTONS: ReadonlyArray<{ id: ProgramSheet; label: string; icon: ty
  * The admin app's sections, one bottom bar (owner, 20.10.2026: «снизу панель управления: сводка, платежи, пользователи,
  * заявки, чаты»; 05.11.2026: «блок заявки переделай на блок отчеты»); the app opens on «Сводка».
  */
-type Section = 'summary' | 'payments' | 'users' | 'requests' | 'chats'
+type Section = 'summary' | 'payments' | 'users' | 'requests' | 'chats' | 'alerts'
 /**
  * How often the open app looks for new requests and chat messages (the red dots of the bottom bar): with the
  * notifications' 20 s (useAdminNotifications.ts), so both share one request (adminApi.ts).
@@ -163,6 +164,16 @@ export function AdminMobilePage() {
   const [referrals, setReferrals] = useState(() => adminKept(adminPaths.referrals('', 'invited')) !== null)
   // «Стримеры» → красный счётчик новых заявок на вывод (owner, 25.11.2026).
   const [payoutPending, setPayoutPending] = useState(0)
+  // «Уведомления» under «Чаты» (owner, 01.12.2026): every notification kept, the new ones counted in a red circle. While the
+  // section is open nothing stays new; what was new when it opened stays marked until it is left.
+  const noticeLog = useNoticeLog()
+  const [noticesSeenAt, setNoticesSeenAt] = useState(0)
+  useEffect(() => {
+    if (section !== 'alerts') return
+    setNoticesSeenAt((value) => value || noticeLog.seenAt || 1)
+    markNoticesSeen()
+  }, [section, noticeLog])
+  useEffect(() => { if (section !== 'alerts') setNoticesSeenAt(0) }, [section])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search), 300)
@@ -361,6 +372,7 @@ export function AdminMobilePage() {
     { id: 'users', label: 'Пользователи', icon: Users },
     { id: 'requests', label: 'Отчёты', icon: MessageSquareWarning, badge: badges?.requests },
     { id: 'chats', label: 'Чаты', icon: MessagesSquare, badge: badges?.chats },
+    { id: 'alerts', label: 'Уведомления', icon: Bell, badge: unseenCount(noticeLog) },
   ]
   const current = TABS.find((tab) => tab.id === section)!
   const stale = shown.data && shown.error ? shown : overview.data && overview.error ? overview : null
@@ -408,7 +420,13 @@ export function AdminMobilePage() {
         <OnlineStatsBlock data={online.data} />
         <RegistrationsBlock refreshKey={version} />
         <p className="admin-summary-note">{uiText('Время — по Бангкоку (UTC+7). Выданные вручную дни подписки не считаются выручкой.')}</p>
-      </> : !shown.data ? (shown.error ? <AdminFailure text={shown.error} onRetry={refresh} /> : <AdminLoading />)
+      </> : section === 'alerts' ? (
+        <NoticesSection log={noticeLog} newSince={noticesSeenAt} onOpen={(notice) => {
+          if (notice.kind === 'report' && notice.reportId) openReportRow(notice.reportId)
+          else if (notice.kind === 'chat' && notice.accountId) openChat(notice.accountId)
+          else setSection(NOTICE_SECTION[notice.kind])
+        }} />
+      ) : !shown.data ? (shown.error ? <AdminFailure text={shown.error} onRetry={refresh} /> : <AdminLoading />)
         : section === 'users' && users.data ? (
           <UsersSection users={users.data.users} total={users.data.total} region={userRegion} regions={users.data.regions} filter={userFilter} search={search} onRegion={setUserRegion} onFilter={setUserFilter} onSearch={setSearch} onOpen={openUser} />
         ) : section === 'payments' && payments.data ? (
@@ -461,6 +479,33 @@ export function AdminMobilePage() {
       {sheet && PROGRAM_BUTTONS.some((entry) => entry.id === sheet) && <Suspense fallback={<div className="admin-sheet-backdrop"><AdminLoading /></div>}><AdminProgramSheet id={sheet as ProgramSheet} request={adminApi.ownerRequest} onClose={() => setSheet(null)} /></Suspense>}
     </div>
   )
+}
+
+/** Where a notification of each kind leads when it has no report or chat of its own. */
+const NOTICE_SECTION: Record<AdminNoticeKind, Section> = { payment: 'payments', attempt: 'payments', chat: 'chats', report: 'requests', account: 'users', info: 'summary' }
+const NOTICE_ICON: Record<AdminNoticeKind, typeof Bell> = { payment: CreditCard, attempt: CreditCard, chat: MessagesSquare, report: MessageSquareWarning, account: UserPlus, info: Bell }
+const NOTICE_TONE: Record<AdminNoticeKind, string> = { payment: 'succeeded', attempt: 'pending', chat: 'pending', report: 'pending', account: 'succeeded', info: '' }
+
+/** «Уведомления»: what came, newest first; a tap leads to what it is about. */
+function NoticesSection({ log, newSince, onOpen }: { log: { items: SavedNotice[] }; newSince: number; onOpen: (notice: SavedNotice) => void }) {
+  return <section className="admin-block admin-notices-block">
+    {log.items.length > 0 && <div className="admin-notices-head">
+      <span>{uiText(`Всего: ${log.items.length}`)}</span>
+      <button type="button" className="button small ghost" onClick={() => { if (window.confirm(uiText('Удалить все уведомления с этого устройства?'))) clearNotices() }}><Trash2 size={15} />{uiText('Очистить')}</button>
+    </div>}
+    <div className="admin-list admin-notice-list">
+      {log.items.map((notice) => {
+        const Icon = NOTICE_ICON[notice.kind]
+        return <button type="button" key={notice.id} className={`admin-user-row admin-notice-row${newSince && notice.at > newSince ? ' is-new' : ''}`} onClick={() => onOpen(notice)}>
+          <span className={`admin-payment-icon ${NOTICE_TONE[notice.kind]}`}><Icon size={18} /></span>
+          <span className="admin-row-copy"><strong>{uiText(notice.title)}</strong><small>{notice.body}</small></span>
+          <span className="admin-row-side"><small>{dateTime(new Date(notice.at).toISOString())}</small></span>
+          <ChevronRight size={17} />
+        </button>
+      })}
+      {!log.items.length && <AdminEmpty text="Уведомлений пока нет" />}
+    </div>
+  </section>
 }
 
 /** Nothing to show and no answer from the server: what happened and «Повторить». */

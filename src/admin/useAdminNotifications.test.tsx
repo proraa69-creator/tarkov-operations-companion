@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   users: 10,
   reports: [] as Array<{ id: number; kind: string; topic: string }>,
   unread: 0,
+  threads: [] as Array<{ accountId: string; unread: number }>,
   payments: [] as Array<{ id: string; status: string; amount: number; plan: string; email: string }>,
 }))
 
@@ -13,7 +14,7 @@ vi.mock('./adminApi', () => ({
     overview: async () => ({ users: { total: state.users } }),
     payments: async () => ({ payments: state.payments }),
     bugReports: async () => ({ reports: state.reports, counts: { open: state.reports.length } }),
-    supportThreads: async () => ({ unread: state.unread }),
+    supportThreads: async () => ({ unread: state.unread, threads: state.threads }),
   },
 }))
 
@@ -28,7 +29,7 @@ describe('the Windows admin app\'s notifications', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     localStorage.clear()
-    Object.assign(state, { users: 10, reports: [], unread: 0, payments: [] })
+    Object.assign(state, { users: 10, reports: [], unread: 0, threads: [], payments: [] })
     window.raidosAdminDesktop = { notify, onOpenReport: (listener) => { openReport = listener; return () => { openReport = null } } }
   })
   afterEach(() => {
@@ -54,6 +55,26 @@ describe('the Windows admin app\'s notifications', () => {
       { title: 'Raid OS · Новое сообщение', body: 'Пользователь написал в чат', kind: 'chat' },
       { title: 'Raid OS · Новая оплата', body: '+300 ₽ · 1 месяц · player@example.com', kind: 'payment' },
     ])
+  })
+
+  // Owner, 01.12.2026: «уведомления что бы сохранялись»: each is kept in «Уведомления» with what opens it.
+  it('keeps every notification, newest first, the report and the chat it opens', async () => {
+    const { readNoticeLog, unseenCount } = await import('./adminNoticeLog')
+    renderHook(() => useAdminNotifications(true))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(readNoticeLog().items).toEqual([])
+
+    state.reports = [{ id: 42, kind: 'bug', topic: 'Карта не открывается' }]
+    state.unread = 1
+    state.threads = [{ accountId: 'c'.repeat(24), unread: 1 }]
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000) })
+
+    const log = readNoticeLog()
+    expect(log.items.map(({ title, kind, reportId, accountId }) => ({ title, kind, reportId, accountId }))).toEqual([
+      { title: 'Новое сообщение', kind: 'chat', reportId: undefined, accountId: 'c'.repeat(24) },
+      { title: 'Новый отчёт №42', kind: 'report', reportId: 42, accountId: undefined },
+    ])
+    expect(unseenCount(log)).toBe(2)
   })
 
   it('a click on a report\'s banner opens that report', async () => {

@@ -368,6 +368,47 @@ describe('mobile admin dashboard', () => {
     expect(within(tab('Чаты')).getByText('3')).toBeInTheDocument()
   })
 
+  // Owner, 01.12.2026: «уведомления что бы сохранялись, кнопка уведомления под чатом там все уведомления которые приходят,
+  // если есть новые показывает количество красным кружком с цифрой».
+  it('«Уведомления» under «Чаты»: the kept notifications, the new ones counted until it is opened; a tap leads to them', async () => {
+    const user = userEvent.setup()
+    const { addNotice } = await import('./adminNoticeLog')
+    addNotice({ at: Date.parse('2026-12-01T03:00:00Z'), kind: 'payment', title: 'Новая оплата', body: '+300 ₽ · 1 месяц' })
+    addNotice({ at: Date.parse('2026-12-01T03:05:00Z'), kind: 'chat', title: 'Новое сообщение', body: 'Пользователь написал в чат', accountId: 'c'.repeat(24) })
+    mocks.supportThread.mockResolvedValue({ account: { id: 'c'.repeat(24), email: 'player@example.com' }, messages: [] })
+    render(<AdminMobilePage />)
+    const notices = () => tab('Уведомления')
+    expect(within(notices()).getByText('2')).toBeInTheDocument()
+    expect(notices()).toHaveAccessibleName('Уведомления, новых: 2')
+
+    await user.click(notices())
+    expect(await screen.findByRole('heading', { name: 'Уведомления' })).toBeInTheDocument()
+    const rows = screen.getAllByRole('button', { name: /Новая оплата|Новое сообщение/ })
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('Новое сообщение'), expect.stringContaining('Новая оплата')])
+    expect(rows[0]).toHaveClass('is-new')
+    // Opened: the count is gone, the list stays.
+    await waitFor(() => expect(within(notices()).queryByText('2')).not.toBeInTheDocument())
+
+    // Another comes while the list is open: it is shown, and nothing is counted.
+    act(() => addNotice({ kind: 'account', title: 'Новый аккаунт', body: 'Зарегистрировался новый пользователь' }))
+    expect(await screen.findByText('Новый аккаунт')).toBeInTheDocument()
+    await waitFor(() => expect(notices()).toHaveAccessibleName('Уведомления'))
+
+    await user.click(rows[0]!)
+    await waitFor(() => expect(mocks.supportThread).toHaveBeenCalledWith('c'.repeat(24)))
+  })
+
+  it('«Очистить» in «Уведомления» empties the list after asking', async () => {
+    const user = userEvent.setup()
+    const { addNotice } = await import('./adminNoticeLog')
+    addNotice({ kind: 'report', title: 'Новый отчёт №42', body: 'Карта не открывается', reportId: 42 })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AdminMobilePage />)
+    await user.click(tab('Уведомления'))
+    await user.click(await screen.findByRole('button', { name: 'Очистить' }))
+    expect(await screen.findByText('Уведомлений пока нет')).toBeInTheDocument()
+  })
+
   // Owner, 05.11.2026: «в админ приложении на сайте блок заявки переделай на блок отчеты».
   it('«Отчёты»: the table, the owner\'s buttons, a row opens what else the report holds', async () => {
     const user = userEvent.setup()
