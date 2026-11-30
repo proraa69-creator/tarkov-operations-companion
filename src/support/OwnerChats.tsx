@@ -163,7 +163,7 @@ function OwnerChatView({ accountId, thread, onBack, onProfile, answer }: { accou
         onReact={(message, emoji, on) => react(accountId, message.id, emoji, on)} onReply={setReplying} onEdit={editor.start}
         onDelete={(message) => remove(accountId, message.id)} />
       {report.about && <SupportReportAnswerPlate report={report.about} onCancel={report.cancel} />}
-      <SupportComposer onSend={send} placeholder="Ответ игроку…" autoFocus allowImages allowEmoji allowStickers dropZone={view}
+      <SupportComposer onSend={send} placeholder="Ответ игроку…" autoFocus allowImages allowEmoji allowStickers allowTemplates dropZone={view}
         replyTo={replying} onCancelReply={() => setReplying(null)} editing={editor.editing} onEdit={editor.submit} onCancelEdit={editor.cancel} />
     </section>
   )

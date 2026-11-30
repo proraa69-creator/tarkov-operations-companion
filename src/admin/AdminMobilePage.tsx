@@ -947,7 +947,7 @@ function ChatSheet({ accountId, answer, onClose, onChanged, onOpenProfile, liveT
         <SupportMessageList messages={messages} viewer="owner" otherName={name} loading={loading} error={error} onRetry={() => void load()} emptyText="Сообщений пока нет."
           onReact={react} onReply={setReplying} onEdit={editor.start} onDelete={removeMessage} />
         {report.about && <SupportReportAnswerPlate report={report.about} onCancel={report.cancel} />}
-        <SupportComposer onSend={send} placeholder="Ответ пользователю…" allowImages allowEmoji allowStickers replyTo={replying} onCancelReply={() => setReplying(null)}
+        <SupportComposer onSend={send} placeholder="Ответ пользователю…" allowImages allowEmoji allowStickers allowTemplates replyTo={replying} onCancelReply={() => setReplying(null)}
           editing={editor.editing} onEdit={editor.submit} onCancelEdit={editor.cancel} />
         <button type="button" className="button danger admin-delete-chat" disabled={deleting} onClick={() => void remove()}>{deleting ? <LoaderCircle size={16} className="spin" /> : <Trash2 size={16} />}{uiText(deleting ? 'Удаляем…' : 'Удалить чат с сервера')}</button>
         <small className="admin-delete-note">{uiText('После удаления переписка не хранится в рабочей базе и не попадает в управляемые резервные копии.')}</small>
