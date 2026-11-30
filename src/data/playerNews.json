@@ -1,5 +1,109 @@
 [
   {
+    "version": "0.6.0.357",
+    "date": "2026-11-30",
+    "items": [
+      {
+        "kind": "changed",
+        "ru": "«Квесты»: новый вид — список по торговцам и широкая карточка задания с целями и фото мест",
+        "en": "«Quests»: a new look — a list by trader and a wide task card with objectives and place photos",
+        "de": "«Aufgaben»: neues Aussehen — Liste nach Händlern und breite Aufgabenkarte mit Zielen und Ortsfotos",
+        "ja": "「タスク」：新しい表示 — 商人ごとのリストと、目標と場所の写真付きの大きなタスクカード",
+        "zh": "「任务」：新外观 — 按商人分组的列表和带目标与地点照片的宽任务卡",
+        "pl": "«Zadania»: nowy wygląd — lista według handlarzy i szeroka karta zadania z celami i zdjęciami miejsc",
+        "es": "«Misiones»: nuevo aspecto — lista por comerciante y una ficha amplia con objetivos y fotos de lugares",
+        "pt": "«Missões»: novo visual — lista por comerciante e um cartão largo com objetivos e fotos dos locais",
+        "fr": "«Quêtes» : nouvel aspect — liste par marchand et grande fiche avec objectifs et photos des lieux",
+        "ko": "「임무」: 새 디자인 — 상인별 목록과 목표·장소 사진이 있는 넓은 임무 카드",
+        "tr": "«Görevler»: yeni görünüm — tüccara göre liste ve hedefler ile yer fotoğraflı geniş görev kartı"
+      },
+      {
+        "kind": "added",
+        "ru": "«Задания для Каппы»: нажмите задание — откроется вся цепочка квестов к нему",
+        "en": "«Kappa tasks»: click a task to see the whole chain of quests leading to it",
+        "de": "«Kappa-Aufgaben»: Klicke eine Aufgabe an, um die ganze Questkette dorthin zu sehen",
+        "ja": "「Kappaのタスク」：タスクを押すと、そこに至るクエストの流れがすべて表示されます",
+        "zh": "「Kappa 任务」：点击任务即可查看通往它的完整任务链",
+        "pl": "«Zadania do Kappy»: kliknij zadanie, aby zobaczyć cały łańcuch prowadzących do niego questów",
+        "es": "«Misiones para Kappa»: pulsa una misión para ver toda la cadena que lleva a ella",
+        "pt": "«Missões para Kappa»: clique numa missão para ver toda a cadeia que leva até ela",
+        "fr": "«Quêtes pour Kappa» : cliquez une quête pour voir toute la chaîne qui y mène",
+        "ko": "「카파 임무」: 임무를 누르면 그 임무로 이어지는 전체 퀘스트 흐름이 열려요",
+        "tr": "«Kappa görevleri»: bir göreve tıklayın, ona giden tüm görev zinciri açılır"
+      },
+      {
+        "kind": "added",
+        "ru": "«Торговля»: обмен валют — сколько долларов или евро вы купите за рубли по курсу игры",
+        "en": "«Trading»: currency exchange — how many dollars or euros your roubles buy at the game rate",
+        "de": "«Handel»: Währungstausch — wie viele Dollar oder Euro du für Rubel zum Spielkurs bekommst",
+        "ja": "「取引」：両替 — ゲーム内レートでルーブルがドルやユーロに何枚になるか",
+        "zh": "「交易」：货币兑换 — 按游戏汇率，你的卢布能买多少美元或欧元",
+        "pl": "«Handel»: wymiana walut — ile dolarów lub euro kupisz za ruble po kursie gry",
+        "es": "«Comercio»: cambio de divisas — cuántos dólares o euros compras con rublos al tipo del juego",
+        "pt": "«Comércio»: câmbio — quantos dólares ou euros você compra com rublos na cotação do jogo",
+        "fr": "«Commerce» : change — combien de dollars ou d'euros vos roubles achètent au taux du jeu",
+        "ko": "「거래」: 환전 — 게임 환율로 루블로 달러나 유로를 얼마나 살 수 있는지",
+        "tr": "«Ticaret»: döviz — oyun kuruyla rubleyle kaç dolar veya euro alırsınız"
+      },
+      {
+        "kind": "added",
+        "ru": "Карта: показана зона, где засчитывается сигнальная ракета",
+        "en": "Map: the zone where a signal flare counts is shown",
+        "de": "Karte: Die Zone, in der eine Signalrakete zählt, wird angezeigt",
+        "ja": "マップ：信号弾がカウントされるゾーンを表示",
+        "zh": "地图：显示信号弹计数的区域",
+        "pl": "Mapa: pokazana strefa, w której liczy się raca",
+        "es": "Mapa: se muestra la zona donde cuenta la bengala",
+        "pt": "Mapa: mostra a zona onde o sinalizador conta",
+        "fr": "Carte : la zone où la fusée éclairante compte est affichée",
+        "ko": "지도: 신호탄이 인정되는 구역을 표시해요",
+        "tr": "Harita: işaret fişeğinin sayıldığı bölge gösteriliyor"
+      },
+      {
+        "kind": "changed",
+        "ru": "Окно предмета сразу показывает цену, которую вы только что увидели на барахолке",
+        "en": "The item window shows at once the price you have just seen on the flea market",
+        "de": "Das Gegenstandsfenster zeigt sofort den Preis, den du gerade auf dem Flohmarkt gesehen hast",
+        "ja": "アイテム画面に、フリーマーケットで今見た価格がすぐ表示されます",
+        "zh": "物品窗口会立即显示你刚在跳蚤市场看到的价格",
+        "pl": "Okno przedmiotu od razu pokazuje cenę, którą właśnie widziałeś na pchlim targu",
+        "es": "La ventana del objeto muestra al instante el precio que acabas de ver en el mercadillo",
+        "pt": "A janela do item mostra na hora o preço que você acabou de ver no mercado de pulgas",
+        "fr": "La fenêtre d'objet affiche aussitôt le prix que vous venez de voir au marché aux puces",
+        "ko": "아이템 창에 벼룩시장에서 방금 본 가격이 바로 표시돼요",
+        "tr": "Eşya penceresi bit pazarında az önce gördüğünüz fiyatı hemen gösterir"
+      },
+      {
+        "kind": "changed",
+        "ru": "Двойной щелчок копирует название любого предмета; длинное — основной частью, чтобы влезло в поиск игры",
+        "en": "A double click copies any item's name; a long one by its main part, to fit the game's search",
+        "de": "Doppelklick kopiert jeden Gegenstandsnamen; lange nur den Hauptteil, damit er in die Spielsuche passt",
+        "ja": "ダブルクリックでアイテム名をコピー。長い名前はゲームの検索に収まるよう主要部分だけ",
+        "zh": "双击复制任意物品名称；过长的名称只复制主要部分，以便放进游戏搜索",
+        "pl": "Podwójne kliknięcie kopiuje nazwę przedmiotu; długą — główną częścią, by zmieściła się w wyszukiwarce gry",
+        "es": "Doble clic copia el nombre de cualquier objeto; uno largo, su parte principal, para el buscador del juego",
+        "pt": "Clique duplo copia o nome de qualquer item; um longo, a parte principal, para caber na busca do jogo",
+        "fr": "Un double-clic copie le nom d'un objet ; un nom long, sa partie principale, pour la recherche du jeu",
+        "ko": "더블 클릭으로 아이템 이름 복사. 긴 이름은 게임 검색에 맞게 핵심 부분만",
+        "tr": "Çift tıklama eşya adını kopyalar; uzun adın ana kısmını, oyun aramasına sığması için"
+      },
+      {
+        "kind": "changed",
+        "ru": "«Время в Таркове»: время видно всегда, остальное включается галочками; у прошлого рейда — дата",
+        "en": "«Time in Tarkov»: the time is always shown, the rest is switched by ticks; the last raid shows its date",
+        "de": "«Zeit in Tarkov»: Die Uhrzeit ist immer da, der Rest per Häkchen; der letzte Raid zeigt sein Datum",
+        "ja": "「タルコフの時刻」：時刻は常に表示、他はチェックで切替。前回のレイドは日付付き",
+        "zh": "「塔科夫时间」：时间始终显示，其余用勾选开关；上次突袭显示日期",
+        "pl": "«Czas w Tarkowie»: czas zawsze widoczny, reszta włączana ptaszkami; ostatni rajd z datą",
+        "es": "«Hora en Tarkov»: la hora siempre visible, lo demás con casillas; la última incursión con su fecha",
+        "pt": "«Hora em Tarkov»: a hora sempre visível, o resto por caixas; a última incursão com a data",
+        "fr": "«Heure à Tarkov» : l'heure toujours visible, le reste par cases ; le dernier raid avec sa date",
+        "ko": "「타르코프 시간」: 시간은 항상 표시, 나머지는 체크로 켜기. 지난 레이드는 날짜 표시",
+        "tr": "«Tarkov saati»: saat hep görünür, gerisi işaretlerle; son baskın tarihiyle"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.356",
     "date": "2026-11-30",
     "items": [
