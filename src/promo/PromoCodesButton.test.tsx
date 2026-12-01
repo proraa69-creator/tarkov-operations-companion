@@ -5,7 +5,7 @@ import { PromoCodesButton } from './PromoCodesButton'
 
 const answer = {
   codes: [
-    { code: 'UNDEADTARKOV', mode: 'pve', addedAt: '2026-11-06T12:00:00.000Z' },
+    { code: 'UNDEADTARKOV', mode: 'pve', addedAt: '2026-11-06T12:00:00.000Z', note: '100 таркоинов, 50 000 использований', noteEn: '100 Tarcoins, 50,000 uses' },
     { code: 'WIPE', mode: 'season', addedAt: '2026-11-06T10:00:00.000Z', first: true },
   ],
 }
@@ -48,6 +48,8 @@ describe('«Промокоды» in the Overview', () => {
     expect(within(dialog).getByText('WIPE')).toBeInTheDocument()
     expect(dialog).toHaveTextContent('Добавлен 6 ноября')
     expect(within(dialog).getByText('Сезон')).toBeInTheDocument()
+    // the owner's line under the code (01.12.2026)
+    expect(within(dialog).getByText('100 таркоинов, 50 000 использований')).toHaveClass('promo-note')
     expect(dialog.querySelectorAll('.promo-row.is-new')).toHaveLength(1)
     // Owner, 07.11.2026: the word on the new one only, gone the next time the window opens.
     expect(within(dialog.querySelector('.promo-row.is-new') as HTMLElement).getByText('Новый')).toBeInTheDocument()

@@ -10,7 +10,8 @@ import { webServiceRequest } from '../sync/webAccount'
  * server ever found is no news.
  */
 /** `pvp-season`: a code for PvP and the PvP season both (report №99). */
-export interface PromoCode { code: string; mode?: 'pvp' | 'pve' | 'season' | 'pvp-season'; addedAt: string; first?: boolean }
+/** `note` / `noteEn`: what the code gives, the owner's line under it (owner, 01.12.2026: «100 таркоинов на 50 тысяч использований»). */
+export interface PromoCode { code: string; mode?: 'pvp' | 'pve' | 'season' | 'pvp-season'; addedAt: string; first?: boolean; note?: string; noteEn?: string }
 
 const READ_KEY = 'raidos-promo-read-v1'
 const EVENT = 'raidos-promo-changed'
@@ -21,9 +22,11 @@ export function parsePromoCodes(answer: unknown): PromoCode[] | null {
   if (!answer || typeof answer !== 'object' || !Array.isArray((answer as { codes?: unknown }).codes)) return null
   return ((answer as { codes: unknown[] }).codes).flatMap((row): PromoCode[] => {
     if (!row || typeof row !== 'object') return []
-    const { code, mode, addedAt, first } = row as Record<string, unknown>
+    const { code, mode, addedAt, first, note, noteEn } = row as Record<string, unknown>
     if (typeof code !== 'string' || !code || typeof addedAt !== 'string') return []
-    return [{ code, addedAt, ...(mode === 'pvp' || mode === 'pve' || mode === 'season' || mode === 'pvp-season' ? { mode } : {}), ...(first === true ? { first: true } : {}) }]
+    const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : undefined)
+    const [ru, en] = [text(note), text(noteEn)]
+    return [{ code, addedAt, ...(mode === 'pvp' || mode === 'pve' || mode === 'season' || mode === 'pvp-season' ? { mode } : {}), ...(first === true ? { first: true } : {}), ...(ru ? { note: ru } : {}), ...(en ? { noteEn: en } : {}) }]
   })
 }
 

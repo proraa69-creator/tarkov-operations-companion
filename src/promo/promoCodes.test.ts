@@ -10,6 +10,9 @@ describe('«Промокоды»', () => {
     expect(parsePromoCodes({ codes: [row('WIPE', { mode: 'season' }), { code: 5 }, null, { code: 'NODATE' }] })).toEqual([row('WIPE', { mode: 'season' })])
     expect(parsePromoCodes({ nope: true })).toBeNull()
     expect(parsePromoCodes(null)).toBeNull()
+    // the owner's line under a code (01.12.2026), trimmed; an empty one is none
+    expect(parsePromoCodes({ codes: [{ ...row('EXPANSIONHUB'), note: ' 100 таркоинов ', noteEn: '100 Tarcoins' }, { ...row('PLAIN'), note: ' ', noteEn: 5 }] }))
+      .toEqual([row('EXPANSIONHUB', { note: '100 таркоинов', noteEn: '100 Tarcoins' }), row('PLAIN')])
   })
 
   it('the first batch is no news; a later code is, until the window was opened', () => {

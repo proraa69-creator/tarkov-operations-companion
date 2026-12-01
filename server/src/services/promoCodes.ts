@@ -155,7 +155,11 @@ export function agreedPromoCodes(pages: ReadonlyArray<readonly FoundPromoCode[]>
   })
 }
 
-export interface PromoCodeView { code: string; mode?: PromoMode; addedAt: string; first?: boolean }
+/**
+ * `note` / `noteEn`: what the code gives, written by the owner under the code (01.12.2026: «EXPANSIONHUB промо на 100 таркоинов на
+ * 50 тысяч использований»; «да» to a line under the code). Set by hand in promo_codes (note, note_en); none for the codes found.
+ */
+export interface PromoCodeView { code: string; mode?: PromoMode; addedAt: string; first?: boolean; note?: string; noteEn?: string }
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -164,6 +168,15 @@ export class PromoCodeStore {
     db.exec(`CREATE TABLE IF NOT EXISTS promo_codes (
       code TEXT PRIMARY KEY, mode TEXT, first_seen_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, first_batch INTEGER NOT NULL DEFAULT 0
     )`)
+    const columns = new Set((db.prepare('PRAGMA table_info(promo_codes)').all() as Array<{ name: string }>).map((column) => column.name))
+    if (!columns.has('note')) db.exec('ALTER TABLE promo_codes ADD COLUMN note TEXT')
+    if (!columns.has('note_en')) db.exec('ALTER TABLE promo_codes ADD COLUMN note_en TEXT')
+  }
+
+  /** The owner's line under a code (PromoCodeView.note); empty takes it off. False when the code is not on the list. */
+  setNote(code: string, note: string, noteEn = '') {
+    const clean = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 120) || null
+    return Number(this.db.prepare('UPDATE promo_codes SET note = ?, note_en = ? WHERE code = ?').run(clean(note), clean(noteEn), code).changes) > 0
   }
 
   /** On the list already: found by a check or added by hand. */
@@ -197,8 +210,8 @@ export class PromoCodeStore {
   /** Every code ever added, and the studio's own codes (ANNOUNCED_PROMO_CODES): the newest first. Nothing is taken off. */
   list(announced: readonly AnnouncedPromoCode[] = ANNOUNCED_PROMO_CODES): PromoCodeView[] {
     const now = this.now()
-    const rows = this.db.prepare('SELECT code, mode, first_seen_at, first_batch FROM promo_codes ORDER BY first_seen_at DESC, code').all() as Array<{ code: string; mode: PromoMode | null; first_seen_at: number; first_batch: number }>
-    const listed: PromoCodeView[] = rows.map((row) => ({ code: row.code, ...(row.mode ? { mode: row.mode } : {}), addedAt: new Date(row.first_seen_at).toISOString(), ...(row.first_batch ? { first: true } : {}) }))
+    const rows = this.db.prepare('SELECT code, mode, first_seen_at, first_batch, note, note_en FROM promo_codes ORDER BY first_seen_at DESC, code').all() as Array<{ note: string | null; note_en: string | null; code: string; mode: PromoMode | null; first_seen_at: number; first_batch: number }>
+    const listed: PromoCodeView[] = rows.map((row) => ({ code: row.code, ...(row.mode ? { mode: row.mode } : {}), addedAt: new Date(row.first_seen_at).toISOString(), ...(row.first_batch ? { first: true } : {}) , ...(row.note ? { note: row.note } : {}), ...(row.note_en ? { noteEn: row.note_en } : {}) }))
     const known = new Set(listed.map((row) => row.code))
     const own = announced.filter((entry) => !known.has(entry.code) && Date.parse(entry.from) <= now)
       .map((entry): PromoCodeView => ({ code: entry.code, mode: entry.mode, addedAt: new Date(entry.from).toISOString() }))

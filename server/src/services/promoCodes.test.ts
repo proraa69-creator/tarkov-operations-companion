@@ -37,6 +37,26 @@ function setup() {
   return { store, db, now: () => at, move: (ms: number) => { at += ms } }
 }
 
+// Owner, 01.12.2026: «EXPANSIONHUB промо на 100 таркоинов на 50 тысяч использований» — a line under the code
+test('the store: the owner’s line under a code, in Russian and English; it moves the list; empty takes it off', () => {
+  const { store } = setup()
+  store.update([{ code: 'EXPANSIONHUB' }])
+  const before = store.mark([])
+  assert.equal(store.setNote('EXPANSIONHUB', '  100 таркоинов,   50 000 использований ', '100 Tarcoins, 50,000 uses'), true)
+  assert.deepEqual(store.list([])[0], { code: 'EXPANSIONHUB', addedAt: '2026-11-06T10:00:00.000Z', first: true, note: '100 таркоинов, 50 000 использований', noteEn: '100 Tarcoins, 50,000 uses' })
+  assert.notEqual(store.mark([]), before)
+  assert.equal(store.setNote('NOSUCH', 'x'), false)
+  store.setNote('EXPANSIONHUB', '')
+  assert.equal(store.list([])[0]!.note, undefined)
+  // a database of the old shape gets the columns
+  const db = new DatabaseSync(':memory:')
+  db.exec('CREATE TABLE promo_codes (code TEXT PRIMARY KEY, mode TEXT, first_seen_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, first_batch INTEGER NOT NULL DEFAULT 0)')
+  db.prepare('INSERT INTO promo_codes VALUES (?, NULL, 1, 1, 0)').run('OLD')
+  const old = new PromoCodeStore(db, () => 2)
+  assert.equal(old.setNote('OLD', 'награда'), true)
+  assert.equal(old.list([])[0]!.note, 'награда')
+})
+
 test('the store: the first batch is marked, later codes are news with their own date; a code once added stays (owner, 25.11.2026)', () => {
   const { store, move } = setup()
   assert.deepEqual(store.update([{ code: 'WIPE', mode: 'season' }]), ['WIPE'])

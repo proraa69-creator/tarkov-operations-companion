@@ -23,6 +23,8 @@ function PromoRow({ row, isNew }: { row: PromoCode; isNew: boolean }) {
   return <li className={`promo-row${isNew ? ' is-new' : ''}${used ? ' is-used' : ''}`}>
     <span className="promo-code-line"><code>{row.code}</code>{isNew && <span className="tag green promo-new">{uiText('Новый')}</span>}</span>
     {row.mode && <span className="tag">{uiText(MODES[row.mode])}</span>}
+    {/* what the code gives, the owner's line (01.12.2026); Russian for a language with no line of its own */}
+    {row.note && <span className="promo-note">{locale === 'ru' ? row.note : row.noteEn || row.note}</span>}
     <small>{uiText('Добавлен')} {date}</small>
     <button type="button" role="checkbox" aria-checked={used} className={`promo-used${used ? ' is-on' : ''}`} title={uiLabel('Использован')} aria-label={`${uiLabel('Использован')}: ${row.code}`} onClick={() => setPromoCodeUsed(row.code, !used)}>
       {used && <Check size={13} aria-hidden="true" />}
