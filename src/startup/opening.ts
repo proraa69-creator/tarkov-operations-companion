@@ -199,6 +199,11 @@ export function beginOpening(intro: HTMLElement, doc: Document, view: Window & t
   ground.style.cssText = 'position:absolute;inset:0;background:#0d1110'
   intro.prepend(ground)
   move(ground, [{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: 'ease-out', fill: 'forwards' })
+  // The map behind the intro and its pins go the same way (the site has the same map behind it, so there nothing changes), and the
+  // New Year's hat and garland go as the emblem and the name take off (owner, 02.12.2026: «не просто картинки переключились»: the map
+  // stayed over the whole opening, and the page appeared at once when the intro went).
+  intro.querySelectorAll('.si-bg, .si-pins').forEach((element) => move(element, [{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' }))
+  intro.querySelectorAll('.si-hat, .si-gl').forEach((element) => move(element, [{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }))
 
   const fly = (element: HTMLElement, target: Box) => {
     const from = element.getBoundingClientRect()

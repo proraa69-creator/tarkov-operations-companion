@@ -150,7 +150,8 @@ const surface = `${icon.slice(0, stitchAt)}</svg>`
 const tile = await sharp(Buffer.from(surface), { density: 288 }).resize(1280, 1280).webp({ quality: 90, alphaQuality: 100 }).toBuffer()
 
 // The topographic map under the logo (scripts/textures/intro_topo.py; owner, 01.12.2026: «фон сделай топокарта… более детальный»).
-const topo = await readFile('build/brand/intro-topo.webp')
+// A vector picture (sharp on any screen); the site has the same one behind every page (website/public/brand/topo.svg).
+const topo = await readFile('build/brand/intro-topo.svg')
 // New Year (owner, 01.12.2026: «с шапкой новогодней…»): the hat on the patch and our garland wound round the name. Drawn always,
 // shown only in the season (public/startup-intro.js data-startup-ny), so the markup stays one file.
 // The hat: a 3D model rendered once (scripts/textures/intro-hat.html: velvet with its sheen, fur by shells; owner, 01.12.2026: «шапку
@@ -212,7 +213,7 @@ const PINS_HTML = `<div class="si-pins">${[0, 1, 2].map((i) => `<i class="si-pin
 const clipPoints = LEG_CLIP.map((p) => p.join(',')).join(' ')
 const clipPath = `M${LEG_CLIP.map((p) => p.join(' ')).join('L')}Z`
 const markup = `<!-- Written by scripts/startup-intro.mjs from build/brand. Inlined into index.html by vite.config.ts. -->
-<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url(data:image/webp;base64,${topo.toString('base64')})"></div>${PINS_HTML}<div class="si-lockup"><div class="si-mk"><img class="si-tile" src="data:image/webp;base64,${tile.toString('base64')}" alt="" draggable="false" decoding="sync">${stitchPictures()}${turningThread()}<div class="si-shock"></div><svg class="si-fill si-body" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-body"><path clip-rule="evenodd" d="M-999 -999H2999V2999H-999Z ${clipPath}"/></clipPath><g clip-path="url(#si-c-body)"><path fill="#ecede8" d="${R}"/></g></svg><div class="si-rclip"><svg class="si-fill si-leg" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-leg"><polygon points="${clipPoints}"/></clipPath><g clip-path="url(#si-c-leg)"><path fill="#a9b973" d="${R}"/></g></svg></div>${HAT}</div><div class="si-nm">${GARLAND_BACK}${letters(nameSvg)}${GARLAND_FRONT}</div></div></div>
+<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url(data:image/svg+xml;base64,${topo.toString('base64')})"></div>${PINS_HTML}<div class="si-lockup"><div class="si-mk"><img class="si-tile" src="data:image/webp;base64,${tile.toString('base64')}" alt="" draggable="false" decoding="sync">${stitchPictures()}${turningThread()}<div class="si-shock"></div><svg class="si-fill si-body" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-body"><path clip-rule="evenodd" d="M-999 -999H2999V2999H-999Z ${clipPath}"/></clipPath><g clip-path="url(#si-c-body)"><path fill="#ecede8" d="${R}"/></g></svg><div class="si-rclip"><svg class="si-fill si-leg" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-leg"><polygon points="${clipPoints}"/></clipPath><g clip-path="url(#si-c-leg)"><path fill="#a9b973" d="${R}"/></g></svg></div>${HAT}</div><div class="si-nm">${GARLAND_BACK}${letters(nameSvg)}${GARLAND_FRONT}</div></div></div>
 `
 
 await mkdir('src/startup', { recursive: true })

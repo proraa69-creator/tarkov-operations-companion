@@ -39,11 +39,9 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 html, body, #root { min-width: 320px; min-height: 100%; margin: 0; }
+html { background: #0d1110; }
 body {
-  background:
-    radial-gradient(circle at 82% -10%, color-mix(in srgb, var(--green) 14%, transparent), transparent 34rem),
-    radial-gradient(circle at 0% 40%, color-mix(in srgb, var(--brass) 5%, transparent), transparent 30rem),
-    linear-gradient(180deg, color-mix(in srgb, var(--bg) 92%, #fff 3%) 0%, var(--bg) 100%);
+  background: transparent;
   color: var(--text);
   font-size: 15px;
   line-height: 1.5;
@@ -57,6 +55,12 @@ button { color: inherit; }
 img, video { max-width: 100%; }
 ::selection { background: rgb(196 166 101 / 32%); }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+/* The intro's topographic map behind every page (owner, 02.12.2026: «сделай на сайте фон тоже, топокарту вот эту, чтобы она везде была»),
+   under the intro's own shade, so the intro goes into the page without the ground changing. Fixed: it stays as the page scrolls. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .42) 34%, rgb(13 17 16 / .5) 66%, rgb(13 17 16 / .74) 100%),
+    #0d1110 url("/brand/topo.svg") center / cover no-repeat; }
 
 .site { min-height: 100vh; display: flex; flex-direction: column; }
 .site-main { flex: 1; }

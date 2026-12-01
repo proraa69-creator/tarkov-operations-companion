@@ -99,7 +99,7 @@ describe('the intro\'s size (owner, 06.11.2026)', () => {
 // Owner, 01.12.2026: «фон… топокарта… более детальный»; «с шапкой новогодней, и чтобы рядом еще висели новогодние игрушки»
 describe('the topographic map behind and the New Year on the intro', () => {
   it('the map is the intro’s first layer, a picture in the markup itself, under the logo', () => {
-    expect(markup).toMatch(/<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url\(data:image\/webp;base64,/)
+    expect(markup).toMatch(/<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url\(data:image\/svg\+xml;base64,/)
     expect(css).toMatch(/\.si-lockup \{[^}]*z-index: 1/)
   })
   it('the hat on the patch and the garland wound round the name, shown only in the season the script marks', () => {

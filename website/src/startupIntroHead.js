@@ -14,6 +14,9 @@
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   var root = document.documentElement
   root.setAttribute('data-startup-intro', 'play')
+  // New Year, as in the app (public/startup-intro.js): the hat on the patch and the garland round the name, until the owner ends it.
+  var today = new Date()
+  if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() < 15)) root.setAttribute('data-startup-ny', '')
   // A slow connection or a script that never comes: the page itself is already in the HTML, so it is not kept waiting.
   setTimeout(function () {
     // Already opening: website/src/siteOpening.ts finishes by itself.
