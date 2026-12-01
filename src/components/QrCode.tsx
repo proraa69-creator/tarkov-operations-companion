@@ -41,7 +41,7 @@ const chance = (index: number, seed: number, salt = 0) => (Math.abs(Math.imul(in
  * comes from an item that shrinks into it. Everything that moves is an HTML box moved by transform and opacity, which the screen's
  * compositor runs by itself, so nothing stutters while the page is busy.
  */
-export function QrCode({ value, size = 216, label, palette = 'sand', motion = 'rain' }: { value?: string; size?: number; label: string; palette?: QrPaletteId; motion?: QrMotion }) {
+export function QrCode({ value, size = 216, label, palette = 'black', motion = 'orbit' }: { value?: string; size?: number; label: string; palette?: QrPaletteId; motion?: QrMotion }) {
   const g = useMemo(() => (value ? qrGeometry(value) : null), [value])
   const side = g?.size ?? WAITING_SIDE
   const eyes = g?.eyes ?? [{ x: 3, y: 3 }, { x: side - 10, y: 3 }, { x: 3, y: side - 10 }]
@@ -64,11 +64,9 @@ export function QrCode({ value, size = 216, label, palette = 'sand', motion = 'r
     const dx = d.x + 0.5 - centre, dy = d.y + 0.5 - centre
     const distance = Math.hypot(dx, dy)
     const item = Math.floor(chance(index, seed) * SPRITE_ITEMS)
-    if (motion === 'orbit') {
-      // from somewhere on the debris' orbits round the emblem
-      const angle = chance(index, seed, 1) * Math.PI * 2, radius = 4 + chance(index, seed, 2) * 10
-      return { item, delay: Math.round(chance(index, seed, 3) * 420 + distance * 9), from: [(centre + Math.cos(angle) * radius - d.x - 0.5) / 1.7, (centre + Math.sin(angle) * radius - d.y - 0.5) / 1.7], spin: Math.round((chance(index, seed, 4) - 0.5) * 540) }
-    }
+    // orbits end as the vortex does (owner, 02.12.2026: «концовка должна быть как в воронке»): the debris drawn into the emblem, then
+    // burst out of it, each item to its dot
+    if (motion === 'orbit') return { item, delay: Math.round(300 + distance * 16), from: [-dx / 1.7, -dy / 1.7], spin: 360 }
     if (motion === 'vortex') return { item, delay: Math.round(distance * 16), from: [-dx / 1.7, -dy / 1.7], spin: 360 }
     if (motion === 'galaxy') {
       // from a point of a spiral arm
@@ -149,7 +147,7 @@ function Loading({ motion, side, unit, seed }: { motion: QrMotion; side: number;
     // debris round the emblem: two turning arms each (an orbit and a wobble on it), every one its own speed, size and way round
     return (
       <div className="qr-loading qr-orbits" aria-hidden="true">
-        {Array.from({ length: 30 }, (_, index) => {
+        {Array.from({ length: 90 }, (_, index) => {
           const r1 = (5.2 + chance(index, seed, 11) * 9) * unit, r2 = (0.6 + chance(index, seed, 12) * 2.4) * unit
           const t1 = 2600 + chance(index, seed, 13) * 5200, t2 = 900 + chance(index, seed, 14) * 1800
           const way = chance(index, seed, 15) < 0.5 ? 'normal' : 'reverse'
