@@ -57,7 +57,9 @@ describe('Kappa card', () => {
     const tasks = [...dialog.querySelectorAll('.kappa-quest')] as HTMLElement[]
     expect(tasks.map((task) => task.querySelector('strong')?.textContent)).toEqual(['Реагент. Часть 4', 'Стрелок от бога', 'Тарковский стрелок. Часть 4', 'Шить — не тужить. Часть 4'])
     expect(tasks.map((task) => task.querySelector('.kappa-quest-state')?.textContent)).toEqual(['выполнено', 'не выполнено', 'текущее', 'не выполнено'])
-    expect(tasks[0]).toHaveTextContent('Лыжник · или «Большой заказчик» (Прапор), «Простое любопытство» (Терапевт)')
+    // the trader on its line, the other quests that count on their own (owner, 01.12.2026: «одного размера… с переносами»)
+    expect(tasks[0].querySelector('.kappa-quest-copy small:not(.kappa-quest-alt)')).toHaveTextContent('Лыжник')
+    expect(tasks[0].querySelector('.kappa-quest-alt')).toHaveTextContent('или «Большой заказчик» (Прапор), «Простое любопытство» (Терапевт)')
     // «Все», not «Текущие»: a quest not taken has no card there
     expect(tasks[0]).toHaveAttribute('href', '/quests?filter=all&selected=big')
     expect(tasks[3].tagName).toBe('DIV')
