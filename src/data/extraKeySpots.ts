@@ -85,4 +85,17 @@ export const EXTRA_KEY_SPOTS: readonly ExtraKeySpot[] = [
       en: 'A metal locker on the ground floor: on the shelf',
     }],
   },
+  {
+    // Report 275 (01.12.2026, owner: «Возьми координаты и добавь точку спавна ключа»): «Ключ от РБ-ОРБ1» in the open wall tool cabinet
+    // by the «Стой! Опасно для жизни» sign, underground. The screenshot's name gives the player at x -56.74, y -14.32, z 160.06,
+    // looking along (0.50, -0.07, -0.86): the cabinet about 1.8 m ahead. The photo brightened (the room is dark), the interface cut off.
+    mapId: 'reserve',
+    itemId: '5d80ccac86f77470841ff452',
+    position: { x: -55.85, y: -14.6, z: 158.5 },
+    photos: [{
+      file: 'reserve-rb-orb1.webp',
+      ru: 'Под землёй: настенный шкафчик для инструментов у таблички «Стой! Опасно для жизни»',
+      en: 'Underground: the wall tool cabinet by the «Stop! Danger to life» sign',
+    }],
+  },
 ]
