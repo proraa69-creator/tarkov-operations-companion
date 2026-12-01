@@ -79,7 +79,8 @@ function DesktopQrSignIn({ onSignedIn, onBack, google }: { onSignedIn: (next: Se
         ? 'В браузере войдите через Google, введите код с этого экрана и нажмите «Подтвердить» — компьютер войдёт сам.'
         : 'Наведите камеру телефона, где открыт Raid OS с вашим аккаунтом, на QR-код. В приложении введите код с этого экрана и нажмите «Разрешить вход» — компьютер войдёт сам.')}</p>
       {!google && request && <div className={`account-qr-frame${expired ? ' is-expired' : ''}`}><QrCode value={request.url} label={uiText('QR-код для входа')} /></div>}
-      {!request && !error && <div className="account-qr-frame"><LoaderCircle className="spin" size={40} color="#333" /></div>}
+      {!google && !request && !error && <div className="account-qr-frame"><QrCode label={uiText('QR-код для входа')} /></div>}
+      {google && !request && !error && <div className="account-qr-frame"><LoaderCircle className="spin" size={40} color="#333" /></div>}
       {request && <div className="account-qr-code" aria-label={uiText('Код для телефона')}>{request.code}</div>}
       {request && <div className="account-qr-timer">{expired ? uiText('Код истёк') : `${uiText(google ? 'Ждём подтверждения в браузере' : 'Ждём подтверждения с телефона')} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`}</div>}
       {google && request && !expired && <button type="button" className="button ghost" onClick={() => window.open(request.url, '_blank', 'noopener')}><ExternalLink size={15} />{uiText('Открыть сайт ещё раз')}</button>}

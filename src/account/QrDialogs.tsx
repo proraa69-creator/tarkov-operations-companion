@@ -69,7 +69,7 @@ export function MobileLoginDialog({ onClose }: { onClose: () => void }) {
       <h2>{uiText('Войти в мобильную версию')}</h2>
       <p className="muted">{uiText('Наведите камеру телефона на QR-код. Откроется приложение Raid OS и само войдёт в этот аккаунт. Если приложения нет, откроется сайт.')}</p>
       {link && <div className={`account-qr-frame${expired ? ' is-expired' : ''}`}><QrCode value={link.url} label={uiText('QR-код для входа в мобильную версию')} /></div>}
-      {!link && busy && <div className="account-qr-frame"><LoaderCircle className="spin" size={40} color="#333" /></div>}
+      {!link && busy && <div className="account-qr-frame"><QrCode label={uiText('QR-код для входа в мобильную версию')} /></div>}
       {link && !expired && <div className="account-qr-timer">{uiText('Код действует ещё')} {text} {uiText('и работает один раз')}</div>}
       {expired && <div className="account-qr-timer">{uiText('Код истёк')}</div>}
       {link && !link.reachable && <div className="import-warning"><AlertTriangle size={17} /><span>{uiText('Сервер работает только на этом компьютере (127.0.0.1): телефон до него не достанет. Включите «Открыть сайт друзьям» или укажите постоянный адрес сервера.')}</span></div>}
