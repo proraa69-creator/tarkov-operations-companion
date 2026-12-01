@@ -166,9 +166,8 @@ const HAT = `<img class="si-hat" src="data:image/webp;base64,${hatPicture.toStri
  * left over the patch, the Ф-1 in the middle, the РГН right of the «S», as low as the letters.
  */
 const GRENADES = [
-  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: -96, thread: 6, seed: 47 },
+  // one Ф-1 only (owner, 01.12.2026: «убери две гранаты слева и справа, оставь одну гранату F1»)
   { file: 'f1', ringX: 71, ringY: 20, x: 60, thread: 30, seed: 11 },
-  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 182, thread: 128, seed: 29 },
 ]
 /** In the units of the box over the name (on the PC 1 unit is 1 px): the grenade's height. */
 const GRENADE_H = 72

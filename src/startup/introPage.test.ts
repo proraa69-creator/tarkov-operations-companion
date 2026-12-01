@@ -104,13 +104,13 @@ describe('the topographic map behind and the New Year on the intro', () => {
   })
   it('the hat on the patch and the grenades over the name, shown only in the season the script marks', () => {
     expect(markup.match(/class="si-hat"/g)).toHaveLength(1)
-    // the grenades the owner asked for in place of the baubles: Ф-1, РГН, РГО, the game's own pictures
+    // the grenade the owner kept in place of the baubles: one Ф-1, the game's own picture
     expect(markup.match(/class="si-grenades"/g)).toHaveLength(1)
-    expect(markup.match(/<img class="si-grenade" src="data:image\/webp;base64,/g)).toHaveLength(3)
-    // each on a thread through its pin's ring: two joints swinging by keyframes worked out once (no script on the page)
-    expect(markup.match(/class="si-g[02] si-swing"/g)).toHaveLength(6)
+    expect(markup.match(/<img class="si-grenade" src="data:image\/webp;base64,/g)).toHaveLength(1)
+    // on a thread through its pin's ring: two joints swinging by keyframes worked out once (no script on the page)
+    expect(markup.match(/class="si-g[02] si-swing"/g)).toHaveLength(2)
     expect(markup).not.toContain('si-link')
-    expect(markup.match(/@keyframes si-g2-\d\{/g)).toHaveLength(3)
+    expect(markup.match(/@keyframes si-g2-\d\{/g)).toHaveLength(1)
   })
   it('pins drop onto the map somewhere new each time, moved by the start script, never on the logo', () => {
     expect(markup.match(/class="si-pin si-swing"/g)).toHaveLength(3)
