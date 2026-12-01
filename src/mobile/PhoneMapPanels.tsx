@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Crosshair, Layers3, Map as MapIcon, Target, X } from 'lucide-react'
 import type { Item, MapMarker, ModeProgress, Quest } from '../domain/types'
 import { QuestRaidCheck, QuestRaidChecksNote } from '../components/QuestRaidCheck'
+import { MapDetailTabs } from '../components/MapKills'
 import { uiText } from '../i18n/renderText'
 import { sheetObjectives } from '../progression/sheetObjectives'
 import { openRequiredItems } from '../raidprep/objectives'
@@ -118,8 +119,16 @@ function QuestPeek({ quest, mapId, maps, itemsById, progress, onClose, onOpen }:
   </div>
 }
 
-export function PhoneMapQuests({ entries, mapId, maps, itemsById, progress, hidden, onOpen, checks, emptyText = 'На этой карте нет текущих квестов.' }: {
+const PHONE_TABS = { quests: 'Задания', kills: 'Устранения' } as const
+
+export function PhoneMapQuests({ entries, mapId, maps, itemsById, progress, hidden, onOpen, checks, kills, onKills, emptyText = 'На этой карте нет текущих квестов.' }: {
   entries: PhoneQuestEntry[]
+  /**
+   * The map's kill quests apart (report 282: «нельзя посмотреть отдельно задания и устранения»): «Задания» and «Устранения» on top of
+   * the list, as the PC's right panel has them; «Устранения» opens their window. None without kill quests here.
+   */
+  kills?: number
+  onKills?: () => void
   /** The ticks of the quests with points on this map. */
   checks?: PhoneQuestChecks
   mapId: string
@@ -151,6 +160,7 @@ export function PhoneMapQuests({ entries, mapId, maps, itemsById, progress, hidd
   return <>
     <div className={`phone-map-quests${open ? ' is-open' : ''}`} ref={ref}>
       <div className="phone-map-panel phone-quest-list" inert={!open}>
+        {onKills && <MapDetailTabs tab="quests" labels={PHONE_TABS} quests={entries.length} kills={kills ?? 0} onTab={(tab) => { if (tab === 'kills') { setOpen(false); onKills() } }} />}
         {entries.length
           ? entries.map((entry) => <QuestRow key={entry.quest.id} entry={entry} {...(checks ? { checks } : {})} onOpen={() => choose(entry)} onPeek={() => setPeek(entry)} />)
           : <p className="dim phone-quest-empty">{uiText(emptyText)}</p>}

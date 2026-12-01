@@ -22,6 +22,20 @@ describe('«Квесты» on the phone map', () => {
     rerender(<PhoneMapQuests {...props} hidden={false} />)
     expect(container.querySelector('.phone-map-quests.is-open')).not.toBeNull()
   })
+  // Report 282: «нельзя посмотреть отдельно задания и устранения» on the phone
+  it('«Задания» and «Устранения» on top of the list, as on the PC: «Устранения» opens their window; none without kill quests', () => {
+    const onKills = vi.fn()
+    const props = { entries, mapId: 'customs', maps: [{ id: 'customs', name: 'Таможня' }], itemsById: new Map(), progress: {} as ModeProgress, onOpen: vi.fn(), hidden: false }
+    const { container, unmount } = render(<PhoneMapQuests {...props} kills={3} onKills={onKills} />)
+    fireEvent.click(screen.getByRole('button', { name: /Квесты/ }))
+    expect(screen.getByRole('tab', { name: /Задания/ })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: /Устранения/ }))
+    expect(onKills).toHaveBeenCalledOnce()
+    expect(container.querySelector('.phone-map-quests.is-open')).toBeNull()
+    unmount()
+    render(<PhoneMapQuests {...props} />)
+    expect(screen.queryByRole('tab', { name: /Устранения/ })).toBeNull()
+  })
   it('a quest with points on this map has the tick «Сделал в этом рейде»; one without points has none', () => {
     const onToggle = vi.fn()
     const pointless = { ...quest, id: 'q2', name: 'Второй квест' } as Quest

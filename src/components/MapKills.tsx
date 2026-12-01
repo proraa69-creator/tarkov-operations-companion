@@ -34,9 +34,9 @@ export function MapKillsButton({ count, open, onToggle, buttonRef }: { count: nu
 export type MapDetailTab = 'quests' | 'kills'
 
 /** The PC's right panel: «Актуальные квесты» (quests with points on this map) and «Устранения», each with its count. */
-export function MapDetailTabs({ tab, onTab, quests, kills }: { tab: MapDetailTab; onTab: (tab: MapDetailTab) => void; quests: number; kills: number }) {
+export function MapDetailTabs({ tab, onTab, quests, kills, labels }: { tab: MapDetailTab; onTab: (tab: MapDetailTab) => void; quests: number; kills: number; labels?: Readonly<Record<MapDetailTab, string>> }) {
   // Both tabs (owner, 11.11.2026: «сам блок устранение справа оставить»); only its tick «Места устранения» is gone, it is on the left.
-  const tabs: Array<[MapDetailTab, string, number]> = [['quests', 'Актуальные квесты', quests], ['kills', 'Устранения', kills]]
+  const tabs: Array<[MapDetailTab, string, number]> = [['quests', labels?.quests ?? 'Актуальные квесты', quests], ['kills', labels?.kills ?? 'Устранения', kills]]
   return (
     <div className="map-detail-tabs" role="tablist" aria-label={uiText('Квесты на карте')}>
       {tabs.map(([id, label, count]) => (
