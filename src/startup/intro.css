@@ -22,23 +22,39 @@ html { background: #0d1110 }
 
 .si-lockup { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: var(--si-gap) }
 
+/*
+ * A point dropping onto the map and going, somewhere else each time (owner, 01.12.2026: «рандомно где-то хоп появилась точка на карте…
+ * маркер геометки»): public/startup-intro.js moves a pin as its drop starts again. Under the logo, over the map.
+ */
+.si-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+.si-pin { position: absolute; left: 24%; top: 30%; width: 20px; height: 27px; margin: -27px 0 0 -10px; opacity: 0; transform-origin: 50% 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M12 31C12 31 2 18.5 2 11.5A10 10 0 0 1 22 11.5C22 18.5 12 31 12 31Z' fill='%23e0a43c' stroke='%23140f08' stroke-opacity='.55' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='11.5' r='3.8' fill='%23151a14'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 55%)); animation: si-pin 3.1s var(--si-out) infinite both }
+.si-pin::after { content: ""; position: absolute; left: 50%; bottom: -3px; width: 24px; height: 8px; margin-left: -12px; border-radius: 50%;
+  border: 1.5px solid rgb(224 164 60 / 75%); opacity: 0; animation: si-pin-ring 3.1s ease-out infinite both; animation-delay: inherit }
+@keyframes si-pin { 0% { opacity: 0; transform: translateY(-60%) scale(.5) } 9% { opacity: 1; transform: translateY(0) scale(1.14) } 15% { transform: scale(1) }
+  72% { opacity: 1; transform: scale(1) } 86%, 100% { opacity: 0; transform: scale(.85) } }
+@keyframes si-pin-ring { 0%, 8% { opacity: 0; transform: scale(.3) } 13% { opacity: 1 } 55% { opacity: 0; transform: scale(2.4) } 100% { opacity: 0; transform: scale(2.4) } }
+
 /* The topographic map under the logo (owner, 01.12.2026: «фон… на тематику Таркова… топокарта»), darker towards the edges. */
 .si-bg { position: absolute; inset: 0; background: #0d1110 center / cover no-repeat; animation: si-on .6s ease both }
 .si-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .5) 34%, rgb(13 17 16 / .62) 62%, rgb(13 17 16 / .92) 100%) }
 
-/* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, the game's grenades (Ф-1, РГН, РГО) hanging over the name by their
-   rings, «OS» warm orange. Only in the
+/* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, the game's grenades (Ф-1, РГН, РГО) hanging over the name, each on a
+   thread, a steel ring and its pin's ring, swinging as scripts/startup-intro.mjs worked out; «OS» warm orange. Only in the
    season (public/startup-intro.js sets data-startup-ny in December and up to 14 January). */
 .si-hat, .si-grenades { display: none }
 [data-startup-ny] .si-hat { display: block; position: absolute; right: -24%; top: -46%; width: 78%; z-index: 3; transform: rotate(18deg); transform-origin: 30% 90%; animation: si-hat .5s var(--si-out) 1.2s both }
-[data-startup-ny] .si-grenades { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; overflow: visible; animation: si-drop .7s var(--si-out) 1.35s both }
-[data-startup-ny] .si-swing { transform-origin: var(--ox) 0; animation: si-swing 3.4s ease-in-out var(--dl) infinite }
+/* 1em is a unit of the box over the name (240 units wide, 1 px on the PC) */
+[data-startup-ny] .si-grenades { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; font-size: calc(var(--si-nh) * .03023); animation: si-drop .7s var(--si-out) 1.35s both }
+.si-g { position: absolute; top: 0 }
+.si-g0, .si-g1, .si-g2 { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+.si-thread { position: absolute; left: -.5px; top: 0; width: 1px; background: linear-gradient(#e1e4d8, #a9ad9e) }
+.si-link { position: absolute; left: -6em; top: -1em; width: 12em; height: 16em; overflow: visible }
 /* the grenades a little lit, so the dark metal stands out on the dark map */
-[data-startup-ny] .si-grenades image { filter: brightness(1.35) drop-shadow(0 0 3px rgb(255 236 190 / 45%)) }
+.si-grenade { position: absolute; display: block; max-width: none; filter: brightness(1.3) drop-shadow(0 0 3px rgb(255 236 190 / 40%)) }
 [data-startup-ny] .si-l.si-os path { fill: #e0a43c }
 @keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(-10deg) } to { opacity: 1; transform: rotate(18deg) } }
 @keyframes si-drop { from { opacity: 0; transform: translateY(-30%) } to { opacity: 1; transform: none } }
-@keyframes si-swing { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
 .si-mk { position: relative; flex: none; width: var(--si-t); height: var(--si-t); animation: si-thud .36s var(--si-out) .98s both }
 .si-tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: si-tile .38s var(--si-out) .5s both }
 .si-fill { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible }

@@ -33,6 +33,17 @@
   // (src/newYear/newYear.ts isNewYearSeason: December and up to 14 January, by this computer's calendar).
   var today = new Date()
   if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() < 15)) root.setAttribute('data-startup-ny', '')
+  // The pins on the intro's map (src/startup/intro.css .si-pin): each drop somewhere new, never on the logo.
+  var movePin = function (event) {
+    var pin = event.target
+    if (event.animationName !== 'si-pin' || !pin.classList || !pin.classList.contains('si-pin')) return
+    var x, y
+    do { x = 6 + Math.random() * 88; y = 10 + Math.random() * 82 } while (Math.abs(x - 50) < 20 && Math.abs(y - 50) < 14)
+    pin.style.left = x.toFixed(1) + '%'
+    pin.style.top = y.toFixed(1) + '%'
+  }
+  document.addEventListener('animationstart', movePin, true)
+  document.addEventListener('animationiteration', movePin, true)
   // The PC app: a small logo in the middle of the window, a little bigger than the one at the top left.
   if (window.tarkovDesktop) root.setAttribute('data-startup-intro-size', 'small')
   // The phone apps, the way Capacitor itself tells them (@capacitor/core getPlatformId): a third of the full size. The

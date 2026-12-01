@@ -16,7 +16,8 @@ describe('the start intro in the page', () => {
   })
 
   it('no words on it: the name is drawn, the same in Russian and English', () => {
-    const withoutTags = markup.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, '').trim()
+    // the grenades' swinging is a <style> of keyframes (scripts/startup-intro.mjs): code, not words on the screen
+    const withoutTags = markup.replace(/<!--[\s\S]*?-->/g, '').replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, '').trim()
     expect(withoutTags).toBe('')
   })
 
@@ -105,7 +106,16 @@ describe('the topographic map behind and the New Year on the intro', () => {
     expect(markup.match(/class="si-hat"/g)).toHaveLength(1)
     // the grenades the owner asked for in place of the baubles: Ф-1, РГН, РГО, the game's own pictures
     expect(markup.match(/class="si-grenades"/g)).toHaveLength(1)
-    expect(markup.match(/<image href="data:image\/webp;base64,/g)).toHaveLength(3)
+    expect(markup.match(/<img class="si-grenade" src="data:image\/webp;base64,/g)).toHaveLength(3)
+    // each on a thread, a steel ring and its pin's ring: three joints swinging by keyframes worked out once (no script on the page)
+    expect(markup.match(/class="si-g[012] si-swing"/g)).toHaveLength(9)
+    expect(markup.match(/@keyframes si-g2-\d\{/g)).toHaveLength(3)
+  })
+  it('pins drop onto the map somewhere new each time, moved by the start script, never on the logo', () => {
+    expect(markup.match(/class="si-pin si-swing"/g)).toHaveLength(3)
+    const start = readFileSync('public/startup-intro.js', 'utf8')
+    expect(start).toMatch(/document\.addEventListener\('animationiteration', movePin, true\)/)
+    expect(start).toMatch(/while \(Math\.abs\(x - 50\) < 20 && Math\.abs\(y - 50\) < 14\)/)
     expect(css).toMatch(/\.si-hat, \.si-grenades \{ display: none \}/)
     expect(css).toMatch(/\[data-startup-ny\] \.si-hat \{ display: block/)
     const script = readFileSync('public/startup-intro.js', 'utf8')
