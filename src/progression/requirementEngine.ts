@@ -152,6 +152,7 @@ export function calculateAvailability(quests: Quest[], progress: ModeProgress, l
     playerLevel: progress.playerLevel,
     faction: progress.faction,
     exclude: gunsmith,
+    notTaken: new Set(Object.entries(progress.questInputs?.manual ?? {}).filter(([, mark]) => mark.status === 'absent').map(([taskId]) => taskId)),
   })
   for (const [taskId, mark] of chronology.completed) {
     verified.taskProgress[taskId] = {

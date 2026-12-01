@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Ban, Hourglass, Package, Pencil, Star, X, Plus, BookOpen, CheckCheck } from 'lucide-react'
+import { Ban, Hourglass, Package, Pencil, Star, X, Plus, BookOpen, CheckCheck, Undo2 } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
 import { useLocale } from '../i18n/LocaleProvider'
 import type { Item } from '../domain/types'
@@ -68,6 +68,11 @@ export interface QuestDeferMenuState {
    * «Добавить в текущие» is open. The other one stays in the menu, closed.
    */
   held?: boolean
+  /**
+   * The quest shows as done: «У меня ещё нет этого квеста» instead of «Я уже выполнил» (owner, 01.12.2026: «если он выполнен, то
+   * нажать кнопку «У меня еще нет этого квеста»… он уходит из выполненных и будет ждать своей очереди»). The same `absent` mark.
+   */
+  done?: boolean
   /** `false`: «Отложить квест» is closed, there is nothing to put aside. */
   canDefer?: boolean
   /** A story chapter: «Начать главу» glows on one not started, «Изменить главу» on one the player has. */
@@ -93,7 +98,8 @@ export function QuestDeferMenu({ menu, onDefer, onAdd, onDismiss, onDone, onChap
       <button type="button" role="menuitem" disabled={menu.canDefer === false} onClick={() => { onClose(); onDefer(menu.questId) }}><Hourglass size={13} aria-hidden="true" />{uiText('Отложить квест')}</button>
       {marks && <button type="button" role="menuitem" disabled={menu.held} onClick={() => { onClose(); onAdd!(menu.questId) }}><Plus size={13} aria-hidden="true" />{uiText('Добавить в текущие')}</button>}
       {marks && <button type="button" role="menuitem" disabled={!menu.held} onClick={() => { onClose(); onDismiss!(menu.questId) }}><Ban size={13} aria-hidden="true" />{uiText('У меня нет этого квеста')}</button>}
-      {marks && onDone && <button type="button" role="menuitem" onClick={() => { onClose(); onDone(menu.questId) }}><CheckCheck size={13} aria-hidden="true" />{uiText('Я уже выполнил')}</button>}
+      {marks && menu.done && <button type="button" role="menuitem" onClick={() => { onClose(); onDismiss!(menu.questId) }}><Undo2 size={13} aria-hidden="true" />{uiText('У меня ещё нет этого квеста')}</button>}
+      {marks && onDone && !menu.done && <button type="button" role="menuitem" onClick={() => { onClose(); onDone(menu.questId) }}><CheckCheck size={13} aria-hidden="true" />{uiText('Я уже выполнил')}</button>}
       {menu.chapter && onChapter && <button type="button" role="menuitem" className={menu.chapter === 'start' ? 'story-chapter-glow' : undefined} onClick={() => { onClose(); onChapter(menu.questId) }}><BookOpen size={13} aria-hidden="true" />{uiText(menu.chapter === 'start' ? 'Начать главу' : 'Изменить главу')}</button>}
       {menu.onEdit && <button type="button" role="menuitem" onClick={() => { onClose(); menu.onEdit?.() }}><Pencil size={13} aria-hidden="true" />{uiText('Редактировать точку')}</button>}
     </div>,

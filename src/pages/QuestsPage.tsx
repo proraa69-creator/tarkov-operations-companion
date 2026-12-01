@@ -168,7 +168,9 @@ export function QuestsPage() {
     return (event: ReactMouseEvent) => {
       event.preventDefault()
       const finished = progress.taskProgress[quest.id]?.status === 'completed'
-      setQuestMenu({ questId: quest.id, title: quest.name, x: event.clientX, y: event.clientY, canDefer: held && !deferred.has(quest.id), ...(story ? { chapter: held || finished ? 'change' as const : 'start' as const } : { held }) })
+      // shown done, by the game's word or the app's guess: «У меня ещё нет этого квеста» (owner, 01.12.2026)
+      const done = finished || availability.get(quest.id)?.status === 'completed'
+      setQuestMenu({ questId: quest.id, title: quest.name, x: event.clientX, y: event.clientY, canDefer: held && !deferred.has(quest.id), ...(story ? { chapter: held || finished ? 'change' as const : 'start' as const } : { held, done }) })
     }
   }
   // «Текущие» empty because of them: where they are (a search finds the one put aside too).

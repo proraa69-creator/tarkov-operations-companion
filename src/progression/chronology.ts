@@ -54,6 +54,11 @@ export interface ChronologyOptions {
   faction: 'usec' | 'bear' | 'unknown'
   /** Never inferred («Оружейник» parts). */
   exclude?: ReadonlySet<string>
+  /**
+   * «У меня нет этого квеста» / «У меня ещё нет этого квеста» (the player's `absent` mark): never guessed done, and neither is what
+   * comes after it (owner, 01.12.2026).
+   */
+  notTaken?: ReadonlySet<string>
   /** The logs hold the whole history of the mode (a wipe or prestige was seen in them). */
   historyComplete?: boolean
 }
@@ -147,7 +152,7 @@ export function inferChronology(quests: Quest[], known: Record<string, TaskProgr
 
   const eligible = (quest: Quest) => {
     // a prestige's «Новое начало» is never «probably done»: each prestige gives it again (report №100)
-    if (known[quest.id] || options.exclude?.has(quest.id) || isBranch(quest) || quest.level > knownLevel || quest.prestige != null) return false
+    if (known[quest.id] || options.exclude?.has(quest.id) || options.notTaken?.has(quest.id) || isBranch(quest) || quest.level > knownLevel || quest.prestige != null) return false
     const faction = questFaction(quest.faction)
     return !faction || faction === options.faction
   }
@@ -180,6 +185,22 @@ export function inferChronology(quests: Quest[], known: Record<string, TaskProgr
       if (!previous || !isCompletionOnly(requirement) || completed.has(previous.id) || !eligible(previous)) continue
       completed.set(previous.id, { basis: 'chain', anchorId: completed.get(taskId)!.anchorId, via: taskId })
       queue.push(previous.id)
+    }
+  }
+  // Never done before what it needs (owner, 01.12.2026: «Реагент. Часть 1» held now and «Часть 2» shown done — «он не может
+  // пойти вперед первой части»): a guess whose mandatory quest is held, failed or not done is no guess at all, nor are the
+  // guesses that stood on it.
+  // a mark the game has since overruled (a newer event in the logs) leaves a record in `known`, and that record decides
+  const dropped = new Set<string>([...options.notTaken ?? []].filter((taskId) => !known[taskId]))
+  const notDone = (taskId: string) => dropped.has(taskId) || (known[taskId] !== undefined && known[taskId].status !== 'completed')
+  for (let changed = true; changed;) {
+    changed = false
+    for (const taskId of [...completed.keys()]) {
+      const quest = byId.get(taskId)
+      if (!quest || !questRequirements(quest).some((requirement) => isCompletionOnly(requirement) && notDone(requirement.taskId))) continue
+      completed.delete(taskId)
+      dropped.add(taskId)
+      changed = true
     }
   }
   return { completed, lineLevels, traderStages, historyBeforeLogs, stages, knownLevel }

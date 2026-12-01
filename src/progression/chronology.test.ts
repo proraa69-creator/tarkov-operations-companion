@@ -98,6 +98,24 @@ describe('quest chronology', () => {
     expect(availability.get('prapor-debut')?.status).toBe('unknown')
   })
 
+  // Owner, 01.12.2026: «Реагент. Часть 1» held, «Часть 2» shown done — «он не может пойти вперед первой части»
+  it('never dates as done a quest whose mandatory quest is held or failed, nor the guesses after it', () => {
+    const quests = [
+      ...Object.values(olderThanLogs),
+      quest('invasive', line('therapist-3', 3, 3)),
+      quest('reagent-1', { helpView: { ll: 1 } }),
+      quest('reagent-2', { helpView: { ll: 1 }, requirements: [{ taskId: 'reagent-1', allowedStatuses: ['complete'] }] }),
+      quest('reagent-3', { helpView: { ll: 2 }, requirements: [{ taskId: 'reagent-2', allowedStatuses: ['complete'] }] }),
+      quest('urban-medicine', { helpView: { ll: 1 } }),
+    ]
+    const availability = calculateAvailability(quests, progressOf({ invasive: logged('active'), veteran: logged('active'), 'reagent-1': logged('active') }))
+    expect(availability.get('reagent-1')?.status).toBe('active')
+    expect(availability.get('reagent-2')?.status).toBe('locked')
+    expect(availability.get('reagent-3')?.status).toBe('locked')
+    // the rest of the stage is still dated
+    expect(availability.get('urban-medicine')).toMatchObject({ status: 'completed', basis: 'stage' })
+  })
+
   it('the traders\' screen\'s loyalty lifts a «may be open» quest to open, and a lower reading never locks one (02.11.2026)', () => {
     const quests = [
       ...Object.values(olderThanLogs),
