@@ -46,6 +46,15 @@
 /* each segment at least as wide as its word (owner, 02.12.2026: «слово «сезон» выходит за рамку»): equal widths only while they fit */
 :root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch button { flex: 1 0 auto; min-height: 34px; min-width: max-content; padding: 0 7px; font-size: 12px; white-space: nowrap; }
 /* the narrowest phones (320 px): a little tighter, so the whole bar still fits */
+/* the picked key keeps its light inside the well (owner, 02.12.2026): its fill ran under the clear border into a light lip
+   with corners, and the glow and drop shadow spilled under it */
+:root[data-layout="mobile"][data-layout] .topbar.mobile-topbar .mode-switch button.active { background-clip: padding-box; }
+:root[data-layout="mobile"][data-layout]:not([data-theme="alcantara"]) .topbar.mobile-topbar .mode-switch button.active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 26%), inset 0 -1px 0 rgb(0 0 0 / 30%), inset 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent);
+}
+:root[data-layout="mobile"][data-layout][data-theme="alcantara"] .topbar.mobile-topbar .mode-switch button.active {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 13%), inset 0 0 0 1px rgb(255 255 255 / 3.5%), inset 0 -2px 3px rgb(0 0 0 / 45%);
+}
 @media (max-width: 340px) { :root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch button { padding: 0 4px; font-size: 11px; } :root[data-layout="mobile"] .topbar.mobile-topbar { gap: 6px; } }
 :root[data-layout="mobile"] .topbar.mobile-topbar :is(.icon-button, .profile-chip) { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: 0 0 auto; display: grid; place-items: center; }
 /* Only the nickname hides: the prestige badge is a span too, and hiding every span left the button empty on the phone
