@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.6.0.361",
+    "date": "2026-12-01",
+    "items": [
+      {
+        "kind": "improved",
+        "ru": "Промокоды: под кодом написано, что он даёт",
+        "en": "Promo codes: what a code gives is written under it",
+        "de": "Promocodes: Unter dem Code steht, was er bringt",
+        "ja": "プロモコード：コードの下に内容が表示されます",
+        "zh": "兑换码：代码下方写明它能获得什么",
+        "pl": "Kody promocyjne: pod kodem widać, co daje",
+        "es": "Códigos promocionales: debajo del código se indica qué da",
+        "pt": "Códigos promocionais: abaixo do código aparece o que ele dá",
+        "fr": "Codes promo : ce que donne le code est écrit dessous",
+        "ko": "프로모 코드: 코드 아래에 무엇을 주는지 적혀 있어요",
+        "tr": "Promosyon kodları: kodun altında ne verdiği yazıyor"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.360",
     "date": "2026-12-01",
     "items": [
