@@ -104,7 +104,12 @@ async function launch(autoCheck = true, autoInstall = true) {
 async function settle<T>(work: Promise<T>, stepMs = 500, maxMs = 5 * 60_000) {
   let done = false
   void work.finally(() => { done = true }).catch(() => {})
-  for (let passed = 0; !done && passed < maxMs; passed += stepMs) await vi.advanceTimersByTimeAsync(stepMs)
+  for (let passed = 0; !done && passed < maxMs; passed += stepMs) {
+    await vi.advanceTimersByTimeAsync(stepMs)
+    // A moment of real time for the file system too: on a slow runner the fake minute ran out before a healthy download had
+    // written its bytes, and RESUME_STALL_MS took it for a stalled one (release gate of 0.6.0.360).
+    await new Promise((resolve) => realSetTimeout(resolve, 2))
+  }
   return work
 }
 const downloads = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/download/windows')).length
