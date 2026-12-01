@@ -98,8 +98,9 @@ describe('the list itself', () => {
       if (index) expect(number(entry.version)).toBeLessThan(number(NEWS[index - 1]!.version))
       for (const item of entry.items) {
         expect(['added', 'changed', 'improved']).toContain(item.kind)
-        expect(item.ru.length, item.ru).toBeLessThanOrEqual(120)
-        expect(item.en.length, item.en).toBeLessThanOrEqual(120)
+        // One function is one line, its tip included (owner, 01.12.2026: «соедини… в одну новость… это все одна функция»)
+        expect(item.ru.length, item.ru).toBeLessThanOrEqual(240)
+        expect(item.en.length, item.en).toBeLessThanOrEqual(240)
         expect(item.ru).toMatch(/[а-яё]/i)
         expect(item.en).not.toMatch(/[а-яё]/i)
         // Owner, 25.11.2026: «все новости, которые выходят, должны переводиться на все языки… под каждый язык должны быть новости»:
@@ -107,7 +108,7 @@ describe('the list itself', () => {
         for (const language of NEWS_LANGUAGES) {
           const text = item[language]
           expect(text, `${entry.version} «${item.en}»: no ${language}`).toBeTruthy()
-          expect(text!.length, text).toBeLessThanOrEqual(160)
+          expect(text!.length, text).toBeLessThanOrEqual(320)
           expect(text, `${language}: ${text}`).not.toMatch(/[а-яё]/i)
           expect(text, `${language}: ${text}`).not.toMatch(/tarkov[\s-]*market|tarkov\.dev/i)
         }
