@@ -24,6 +24,8 @@ export interface ExperimentalSettings {
   itemKey: string
   /** Empty string = no hotkey for the Collector item scan. */
   collectorKey: string
+  /** «Переход в приложение» (report 271): one key or mouse button to the app and back; empty = none. */
+  focusKey: string
   /** How the player's position is drawn on the app's maps. */
   playerMarker: 'arrow' | 'chevron' | 'dot'
   /** EFT screenshots folder chosen by hand; empty = auto-detect. */
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: ExperimentalSettings = {
   screenshotIntervalMs: 1500,
   itemKey: DEFAULT_ITEM_KEY,
   collectorKey: '',
+  focusKey: '',
   playerMarker: 'arrow',
   screenshotsDir: '',
   minimapOff: false,
@@ -116,6 +119,7 @@ export function sanitize(raw: unknown): ExperimentalSettings {
     screenshotIntervalMs: Number.isFinite(interval) ? Math.min(15000, Math.max(1000, Math.round(interval))) : DEFAULT_SETTINGS.screenshotIntervalMs,
     itemKey: isKnownHotkey(value.itemKey) ? value.itemKey : DEFAULT_ITEM_KEY,
     collectorKey: isKnownHotkey(value.collectorKey) ? value.collectorKey : '',
+    focusKey: isKnownHotkey(value.focusKey) ? value.focusKey : '',
     playerMarker: value.playerMarker === 'chevron' || value.playerMarker === 'dot' ? value.playerMarker : 'arrow',
     screenshotsDir: typeof value.screenshotsDir === 'string' ? value.screenshotsDir.slice(0, 500) : '',
     // Only the owner turns the position off now (see trackingOn): a player's earlier «выключено» is dropped.

@@ -26,7 +26,8 @@ import { createTrackingControl } from './trackingControl.js'
 import { noteRaidSignal, raidLikely } from './raidSignals.js'
 import { holdBackgroundScans } from '../ocrQueue.js'
 import { headerPollMs, readExtractsPanel, watchExtractsHeader } from '../extractsReader.js'
-import { foregroundWindowKey } from './win32.js'
+import { bringWindowForward, foregroundWindow, foregroundWindowKey, isWindowInFront } from './win32.js'
+import { focusKeyStep } from './focusKey.js'
 import {
   captureScreenRegion, foregroundDisplayMode, isElevated, isTarkovForeground, isVirtualKeyDown, nativeError, nativeKeysAvailable, wasVirtualKeyPressed,
   type DisplayMode,
@@ -194,7 +195,7 @@ function registerIpc() {
     screenshotCandidates: screenshotFolderCandidates(),
     lastScreenshot: describeSeen(tracker.lastSeen),
     screenshotKey: await resolveScreenshotKey(),
-    otherKeys: [readSettings().itemKey, readSettings().collectorKey].filter(Boolean),
+    otherKeys: [readSettings().itemKey, readSettings().collectorKey, readSettings().focusKey].filter(Boolean),
     elevated: isElevated(),
     nativeError: nativeError(),
     gameSeenAt: lastGameSeenAt || null,
@@ -249,6 +250,38 @@ function describeSeen(seen: SeenScreenshot | null) {
   return { ...rest, position: position ? { x: position.x, y: position.y, z: position.z } : null, stale: Date.now() - seen.at >= POSITION_MAX_AGE_MS }
 }
 
+/** The window that was in front when «Переход в приложение» brought the app forward: the key sends the player back to it. */
+let focusBefore: unknown = null
+let focusAt = 0
+/** One press, one switch: a held key or a double read of one press does not flip back at once. */
+const FOCUS_REPEAT_MS = 350
+
+/**
+ * «Переход в приложение» (report 271, owner 01.12.2026: «нажал кнопку, нас перекинуло в приложение… нажал еще раз эту кнопку, и
+ * меня перекинуло обратно в игру»): from any window to the app's main window; from the app back to the window it came from
+ * (the game, mostly). The key is the player's choice in «Клавиши», a mouse side button too.
+ */
+function toggleAppFocus() {
+  const now = Date.now()
+  if (now - focusAt < FOCUS_REPEAT_MS) return
+  focusAt = now
+  const window = options.mainWindow()
+  if (!window || window.isDestroyed()) return
+  const own = window.getNativeWindowHandle()
+  const step = focusKeyStep({ appInFront: isWindowInFront(own) && window.isVisible() && !window.isMinimized(), canGoBack: Boolean(focusBefore) })
+  if (step === 'back') {
+    const back = focusBefore
+    focusBefore = null
+    bringWindowForward(back)
+    return
+  }
+  if (step !== 'to-app') return
+  focusBefore = foregroundWindow()
+  if (window.isMinimized()) window.restore()
+  window.show()
+  if (!bringWindowForward(own)) window.focus()
+}
+
 function startHook() {
   // The keys are polled (GetAsyncKeyState, 40 ms; a press shorter than that still sets its «pressed» bit). The global
   // uiohook hook is started only where that is unavailable: it hooked the mouse too, and every move of a 1–8 kHz mouse
@@ -256,6 +289,7 @@ function startHook() {
   const keyDown = (vk: number) => wasVirtualKeyPressed(vk)
   let previousItem = false
   let previousCollector = false
+  let previousFocus = false
   // O in the raid shows the game's exit list (report №105): read 3 s after one press (owner, 18.11.2026), electron/extractsReader.ts.
   let previousO = false
   // The list seen on screen, with no key at all (an elevated game hides its keys from the app). Only in a raid, and
@@ -275,6 +309,10 @@ function startHook() {
       options.mainWindow()?.webContents.send('experimental:collector-scan')
     }
     previousCollector = collector
+    // «Переход в приложение» (report 271): in any window, the game or not; the app itself sends the player back.
+    const focus = hotkeyPressed(settings.focusKey, keyDown, isVirtualKeyDown)
+    if (focus && !previousFocus) toggleAppFocus()
+    previousFocus = focus
     if (item && !previousItem && isTarkovForeground() && Date.now() - lastKeyAt >= KEY_REPEAT_MS) {
       lastKeyAt = Date.now()
       void lookupItem(false)
@@ -311,6 +349,7 @@ function startHook() {
         const holdHook = HOTKEYS[parsed.hold]?.hook
         return Boolean(holdHook) && heldKeys.has(UiohookKey[holdHook!]!)
       }
+      if (matches(settings.focusKey)) { toggleAppFocus(); return }
       const isItemKey = matches(settings.itemKey || 'Semicolon')
       const isCollectorKey = matches(settings.collectorKey)
       if (!isItemKey && !isCollectorKey) return

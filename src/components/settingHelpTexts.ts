@@ -13,6 +13,14 @@ export const SETTING_HELP = {
     ru: 'Откройте схрон в игре и нажмите эту клавишу: приложение прочитает предметы на экране и отметит найденные для «Коллекционера».',
     en: 'Open your stash in the game and press this key: the app reads the items on screen and ticks the ones found for the Collector.',
   },
+  motion: {
+    ru: 'Плавное появление страниц, блоков и окон. Выключите, если на слабом ПК окна появляются рывками.',
+    en: 'Pages, blocks and windows come in smoothly. Turn it off if windows appear in jerks on a slow PC.',
+  },
+  focusKey: {
+    ru: 'Одна клавиша или кнопка мыши: из игры сразу в приложение, ещё раз — обратно в игру. Быстрее всего в режиме «Без рамки».',
+    en: 'One key or mouse button: from the game straight to the app, again to go back. Fastest with the game in Borderless mode.',
+  },
   presetToggle: {
     ru: 'Прямо из игры включает и выключает выбранный пресет экрана. Пресеты выбираются на странице «Настройка экрана».',
     en: 'Turns the chosen screen preset on and off right from the game. Presets are chosen on the Screen settings page.',

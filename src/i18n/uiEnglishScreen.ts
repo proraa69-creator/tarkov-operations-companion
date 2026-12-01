@@ -9,6 +9,7 @@ export const SCREEN_PHRASES: Array<[string, string]> = [
   ['Эта клавиша занята другой программой — выберите другую.', 'Another program holds this key — pick another one.'],
   ['Клавиша вкл/выкл пресета экрана', 'Screen preset on/off key'], ['Клавиша смены пресета экрана', 'Next screen preset key'],
   ['Клавиша обнаружения предметов для коллекционера и убежища', 'Item detection key for the Collector and the hideout'],
+  ['Переход в приложение и обратно', 'Switch to the app and back'],
   ['Вкл/выкл пресет', 'Preset on/off'], ['Сменить пресет', 'Next preset'], ['Убрать клавишу', 'Clear the key'], ['Нажмите клавишу… (Esc — отмена)', 'Press a key… (Esc — cancel)'], ['Назначьте клавишу', 'Set a key'],
   ['Включится в рейде, когда окно игры на экране', 'Turns on in a raid, when the game window is on the screen'],
   ['Windows не дал изменить цвета монитора', 'Windows did not let the monitor colours change'], ['Выключите HDR в Windows и фильтры NVIDIA для Таркова', 'Turn off HDR in Windows and NVIDIA filters for Tarkov'],

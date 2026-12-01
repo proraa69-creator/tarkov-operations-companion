@@ -8,6 +8,7 @@ const require = createRequire(import.meta.url)
 type Koffi = {
   load: (name: string) => { func: (signature: string) => (...args: unknown[]) => unknown }
   as: (value: unknown, type: string) => unknown
+  decode: (value: unknown, type: string) => unknown
   struct: (name: string, fields: Record<string, string>) => unknown
   address: (pointer: unknown) => bigint
 }
@@ -24,6 +25,8 @@ let api: {
   windows: Windows | null
   /** Which window is the game's (gameWindow.ts). */
   gameWindow: ((hwnd: unknown) => GameWindowInfo | null) | null
+  /** Putting a window in front from the background (bringWindowForward). */
+  front: Front | null
   address: (pointer: unknown) => bigint
 } | null | undefined
 
@@ -36,6 +39,16 @@ interface Windows {
   fromPoint: (point: { x: number; y: number }) => unknown
   ancestor: (hwnd: unknown, flags: number) => unknown
   address: (pointer: unknown) => bigint
+}
+
+interface Front {
+  windowThread: (hwnd: unknown, pid: null) => number
+  currentThread: () => number
+  attach: (attach: number, to: number, on: boolean) => boolean
+  setForeground: (hwnd: unknown) => boolean
+  toTop: (hwnd: unknown) => boolean
+  isWindow: (hwnd: unknown) => boolean
+  fromHandle: (handle: Buffer) => unknown
 }
 
 interface Gdi {
@@ -109,6 +122,18 @@ function win32() {
           address: (pointer: unknown) => koffi.address(pointer),
         } as unknown as Windows
       }),
+      front: optional(() => {
+        const kernel32 = koffi.load('kernel32.dll')
+        return {
+          windowThread: user32.func('uint32 __stdcall GetWindowThreadProcessId(void* hWnd, void* lpdwProcessId)'),
+          currentThread: kernel32.func('uint32 __stdcall GetCurrentThreadId()'),
+          attach: user32.func('bool __stdcall AttachThreadInput(uint32 idAttach, uint32 idAttachTo, bool fAttach)'),
+          setForeground: user32.func('bool __stdcall SetForegroundWindow(void* hWnd)'),
+          toTop: user32.func('bool __stdcall BringWindowToTop(void* hWnd)'),
+          isWindow: user32.func('bool __stdcall IsWindow(void* hWnd)'),
+          fromHandle: (handle: Buffer) => koffi.decode(handle, 'void*'),
+        } as unknown as Front
+      }),
       gameWindow: optional(() => createGameWindowCheck(bindGameWindowApi(user32 as KoffiLibrary, optional(() => koffi.load('kernel32.dll') as KoffiLibrary), (pointer) => koffi.address(pointer)))),
       address: (pointer: unknown) => koffi.address(pointer),
     }
@@ -158,6 +183,53 @@ export function foregroundWindowKey() {
     return hwnd ? String(calls.address(hwnd)) : ''
   } catch {
     return ''
+  }
+}
+
+/** The window in front (an opaque handle for bringWindowForward), null when none or without the Windows functions. */
+export function foregroundWindow(): unknown {
+  try { return win32()?.foreground() || null } catch { return null }
+}
+
+/** Whether `window` (a BrowserWindow's getNativeWindowHandle()) is the window in front. */
+export function isWindowInFront(handle: Buffer) {
+  const calls = win32()
+  if (!calls?.front) return false
+  try {
+    const front = calls.foreground()
+    return Boolean(front) && calls.address(front) === calls.address(calls.front.fromHandle(handle))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Puts a window in front although this app is not (report 271, «Фокус на приложение»): Windows lets only the program in front
+ * hand the foreground on, so the app joins the input of the window in front for that moment (AttachThreadInput), the way
+ * a click on its window would. `target`: a BrowserWindow's getNativeWindowHandle() or a handle from foregroundWindow().
+ * False when it did not happen (the window is gone, or Windows refused).
+ */
+export function bringWindowForward(target: Buffer | unknown): boolean {
+  const calls = win32()
+  const front = calls?.front
+  if (!calls || !front) return false
+  try {
+    const hwnd = Buffer.isBuffer(target) ? front.fromHandle(target) : target
+    if (!hwnd || !front.isWindow(hwnd)) return false
+    const before = calls.foreground()
+    const theirs = before ? front.windowThread(before, null) : 0
+    const ours = front.currentThread()
+    const joined = Boolean(theirs) && theirs !== ours && front.attach(theirs, ours, true)
+    try {
+      front.setForeground(hwnd)
+      front.toTop(hwnd)
+    } finally {
+      if (joined) front.attach(theirs, ours, false)
+    }
+    const now = calls.foreground()
+    return Boolean(now) && calls.address(now) === calls.address(hwnd)
+  } catch {
+    return false
   }
 }
 

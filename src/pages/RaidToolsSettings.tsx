@@ -142,15 +142,23 @@ export function RaidToolsSettings({ left, right }: { left?: ReactNode; right?: R
                 label="Клавиша информации о предмете"
                 help="itemKey"
                 value={settings?.itemKey ?? 'Semicolon'}
-                taken={[settings?.collectorKey]}
+                taken={[settings?.collectorKey, settings?.focusKey]}
                 onChange={(itemKey) => update({ itemKey })}
               />
               <HotkeyRow
                 label="Клавиша обнаружения предметов для коллекционера и убежища"
                 help="collectorKey"
                 value={settings?.collectorKey ?? ''}
-                taken={[settings?.itemKey]}
+                taken={[settings?.itemKey, settings?.focusKey]}
                 onChange={(collectorKey) => update({ collectorKey })}
+              />
+              {/* Report 271: one key or mouse button to the app and back to the game (electron/experimental/index.ts toggleAppFocus). */}
+              <HotkeyRow
+                label="Переход в приложение и обратно"
+                help="focusKey"
+                value={settings?.focusKey ?? ''}
+                taken={[settings?.itemKey, settings?.collectorKey]}
+                onChange={(focusKey) => update({ focusKey })}
               />
               {/* «Настройка экрана»: on/off and the next preset (owner, 28.10.2026: «клавиши сюда добавь»). */}
               <PresetKeyRows />

@@ -63,6 +63,8 @@ export interface ExperimentalSettings {
   screenshotIntervalMs: number
   itemKey: string
   collectorKey: string
+  /** «Переход в приложение» (report 271): to the app and back; empty = none. */
+  focusKey?: string
   playerMarker: 'arrow' | 'chevron' | 'dot'
   screenshotsDir: string
   /** «Отключить местоположение»: no position anywhere (electron/experimental/settings.ts). */

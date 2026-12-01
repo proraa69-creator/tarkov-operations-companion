@@ -996,7 +996,7 @@ export async function syncLevels() {
 const SETTINGS_META_KEY = 'tarkov-server-settings-sync-v1'
 /** Machine-specific values (like the screenshots folder) never leave this computer. */
 // The in-game minimap's key and opacity went with the overlays (15.10.2026): an older PC of the account keeps its own.
-const SYNCED_EXPERIMENTAL_KEYS = ['itemLookup', 'minimap', 'tracking', 'autoScreenshot', 'screenshotIntervalMs', 'itemKey', 'collectorKey', 'playerMarker'] as const
+const SYNCED_EXPERIMENTAL_KEYS = ['itemLookup', 'minimap', 'tracking', 'autoScreenshot', 'screenshotIntervalMs', 'itemKey', 'collectorKey', 'focusKey', 'playerMarker'] as const
 
 interface SyncedSettings { theme: string; experimental?: Partial<ExperimentalSettings> }
 

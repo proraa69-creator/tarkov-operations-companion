@@ -29,12 +29,14 @@ describe('no in-game overlays', () => {
     }
   })
 
-  it('no overlay hotkey: only the item key and the Collector scan key are watched', () => {
+  // «Переход в приложение» (report 271) is watched too: it switches to the app's own window and back, nothing over the game.
+  it('no overlay hotkey: only the item key, the Collector scan key and the key to the app are watched', () => {
     expect(game).not.toMatch(/minimapKey/)
     const hook = game.slice(game.indexOf('function startHook('), game.indexOf('\n}\n', game.indexOf('function startHook(')))
     expect(hook).toMatch(/settings\.itemKey/)
     expect(hook).toMatch(/settings\.collectorKey/)
-    expect(hook.match(/settings\.\w+Key/g)?.every((key) => key === 'settings.itemKey' || key === 'settings.collectorKey')).toBe(true)
+    expect(hook).toMatch(/settings\.focusKey/)
+    expect(hook.match(/settings\.\w+Key/g)?.every((key) => ['settings.itemKey', 'settings.collectorKey', 'settings.focusKey'].includes(key))).toBe(true)
   })
 
   it('a recognised item goes to the main window for «Карты», not to a window of its own', () => {
