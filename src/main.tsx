@@ -28,6 +28,7 @@ import { installLayoutAttributes, isNative } from './platform'
 import { installSoftMotion } from './app/softMotion'
 import { installRichMotion } from './app/richMotion'
 import { loadMotionPreference } from './app/motionPreference'
+import { installNoMouseHistory } from './app/noMouseHistory'
 import { installNoPageZoom } from './mobile/noPageZoom'
 import { installTarkovFetchGuard } from './data/tarkovApi'
 import { purgeLegacyPlaintextCaches } from './data/gameDataCache'
@@ -125,6 +126,8 @@ installSoftMotion()
 installRichMotion()
 // «Анимации» in the settings (report 273): the PC app's saved choice; off stops every animation at once.
 loadMotionPreference()
+// The mouse's side buttons do not page the app back (report 277: a key bound to one switched the tab).
+installNoMouseHistory()
 // Desktop app: confirm() through the main process, so the window still takes typed keys after it (src/app/nativeConfirm.ts).
 installNativeConfirm()
 // Android / iPhone app: an accidental double tap or pinch never zooms the whole interface out of the screen.

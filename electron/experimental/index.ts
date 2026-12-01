@@ -26,7 +26,7 @@ import { createTrackingControl } from './trackingControl.js'
 import { noteRaidSignal, raidLikely } from './raidSignals.js'
 import { holdBackgroundScans } from '../ocrQueue.js'
 import { headerPollMs, readExtractsPanel, watchExtractsHeader } from '../extractsReader.js'
-import { bringWindowForward, centerCursorOn, foregroundWindow, foregroundWindowKey, isWindowInFront } from './win32.js'
+import { bringWindowForward, centerCursorOn, foregroundWindow, foregroundWindowKey, gameWindowHandle, isWindowInFront } from './win32.js'
 import { focusKeyStep } from './focusKey.js'
 import {
   captureScreenRegion, foregroundDisplayMode, isElevated, isTarkovForeground, isVirtualKeyDown, nativeError, nativeKeysAvailable, wasVirtualKeyPressed,
@@ -268,7 +268,18 @@ function toggleAppFocus() {
   const window = options.mainWindow()
   if (!window || window.isDestroyed()) return
   const own = window.getNativeWindowHandle()
-  const step = focusKeyStep({ appInFront: isWindowInFront(own) && window.isVisible() && !window.isMinimized(), canGoBack: Boolean(focusBefore) })
+  const game = gameWindowHandle()
+  const step = focusKeyStep({
+    appInFront: isWindowInFront(own) && window.isVisible() && !window.isMinimized(),
+    gameInFront: isTarkovForeground(),
+    gameRunning: Boolean(game),
+    canGoBack: Boolean(focusBefore),
+  })
+  if (step === 'to-game') {
+    focusBefore = null
+    if (bringWindowForward(game)) centerCursorOn(game)
+    return
+  }
   if (step === 'back') {
     const back = focusBefore
     focusBefore = null

@@ -50,6 +50,8 @@ interface Front {
   isWindow: (hwnd: unknown) => boolean
   fromHandle: (handle: Buffer) => unknown
   windowRect: (hwnd: unknown, rect: Record<string, number>) => boolean
+  minimized: (hwnd: unknown) => boolean
+  show: (hwnd: unknown, command: number) => boolean
   setCursor: (x: number, y: number) => boolean
 }
 
@@ -129,6 +131,8 @@ function win32() {
         koffi.struct('RAIDOS_FRONT_RECT', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' })
         return {
           windowRect: user32.func('bool __stdcall GetWindowRect(void* hWnd, _Out_ RAIDOS_FRONT_RECT* lpRect)'),
+          minimized: user32.func('bool __stdcall IsIconic(void* hWnd)'),
+          show: user32.func('bool __stdcall ShowWindow(void* hWnd, int nCmdShow)'),
           setCursor: user32.func('bool __stdcall SetCursorPos(int X, int Y)'),
           windowThread: user32.func('uint32 __stdcall GetWindowThreadProcessId(void* hWnd, void* lpdwProcessId)'),
           currentThread: kernel32.func('uint32 __stdcall GetCurrentThreadId()'),
@@ -221,6 +225,8 @@ export function bringWindowForward(target: Buffer | unknown): boolean {
   try {
     const hwnd = Buffer.isBuffer(target) ? front.fromHandle(target) : target
     if (!hwnd || !front.isWindow(hwnd)) return false
+    // a minimised window (the game the player minimised himself) is restored first
+    if (front.minimized(hwnd)) front.show(hwnd, SW_RESTORE)
     const before = calls.foreground()
     const theirs = before ? front.windowThread(before, null) : 0
     const ours = front.currentThread()
@@ -235,6 +241,24 @@ export function bringWindowForward(target: Buffer | unknown): boolean {
     return Boolean(now) && calls.address(now) === calls.address(hwnd)
   } catch {
     return false
+  }
+}
+
+const SW_RESTORE = 9
+
+/** The game's window while the game runs, minimised or not (an opaque handle for bringWindowForward); null without it. */
+export function gameWindowHandle(): unknown {
+  const calls = win32()
+  const windows = calls?.windows
+  if (!calls?.gameWindow || !windows) return null
+  try {
+    const isGame = (hwnd: unknown) => Boolean(hwnd && calls.gameWindow?.(hwnd)?.game)
+    const front = calls.foreground()
+    if (isGame(front)) return front
+    const found = windows.find(null, GAME_TITLE) || windows.find(GAME_CLASS, null)
+    return found && isGame(found) ? found : null
+  } catch {
+    return null
   }
 }
 
