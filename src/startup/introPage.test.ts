@@ -110,13 +110,19 @@ describe('the topographic map behind and the New Year on the intro', () => {
     const name = markup.slice(markup.indexOf('<div class="si-nm">'))
     expect(name.indexOf('class="si-gl si-gl-back"')).toBeLessThan(name.indexOf('class="si-l'))
     expect(name.indexOf('class="si-gl si-gl-front"')).toBeGreaterThan(name.lastIndexOf('class="si-l'))
-    expect(markup.match(/<div class="si-gl [^"]+" style="[^"]+"><(?:style>[^<]*<\/style><)?img src="data:image\/webp;base64,/g)).toHaveLength(2)
+    expect(markup.match(/<div class="si-gl [^"]+" style="[^"]+">(?:<style>[^<]*<\/style>)?<div class="si-gl-wipe"><div class="si-gl-in"><img src="data:image\/webp;base64,/g)).toHaveLength(2)
+    // coming in behind a soft-edged shutter: two layers moving against each other, transforms only
+    expect(css).toMatch(/\.si-gl-wipe \{[^}]*animation: si-wipe 1\.4s/)
+    expect(css).toMatch(/\.si-gl-in \{[^}]*animation: si-unwipe 1\.4s/)
     // each bulb lit by its own picture, the light flowing along the wire
     const bulbs = markup.match(/<i class="si-gb si-gb\d+"/g) ?? []
     expect(bulbs.length).toBeGreaterThan(5)
-    expect(css).toMatch(/\.si-gb \{[^}]*animation: si-gb-on \.8s linear 2\.25s both, si-gb 3\.2s linear 3\.15s infinite/)
-    // switched on together with a flicker, then each bulb's turn in the flowing light
-    expect(markup).toMatch(/<i class="si-gb si-gb0" style="[^"]*animation-delay:2\.25s,[\d.]+s"/)
+    expect(css).toMatch(/\.si-gb \{[^}]*animation: si-gb-on \.7s linear 2\.25s both, si-gb 3\.2s linear 3\.6s infinite/)
+    // each switched on with a flicker as the shutter reaches it, then its turn in the flowing light
+    const starts = [...markup.matchAll(/<i class="si-gb si-gb\d+" style="[^"]*animation-delay:([\d.]+)s,[\d.]+s"/g)].map((match) => Number(match[1]))
+    expect(starts.length).toBe(bulbs.length)
+    expect(Math.min(...starts)).toBeGreaterThan(1.85)
+    expect(Math.max(...starts)).toBeLessThan(3.4)
   })
   it('pins drop onto the map somewhere new each time, moved by the start script, never on the logo', () => {
     expect(markup.match(/class="si-pin si-swing"/g)).toHaveLength(3)

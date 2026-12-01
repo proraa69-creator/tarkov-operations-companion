@@ -183,17 +183,25 @@ function random(seed) {
 const bulbRandom = random(29)
 /** One wave of light along the garland, s; when the garland switches on and when the light starts to flow (src/startup/intro.css). */
 const GARLAND_FLOW_S = 3.2
-const GARLAND_ON_AT = 2.25
-const GARLAND_FLOW_AT = 3.15
+const GARLAND_DRAW_AT = 1.85
+const GARLAND_DRAW_S = 1.4
+const GARLAND_FLOW_AT = 3.6
+// Coming in from the left to the right (owner, 02.12.2026: «сделай какое-то появление гирлянды прикольной»): a soft-edged shutter opens
+// over it — two counter-moving layers, transforms only, so it runs on the compositor while the app's code keeps the page busy — and
+// each bulb flickers on as the edge reaches it.
+/** When the shutter's edge passes a point `x` of the box (0…1): its ease-out (src/startup/intro.css si-wipe), roughly. */
+const reachedAt = (x) => GARLAND_DRAW_AT + GARLAND_DRAW_S * (1 - (1 - Math.min(1, x + 0.06)) ** 0.6)
 const bulbMarkup = (front) => garland.bulbs.map((bulb, i) => ({ bulb, i })).filter(({ bulb }) => bulb.front === front).map(({ bulb, i }) => {
   const left = (bulb.x0 + garland.pad.left) / garlandWidth, top = (bulb.y0 + garland.pad.top) / garlandHeight
-  // switched on with a flicker, all together, then the light flows along the wire while the app loads (owner, 02.12.2026: «когда она
-  // только появилась, она такая цик-цик мигнула, типа включилась… И потом она начинает переливаться»): two waves run its length
+  // switched on with a flicker as it comes in, then the light flows along the wire while the app loads (owner, 02.12.2026: «цик-цик
+  // мигнула, типа включилась… И потом она начинает переливаться»): two waves run its length
+  const on = (reachedAt((bulb.x0 + bulb.x1) / 2 / garlandWidth + garland.pad.left / garlandWidth) + 0.05).toFixed(2)
   const flow = (GARLAND_FLOW_AT + (((i / garland.bulbs.length) * 2 + bulbRandom() * 0.06) % 1) * GARLAND_FLOW_S).toFixed(2)
-  return `<i class="si-gb si-gb${i}" style="left:${pct(left)}%;top:${pct(top)}%;width:${pct((bulb.x1 - bulb.x0) / garlandWidth)}%;height:${pct((bulb.y1 - bulb.y0) / garlandHeight)}%;animation-delay:${GARLAND_ON_AT}s,${flow}s"></i>`
+  return `<i class="si-gb si-gb${i}" style="left:${pct(left)}%;top:${pct(top)}%;width:${pct((bulb.x1 - bulb.x0) / garlandWidth)}%;height:${pct((bulb.y1 - bulb.y0) / garlandHeight)}%;animation-delay:${on}s,${flow}s"></i>`
 }).join('')
-const GARLAND_BACK = `<div class="si-gl si-gl-back" style="${garlandBox}"><img src="${await garlandPicture('back.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(false)}</div>`
-const GARLAND_FRONT = `<div class="si-gl si-gl-front" style="${garlandBox}"><style>${litStyle}</style><img src="${await garlandPicture('front.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(true)}</div>`
+const shutter = (inner) => `<div class="si-gl-wipe"><div class="si-gl-in">${inner}</div></div>`
+const GARLAND_BACK = `<div class="si-gl si-gl-back" style="${garlandBox}">${shutter(`<img src="${await garlandPicture('back.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(false)}`)}</div>`
+const GARLAND_FRONT = `<div class="si-gl si-gl-front" style="${garlandBox}"><style>${litStyle}</style>${shutter(`<img src="${await garlandPicture('front.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(true)}`)}</div>`
 /**
  * A point dropping onto the map and going, again and again, somewhere else each time (owner, 01.12.2026: «на этих картах рандомно
  * где-то хоп появилась точка на карте… маркер геометки… потом в другом месте»): three pins, public/startup-intro.js moves each to a

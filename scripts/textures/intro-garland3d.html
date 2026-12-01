@@ -201,7 +201,7 @@ for (const [c, curve] of curves.entries()) {
     group.rotation.y = rand() * Math.PI * 2
     const scale = 1.3 + rand() * 0.3; group.scale.setScalar(scale)
     scene.add(group)
-    bulbs.push({ group, glass, lamp, coil, light, glassOff, glassOn, shape, color, front: p.z > 0 })
+    bulbs.push({ group, glass, lamp, coil, light, glassOff, glassOn, shape, color, front: p.z > 0, along: t })
   }
 }
 
@@ -234,10 +234,12 @@ window.shoot = (pass) => {
 const box = new THREE.Box3()
 window.layout = {
   pad: PAD, name: [NW, NH], k: K, size: [W, H],
+  // the wire's line in svg units (y down), from its first end to its last: the intro unwinds the garland along it
+  path: Array.from({ length: 241 }, (_, i) => { const p = curves[0].getPointAt(i / 240); return [+p.x.toFixed(1), +(-p.y).toFixed(1)] }),
   bulbs: bulbs.map((b) => {
     box.setFromObject(b.group)
     const m = 9
-    return { front: b.front, color: b.color, shape: b.shape, x0: box.min.x - m, x1: box.max.x + m, y0: -box.max.y - m, y1: -box.min.y + m }
+    return { front: b.front, along: +b.along.toFixed(4), color: b.color, shape: b.shape, x0: box.min.x - m, x1: box.max.x + m, y0: -box.max.y - m, y1: -box.min.y + m }
   }),
 }
 window.done = true

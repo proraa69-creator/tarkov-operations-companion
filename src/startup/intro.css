@@ -46,11 +46,17 @@ html { background: #0d1110 }
    одеваться на правый угол»): the brim's middle on the corner */
 [data-startup-ny] .si-hat { display: block; position: absolute; left: 50%; top: -22%; width: 80%; max-width: none; z-index: 3; transform: rotate(28deg); transform-origin: 38% 78%; animation: si-hat .5s var(--si-out) 1.2s both }
 /* the wire behind the letters under them, the one in front over them */
-/* only once the letters stand (the last one is up at about 1.8 s): over a letter still rising its wire and shadow hung in the air */
-[data-startup-ny] .si-gl { display: block; position: absolute; pointer-events: none; animation: si-on .35s ease 1.85s both }
+[data-startup-ny] .si-gl { display: block; position: absolute; pointer-events: none }
 .si-gl img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; max-width: none }
+/* coming in from the left once the letters stand (the last one is up at about 1.8 s; over a letter still rising its wire and shadow hung
+   in the air): a soft-edged shutter, two layers moving against each other so the garland itself stays put (scripts/startup-intro.mjs) */
+/* the shutter is 118 % wide, its last 18 % the soft edge, past the box when open; it moves by its own width, the garland back by as much */
+.si-gl-wipe { position: absolute; left: 0; top: 0; width: 118%; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 84.7%, transparent); mask-image: linear-gradient(90deg, #000 84.7%, transparent); animation: si-wipe 1.4s cubic-bezier(.25, .7, .3, 1) 1.85s both }
+.si-gl-in { position: absolute; left: 0; top: 0; width: 84.746%; height: 100%; animation: si-unwipe 1.4s cubic-bezier(.25, .7, .3, 1) 1.85s both }
+@keyframes si-wipe { from { transform: translateX(-100%) } to { transform: none } }
+@keyframes si-unwipe { from { transform: translateX(118%) } to { transform: none } }
 .si-gl-front { z-index: 2 }
-.si-gb { position: absolute; display: block; background: center / 100% 100% no-repeat; opacity: 0; animation: si-gb-on .8s linear 2.25s both, si-gb 3.2s linear 3.15s infinite }
+.si-gb { position: absolute; display: block; background: center / 100% 100% no-repeat; opacity: 0; animation: si-gb-on .7s linear 2.25s both, si-gb 3.2s linear 3.6s infinite }
 /* switching on: two quick flickers, as old lamps do, then lit */
 @keyframes si-gb-on { 0% { opacity: 0 } 9% { opacity: 1 } 17% { opacity: .05 } 30% { opacity: 1 } 38% { opacity: .2 } 50%, 100% { opacity: 1 } }
 /* then blinking along the wire while the app loads: each bulb in its turn goes out and comes on again, quickly, as a garland does
