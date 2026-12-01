@@ -183,8 +183,8 @@ function random(seed) {
 const bulbRandom = random(29)
 /** One wave of light along the garland, s; when the garland switches on and when the light starts to flow (src/startup/intro.css). */
 const GARLAND_FLOW_S = 3.2
-const GARLAND_ON_AT = 1.45
-const GARLAND_FLOW_AT = 2.35
+const GARLAND_ON_AT = 2.25
+const GARLAND_FLOW_AT = 3.15
 const bulbMarkup = (front) => garland.bulbs.map((bulb, i) => ({ bulb, i })).filter(({ bulb }) => bulb.front === front).map(({ bulb, i }) => {
   const left = (bulb.x0 + garland.pad.left) / garlandWidth, top = (bulb.y0 + garland.pad.top) / garlandHeight
   // switched on with a flicker, all together, then the light flows along the wire while the app loads (owner, 02.12.2026: «когда она

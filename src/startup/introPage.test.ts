@@ -114,9 +114,9 @@ describe('the topographic map behind and the New Year on the intro', () => {
     // each bulb lit by its own picture, the light flowing along the wire
     const bulbs = markup.match(/<i class="si-gb si-gb\d+"/g) ?? []
     expect(bulbs.length).toBeGreaterThan(5)
-    expect(css).toMatch(/\.si-gb \{[^}]*animation: si-gb-on \.8s linear 1\.45s both, si-gb 3\.2s linear 2\.35s infinite/)
+    expect(css).toMatch(/\.si-gb \{[^}]*animation: si-gb-on \.8s linear 2\.25s both, si-gb 3\.2s linear 3\.15s infinite/)
     // switched on together with a flicker, then each bulb's turn in the flowing light
-    expect(markup).toMatch(/<i class="si-gb si-gb0" style="[^"]*animation-delay:1\.45s,[\d.]+s"/)
+    expect(markup).toMatch(/<i class="si-gb si-gb0" style="[^"]*animation-delay:2\.25s,[\d.]+s"/)
   })
   it('pins drop onto the map somewhere new each time, moved by the start script, never on the logo', () => {
     expect(markup.match(/class="si-pin si-swing"/g)).toHaveLength(3)

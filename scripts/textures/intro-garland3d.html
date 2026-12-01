@@ -86,7 +86,8 @@ const PATHS = {
     [374, 104, 8], [400, 138, 10], [440, 152, 11], [482, 140, 10], [516, 112, 9],
     // up the S's left side, over its top, down behind its right, across its middle in front, behind its lower hook, hanging down
     [536, 88, 6], [543, 62, 5], [548, 38, 4], [553, 14, 3], [562, -6, 0], [588, -4, -7], [610, 10, -7], [619, 34, -4], [618, 48, 0],
-    [600, 56, 7], [580, 64, 8], [564, 76, 7], [557, 90, 0], [557, 104, -6], [556, 122, -6], [555, 150, -5], [554, 205, -4]]],
+    // across the middle in front, then behind the S's lower tail right where it starts (owner, 02.12.2026), out below it on the left
+    [600, 56, 7], [583, 63, 8], [569, 71, 4], [561, 77, 0], [563, 90, -6], [563, 106, -7], [561, 120, -6], [557, 140, -5], [553, 170, -4], [551, 205, -4]]],
 }
 
 const COLORS = ['#ff3a2c', '#ffae1c', '#36d858', '#22c4dc', '#ff5aa5', '#ffe9b8']
@@ -206,6 +207,19 @@ for (const [c, curve] of curves.entries()) {
 
 function setLit(on) {
   for (const b of bulbs) { b.glass.material = on ? b.glassOn : b.glassOff; b.lamp.material = on ? lampOnGlass : lampOff; b.coil.material = on ? filamentOn : filamentOff; b.light.intensity = on ? 140 : 0 }
+}
+// one bulb alone, lit: no wire, no shadows, no other bulb (its lit picture is laid over the unlit one, so nothing else may change)
+window.shootBulb = (n) => {
+  const b = bulbs[n]
+  side.normal.set(0, 0, b.front ? 1 : -1); side.constant = 0
+  catcher.visible = false; blocker.visible = false; wires.visible = false
+  setLit(false)
+  for (const other of bulbs) other.group.visible = other === b
+  b.glass.material = b.glassOn; b.lamp.material = lampOnGlass; b.coil.material = filamentOn; b.light.intensity = 140
+  renderer.render(scene, camera)
+  for (const other of bulbs) other.group.visible = true
+  wires.visible = true
+  return renderer.domElement.toDataURL('image/png')
 }
 window.shoot = (pass) => {
   const front = pass.startsWith('front')

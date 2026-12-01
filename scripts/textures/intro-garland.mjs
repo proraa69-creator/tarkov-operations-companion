@@ -2,7 +2,7 @@
 // не полностью а частично… супер реалистичное качество, гиперреализм»): a 3D render (scripts/textures/intro-garland3d.html, served
 // with three.module.js, three.core.js and RoomEnvironment.js beside it, like intro-hat.html) packed for scripts/startup-intro.mjs.
 //   node scripts/textures/intro-garland.mjs <render dir: front-unlit.png back-unlit.png front-lit.png back-lit.png layout.json> [out]
-// writes back.webp (the wire and the bulbs unlit, behind the letters), front.webp (in front, with their shadows on the letters),
+// (and bulb-<n>.png: each bulb alone, lit) writes back.webp (the wire and the bulbs unlit, behind the letters), front.webp (in front, with their shadows on the letters),
 // lit/<n>.webp (each bulb lit, with a soft glow round it) and garland.json (the box and the bulbs) — `K` pixels per name unit.
 import sharp from 'sharp'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -22,13 +22,13 @@ const shrink = (file) => sharp(join(dir, file)).resize(width, height, { kernel: 
 await rm(out, { recursive: true, force: true })
 await mkdir(join(out, 'lit'), { recursive: true })
 for (const side of ['back', 'front']) await shrink(`${side}-unlit.png`).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(join(out, `${side}.webp`))
-const lit = { back: await shrink('back-lit.png').png().toBuffer(), front: await shrink('front-lit.png').png().toBuffer() }
 const bulbs = []
 for (const [n, bulb] of layout.bulbs.entries()) {
   // the box in pixels of the shrunk pictures
   const left = Math.max(0, Math.floor((bulb.x0 + layout.pad.left) * K)), top = Math.max(0, Math.floor((bulb.y0 + layout.pad.top) * K))
   const right = Math.min(width, Math.ceil((bulb.x1 + layout.pad.left) * K)), bottom = Math.min(height, Math.ceil((bulb.y1 + layout.pad.top) * K))
-  const crop = await sharp(lit[bulb.front ? 'front' : 'back']).extract({ left, top, width: right - left, height: bottom - top }).png().toBuffer()
+  // the bulb alone, lit (bulb-<n>.png): its shadow and the wire stay in the unlit pictures, the same whether it is lit or not
+  const crop = await shrink(`bulb-${n}.png`).extract({ left, top, width: right - left, height: bottom - top }).png().toBuffer()
   // only a faint coloured light round the glass (owner, 02.12.2026: «более насыщенными… без яркого света»)
   const glow = await sharp(crop).blur(2.2 * K / 2.5).modulate({ brightness: 0.8, saturation: 1.5 }).ensureAlpha(0.5).png().toBuffer()
   await sharp(glow).composite([{ input: crop }]).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toFile(join(out, 'lit', `${n}.webp`))
