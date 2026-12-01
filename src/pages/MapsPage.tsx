@@ -1256,10 +1256,14 @@ export function MapsPage() {
     toggleQuest(row.quest, row.marker)
   }
 
-  /** A quest's name pressed in a kill zone's window (report №128): its quest, the map staying where it is. */
+  /**
+   * A quest's name pressed in a kill zone's window (report №128): its quest, opened through its point as a row of «Устранения» opens
+   * it (report 279: «приложение пытается зайти в устранения квест показать, но оно прерывается» — the zone opened the quest's window
+   * without its point, a way the panel's rows never take). The point is in the zone just pressed, so the map hardly moves.
+   */
   const openKillZoneQuest = (row: KillRow) => {
     setKillFocus(row.quest.id)
-    if (selectedMarker?.questId !== row.quest.id) showQuest(row.quest)
+    if (selectedMarker?.questId !== row.quest.id) showQuest(row.quest, row.marker)
   }
 
   const relatedQuest = selectedMarker?.questId
