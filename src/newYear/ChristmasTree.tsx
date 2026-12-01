@@ -125,11 +125,11 @@ export function ChristmasTree({ taken, onPick }: ChristmasTreeProps) {
     window.addEventListener('pointermove', move, { passive: true })
     canvas.addEventListener('click', click)
 
-    const resize = new ResizeObserver(() => send({ type: 'size', ...measure() }))
-    resize.observe(slot)
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => send({ type: 'size', ...measure() })) : null
+    resize?.observe(slot)
     const tell = () => send({ type: 'running', running: seen && active })
-    const view = new IntersectionObserver(([entry]) => { seen = entry?.isIntersecting ?? true; tell() })
-    view.observe(slot)
+    const view = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => { seen = entry?.isIntersecting ?? true; tell() }) : null
+    view?.observe(slot)
     const stopActivity = onAppActivityChange((now) => { active = now; tell() })
     const stopGarland = onGarlandChange(() => send({ type: 'garland', garland: garlandState() }))
     return () => {
@@ -138,8 +138,8 @@ export function ChristmasTree({ taken, onPick }: ChristmasTreeProps) {
       if (pointerFrame) cancelAnimationFrame(pointerFrame)
       window.removeEventListener('pointermove', move)
       canvas.removeEventListener('click', click)
-      resize.disconnect()
-      view.disconnect()
+      resize?.disconnect()
+      view?.disconnect()
       stopActivity()
       stopGarland()
       stop()
