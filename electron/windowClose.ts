@@ -15,9 +15,11 @@ export interface WindowPrefs {
   close: CloseAction
   /** Raid OS starts with Windows (the login item follows this, electron/main.ts). */
   autostart: boolean
+  /** «Анимации» (report 273, src/app/motionPreference.ts): on unless the player turned them off. */
+  motion: boolean
 }
 
-export const DEFAULT_WINDOW_PREFS: WindowPrefs = { close: 'ask', autostart: false }
+export const DEFAULT_WINDOW_PREFS: WindowPrefs = { close: 'ask', autostart: false, motion: true }
 
 const CLOSE_ACTIONS: readonly CloseAction[] = ['ask', 'tray', 'quit']
 
@@ -27,6 +29,7 @@ export function readWindowPrefs(file: string): WindowPrefs {
     return {
       close: CLOSE_ACTIONS.includes(saved.close as CloseAction) ? saved.close as CloseAction : DEFAULT_WINDOW_PREFS.close,
       autostart: saved.autostart === true,
+      motion: saved.motion !== false,
     }
   } catch {
     return { ...DEFAULT_WINDOW_PREFS }
@@ -39,6 +42,7 @@ export function mergeWindowPrefs(current: WindowPrefs, patch: unknown): WindowPr
   return {
     close: CLOSE_ACTIONS.includes(change.close as CloseAction) ? change.close as CloseAction : current.close,
     autostart: typeof change.autostart === 'boolean' ? change.autostart : current.autostart,
+    motion: typeof change.motion === 'boolean' ? change.motion : current.motion,
   }
 }
 

@@ -80,6 +80,9 @@ const gpuOffByArgument = app.commandLine.hasSwitch('disable-gpu')
 const safeStart = isSafeStartBuild()
 const softwareDrawing = gpuFallback.softwareDrawing || safeStart
 if (softwareDrawing) app.disableHardwareAcceleration()
+// «Анимации» (report 273, src/app/motionPreference.ts): the app moves by the player's switch, not by Windows' «Эффекты
+// анимации» (turned off, Chromium told every page to cut its motion and the blocks popped in). Before the app is ready.
+app.commandLine.appendSwitch(readWindowPrefs(join(app.getPath('userData'), 'window-prefs.json')).motion ? 'force-prefers-no-reduced-motion' : 'force-prefers-reduced-motion')
 // The last step before giving up: no Chromium sandbox, which some security software does not let the page's process start in.
 // For a few shown starts only (noteShownWindow below), then the sandbox is tried again.
 if (gpuFallback.noSandbox) app.commandLine.appendSwitch('no-sandbox')

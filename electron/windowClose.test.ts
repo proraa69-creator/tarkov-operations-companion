@@ -17,14 +17,19 @@ describe('report 261: the cross, the tray and «Автозапуск»', () => {
 
   it('keeps the choice on disk and takes only known values from the page', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'raidos-window-')), 'window-prefs.json')
-    expect(readWindowPrefs(file)).toEqual({ close: 'ask', autostart: false })
+    expect(readWindowPrefs(file)).toEqual({ close: 'ask', autostart: false, motion: true })
     const next = mergeWindowPrefs(readWindowPrefs(file), { close: 'tray', autostart: true, extra: 1 })
     writeWindowPrefs(file, next)
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ close: 'tray', autostart: true })
-    expect(readWindowPrefs(file)).toEqual({ close: 'tray', autostart: true })
-    expect(mergeWindowPrefs(next, { close: 'explode', autostart: 'yes' })).toEqual(next)
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ close: 'tray', autostart: true, motion: true })
+    expect(readWindowPrefs(file)).toEqual({ close: 'tray', autostart: true, motion: true })
+    expect(mergeWindowPrefs(next, { close: 'explode', autostart: 'yes', motion: 'no' })).toEqual(next)
+    // «Анимации» off (report 273) is kept; a file saved before the switch existed has them on
+    writeWindowPrefs(file, mergeWindowPrefs(next, { motion: false }))
+    expect(readWindowPrefs(file).motion).toBe(false)
+    writeFileSync(file, JSON.stringify({ close: 'tray', autostart: true }))
+    expect(readWindowPrefs(file).motion).toBe(true)
     writeFileSync(file, '{broken')
-    expect(readWindowPrefs(file)).toEqual({ close: 'ask', autostart: false })
+    expect(readWindowPrefs(file)).toEqual({ close: 'ask', autostart: false, motion: true })
   })
 
   it('reads the page\'s answer and the tray menu\'s words', () => {

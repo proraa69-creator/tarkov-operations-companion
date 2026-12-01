@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { uiText } from '../i18n/renderText'
+import { applyMotionPreference } from '../app/motionPreference'
+import { SettingHelp } from './SettingHelp'
 
 type CloseAction = 'ask' | 'tray' | 'quit'
-interface Prefs { close: CloseAction; autostart: boolean; autostartAvailable: boolean }
+interface Prefs { close: CloseAction; autostart: boolean; motion: boolean; autostartAvailable: boolean }
 
 const CLOSE_CHOICES: ReadonlyArray<[CloseAction, string]> = [['ask', 'Спрашивать'], ['tray', 'В трей'], ['quit', 'Закрывать']]
 
@@ -20,8 +22,9 @@ export function WindowSettings() {
     return () => { alive = false }
   }, [api])
   if (!api?.setWindowPrefs || !prefs) return null
-  const change = (patch: Partial<Pick<Prefs, 'close' | 'autostart'>>) => {
+  const change = (patch: Partial<Pick<Prefs, 'close' | 'autostart' | 'motion'>>) => {
     setPrefs({ ...prefs, ...patch })
+    if (patch.motion !== undefined) applyMotionPreference(patch.motion)
     void api.setWindowPrefs!(patch).then(setPrefs).catch(() => {})
   }
   return (
@@ -29,6 +32,13 @@ export function WindowSettings() {
       <div className="setting-row">
         <span><strong>{uiText('Автозапуск')}</strong><small>{uiText('Запускать Raid OS вместе с Windows')}</small></span>
         <button type="button" role="switch" aria-checked={prefs.autostart} aria-label={uiText('Автозапуск')} className={`toggle ${prefs.autostart ? 'on' : ''}`} disabled={!prefs.autostartAvailable} onClick={() => change({ autostart: !prefs.autostart })}>
+          <span />
+        </button>
+      </div>
+      {/* Report 273: «сделать функцию там включения выключения анимаций» (src/app/motionPreference.ts) */}
+      <div className="setting-row">
+        <span><strong>{uiText('Анимации')}<SettingHelp id="motion" /></strong><small>{uiText('Плавное появление блоков и окон')}</small></span>
+        <button type="button" role="switch" aria-checked={prefs.motion !== false} aria-label={uiText('Анимации')} className={`toggle ${prefs.motion !== false ? 'on' : ''}`} onClick={() => change({ motion: prefs.motion === false })}>
           <span />
         </button>
       </div>

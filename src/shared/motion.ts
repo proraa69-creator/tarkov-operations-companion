@@ -42,8 +42,10 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
 
 export const easeOut = cubicBezier(0.23, 1, 0.32, 1)
 
+/** The player's «Анимации» off (src/app/motionPreference.ts) counts as reduced motion too. */
 export function prefersReducedMotion() {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return typeof window !== 'undefined'
+    && (!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-motion-off'))
 }
 
 /** JS motion runs only in a real browser with frames and without the reduced-motion preference (not in jsdom tests). */

@@ -41,7 +41,7 @@ export const MAP_PHRASES: Array<[string, string]> = [
   // Exits' car tag, the window's cross and the tray (report 261), «Автозапуск», copying a name (report 263)
   ['машина', 'car'], ['Есть ли машина, видно после двойного O в игре', 'Whether the car is there shows after a double O in the game'],
   ['Открыть Raid OS', 'Open Raid OS'], ['Свернуть или закрыть?', 'Minimize or close?'], ['Свернуть в трей', 'Minimize to tray'], ['Закрыть приложение', 'Close the app'],
-  ['Больше не спрашивать', "Don't ask again"], ['Автозапуск', 'Autostart'], ['Запускать Raid OS вместе с Windows', 'Start Raid OS with Windows'],
+  ['Больше не спрашивать', "Don't ask again"], ['Автозапуск', 'Autostart'], ['Анимации', 'Animations'], ['Плавное появление блоков и окон', 'Blocks and windows come in smoothly'], ['Запускать Raid OS вместе с Windows', 'Start Raid OS with Windows'],
   ['При закрытии окна', 'When the window closes'], ['Спрашивать', 'Ask'], ['В трей', 'To tray'], ['Закрывать', 'Close'], ['Скопировать название', 'Copy the name'],
   ['Модули на лабе', 'Labs modules'], ['Модуль', 'Module'],
   ['Сектора обстрела', 'Fire sectors'], ['На карте', 'On the map'], ['Зона обстрела', 'Fire zone'], ['Пулемёты «Утёс» на вышках стреляют по подходам к переходу на Терминал.', 'Utyos machine guns on the towers fire at the approaches to the Terminal transit.'], ['Мост к острову Смотрителя', 'Bridge to Lightkeeper Island'], ['Зрячий и его свита стреляют, а клейморы срабатывают, если:', 'Zryachiy and his followers shoot and the claymores go off if:'], ['• в спецслоте нет закодированного передатчика DSP;', '• there is no encoded DSP transmitter in your special slot;'], ['• вы попали по Зрячему или его людям — передатчик теряет код.', '• you hit Zryachiy or his men — the transmitter loses its code.'],
@@ -150,7 +150,7 @@ export const MAP_PHRASES: Array<[string, string]> = [
   ['Галочки остаются, пока вы их не снимете', 'Checks stay until you clear them'],
   ['Все цели отмечены', 'All objectives ticked'], ['Все цели отмечены. Снять можно в целях квеста', 'All objectives ticked. Take one back in the quest\'s objectives'],
   // «Отложенные квесты» on the map and in «Квесты» (src/components/DeferredQuests.tsx)
-  ['Отложенные квесты', 'Deferred quests'], ['Добавить в текущие', 'Add to current'], ['У меня нет этого квеста', 'I don\'t have this quest'], ['Я уже выполнил', 'Already done'], ['Редактировать точку', 'Edit point'], ['Меню квеста', 'Quest menu'],
+  ['Отложенные квесты', 'Deferred quests'], ['Добавить в текущие', 'Add to current'], ['У меня нет этого квеста', 'I don\'t have this quest'], ['Я уже выполнил', 'Already done'], ['У меня ещё нет этого квеста', "I don't have this quest yet"], ['Редактировать точку', 'Edit point'], ['Меню квеста', 'Quest menu'],
   ['Квесты, которые вы отложили. Отложить: правый клик по квесту → «Отложить квест»', 'Quests you deferred. To defer one: right-click the quest → «Defer quest»'],
   ['Отметьте квесты, которые вернуть в общий список и на карту.', 'Tick the quests to bring back to the list and the map.'],
   ['Выбрать все', 'Select all'], ['Вернуть', 'Restore'], ['Ничего брать не нужно', 'Nothing to take'],

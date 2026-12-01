@@ -258,8 +258,8 @@ interface TarkovDesktopApi {
   /** A system notification (trader restock reminders); false when the OS does not support them. */
   notify?: (title: string, body: string, icon?: string, silent?: boolean) => Promise<boolean>
   /** Report 261: the window to the tray, «Автозапуск», the cross's question (electron/windowClose.ts). Missing when the main process is older. */
-  windowPrefs?: () => Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>
-  setWindowPrefs?: (patch: { close?: 'ask' | 'tray' | 'quit'; autostart?: boolean }) => Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>
+  windowPrefs?: () => Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; motion: boolean; autostartAvailable: boolean }>
+  setWindowPrefs?: (patch: { close?: 'ask' | 'tray' | 'quit'; autostart?: boolean; motion?: boolean }) => Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; motion: boolean; autostartAvailable: boolean }>
   onCloseAsk?: (callback: () => void) => () => void
   closeAsked?: () => void
   answerClose?: (action: 'tray' | 'quit', remember: boolean) => Promise<boolean>

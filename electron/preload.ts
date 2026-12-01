@@ -109,8 +109,8 @@ contextBridge.exposeInMainWorld('tarkovDesktop', {
   openProfileBackup: () => ipcRenderer.invoke('profile:open-backup') as Promise<string | null>,
   getVersion: () => ipcRenderer.invoke('app:version') as Promise<string>,
   /** Report 261: the window to the tray, «Автозапуск», the cross's question (electron/windowClose.ts). */
-  windowPrefs: () => ipcRenderer.invoke('app:window-prefs') as Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>,
-  setWindowPrefs: (patch: { close?: 'ask' | 'tray' | 'quit'; autostart?: boolean }) => ipcRenderer.invoke('app:set-window-prefs', patch) as Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; autostartAvailable: boolean }>,
+  windowPrefs: () => ipcRenderer.invoke('app:window-prefs') as Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; motion: boolean; autostartAvailable: boolean }>,
+  setWindowPrefs: (patch: { close?: 'ask' | 'tray' | 'quit'; autostart?: boolean; motion?: boolean }) => ipcRenderer.invoke('app:set-window-prefs', patch) as Promise<{ close: 'ask' | 'tray' | 'quit'; autostart: boolean; motion: boolean; autostartAvailable: boolean }>,
   onCloseAsk: (callback: () => void) => subscribe('app:close-ask', () => callback()),
   closeAsked: () => ipcRenderer.send('app:close-asked'),
   answerClose: (action: 'tray' | 'quit', remember: boolean) => ipcRenderer.invoke('app:close-answer', { action, remember: remember === true }) as Promise<boolean>,
