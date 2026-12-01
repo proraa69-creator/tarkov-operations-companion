@@ -16,6 +16,34 @@
         "fr": "Écran de démarrage du Nouvel An : une guirlande enroulée autour du nom aux lumières scintillantes, et le site s'ouvre en douceur sur une carte topographique",
         "ko": "새해 시작 화면: 이름을 감싼 가랜드 불빛이 반짝이고, 사이트는 지형도 배경 위로 부드럽게 열려요",
         "tr": "Yılbaşı açılış ekranı: isme sarılı ışıklı süs ışıl ışıl parlıyor, site de topografik harita üzerinde yumuşakça açılıyor"
+      },
+      {
+        "kind": "improved",
+        "ru": "Вход по QR-коду: пока код загружается, вокруг эмблемы кружат предметы из Таркова, а потом разлетаются и складываются в код",
+        "en": "QR sign-in: while the code loads, Tarkov items circle the emblem, then burst out and become the code",
+        "de": "Anmeldung per QR-Code: Während der Code lädt, kreisen Tarkov-Gegenstände um das Emblem und fügen sich dann zum Code zusammen",
+        "ja": "QRコードでログイン：コードの読み込み中はタルコフのアイテムがエンブレムの周りを回り、弾けてコードになります",
+        "zh": "二维码登录：加载时塔科夫物品绕着徽标旋转，随后散开组成二维码",
+        "pl": "Logowanie kodem QR: gdy kod się ładuje, przedmioty z Tarkova krążą wokół emblematu, a potem rozlatują się i układają w kod",
+        "es": "Inicio con código QR: mientras carga, objetos de Tarkov giran alrededor del emblema y luego se dispersan formando el código",
+        "pt": "Login por QR: enquanto o código carrega, itens de Tarkov giram em volta do emblema e depois se espalham formando o código",
+        "fr": "Connexion par QR code : pendant le chargement, des objets de Tarkov tournent autour de l'emblème puis se dispersent pour former le code",
+        "ko": "QR 코드 로그인: 코드가 불러와지는 동안 타르코프 아이템이 엠블럼 주위를 돌다가 흩어지며 코드가 돼요",
+        "tr": "QR kodla giriş: kod yüklenirken Tarkov eşyaları amblemin etrafında döner, sonra dağılıp koda dönüşür"
+      },
+      {
+        "kind": "improved",
+        "ru": "Тема «Тельняшка»: часы и даты сделаны из ткани тельняшки, а вместо бирюзового цвета — синий тельняшки",
+        "en": "The «Telnyashka» theme: clocks and dates cut from the striped shirt's fabric, and its blue instead of the teal",
+        "de": "Thema «Telnjaschka»: Uhren und Daten aus dem gestreiften Hemdstoff, dazu sein Blau statt Türkis",
+        "ja": "「テルニャシュカ」テーマ：時計と日付をボーダーシャツの生地で表示し、ターコイズの代わりにシャツの青に",
+        "zh": "「海魂衫」主题：时钟和日期由条纹衫布料构成，青绿色改为条纹衫的蓝色",
+        "pl": "Motyw «Telniaszka»: zegary i daty wycięte z materiału pasiastej koszulki, a zamiast turkusu jej niebieski",
+        "es": "Tema «Telniashka»: relojes y fechas hechos con la tela de rayas, y su azul en lugar del turquesa",
+        "pt": "Tema «Telniashka»: relógios e datas feitos com o tecido listrado, e o azul dele no lugar do turquesa",
+        "fr": "Thème «Telniachka» : horloges et dates taillées dans le tissu rayé, et son bleu au lieu du turquoise",
+        "ko": "「텔냐시카」 테마: 시계와 날짜를 줄무늬 셔츠 천으로, 청록색 대신 셔츠의 파란색으로",
+        "tr": "«Telnyaşka» teması: saatler ve tarihler çizgili kumaştan, turkuaz yerine onun mavisi"
       }
     ]
   },
