@@ -551,6 +551,12 @@
 .mmt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--marker-color); box-shadow: 0 0 6px var(--marker-color); }
 .mmt-floor { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 99px; color: var(--text-muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
 .mmt-floor.is-indoor { border-color: #7c6a3f; color: #efd9a3; background: rgb(196 166 101 / 10%); }
+/* The type and the floor never leave the card (owner, 02.12.2026: «надпись вылезает за рамку окошка… исправить везде»): a long
+   floor («Технический уровень») goes under the type, and a longer one still ends with «…». */
+.mmt-head { flex-wrap: wrap; row-gap: 5px; min-width: 0; }
+.mmt-type { min-width: 0; }
+.mmt-floor { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mmt-floor svg { flex: none; }
 .mmt-title-row, .mmt-boss-top { display: flex; align-items: center; gap: 10px; }
 .mmt-title-copy { display: grid; gap: 2px; min-width: 0; }
 .mmt-title { font-size: 14px; line-height: 1.2; color: #f1ece0; }
