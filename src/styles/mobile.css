@@ -42,8 +42,11 @@
 }
 :root[data-layout="mobile"] .mobile-brand { padding: 0; flex: 0 0 auto; }
 :root[data-layout="mobile"] .mobile-brand .brand-mark { width: 40px; height: 40px; }
-:root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch { display: flex; flex: 1 1 auto; max-width: 230px; min-width: 0; }
-:root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch button { flex: 1 1 0; min-height: 34px; min-width: 0; padding: 0 6px; font-size: 12px; }
+:root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch { display: flex; flex: 1 1 auto; max-width: 230px; min-width: max-content; }
+/* each segment at least as wide as its word (owner, 02.12.2026: «слово «сезон» выходит за рамку»): equal widths only while they fit */
+:root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch button { flex: 1 0 auto; min-height: 34px; min-width: max-content; padding: 0 7px; font-size: 12px; white-space: nowrap; }
+/* the narrowest phones (320 px): a little tighter, so the whole bar still fits */
+@media (max-width: 340px) { :root[data-layout="mobile"] .topbar.mobile-topbar .mode-switch button { padding: 0 4px; font-size: 11px; } :root[data-layout="mobile"] .topbar.mobile-topbar { gap: 6px; } }
 :root[data-layout="mobile"] .topbar.mobile-topbar :is(.icon-button, .profile-chip) { width: 40px; height: 40px; min-height: 40px; padding: 0; flex: 0 0 auto; display: grid; place-items: center; }
 /* Only the nickname hides: the prestige badge is a span too, and hiding every span left the button empty on the phone
    (owner, 19.11.2026). */
