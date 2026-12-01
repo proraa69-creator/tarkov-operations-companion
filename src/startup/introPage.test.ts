@@ -107,8 +107,9 @@ describe('the topographic map behind and the New Year on the intro', () => {
     // the grenades the owner asked for in place of the baubles: Ф-1, РГН, РГО, the game's own pictures
     expect(markup.match(/class="si-grenades"/g)).toHaveLength(1)
     expect(markup.match(/<img class="si-grenade" src="data:image\/webp;base64,/g)).toHaveLength(3)
-    // each on a thread, a steel ring and its pin's ring: three joints swinging by keyframes worked out once (no script on the page)
-    expect(markup.match(/class="si-g[012] si-swing"/g)).toHaveLength(9)
+    // each on a thread through its pin's ring: two joints swinging by keyframes worked out once (no script on the page)
+    expect(markup.match(/class="si-g[02] si-swing"/g)).toHaveLength(6)
+    expect(markup).not.toContain('si-link')
     expect(markup.match(/@keyframes si-g2-\d\{/g)).toHaveLength(3)
   })
   it('pins drop onto the map somewhere new each time, moved by the start script, never on the logo', () => {

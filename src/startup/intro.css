@@ -40,25 +40,22 @@ html { background: #0d1110 }
 .si-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .5) 34%, rgb(13 17 16 / .62) 62%, rgb(13 17 16 / .92) 100%) }
 
 /* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, the game's grenades (Ф-1, РГН, РГО) hanging over the name, each on a
-   thread, a steel ring and its pin's ring, swinging as scripts/startup-intro.mjs worked out; «OS» warm orange. Only in the
+   thread through its pin's ring, swinging a little as scripts/startup-intro.mjs worked out; «OS» warm orange. Only in the
    season (public/startup-intro.js sets data-startup-ny in December and up to 14 January). */
 .si-hat, .si-grenades { display: none }
-/* worn: the fur lies on the patch's top edge, the hat a little to the side and wide (owner, 01.12.2026: «пореалистичнее одета… на бок, только более широкую») */
-[data-startup-ny] .si-hat { display: block; position: absolute; left: -16%; top: -86%; width: 122%; max-width: none; z-index: 3; transform: rotate(6deg); transform-origin: 40% 85%; animation: si-hat .5s var(--si-out) 1.2s both }
+/* worn on the patch's top right corner, low and wide (owner, 01.12.2026: «шапку сделай меньше, прям намного меньше, но широкую… она должна
+   одеваться на правый угол»): the brim's middle on the corner */
+[data-startup-ny] .si-hat { display: block; position: absolute; left: 54%; top: -31%; width: 80%; max-width: none; z-index: 3; transform: rotate(40deg); transform-origin: 38% 78%; animation: si-hat .5s var(--si-out) 1.2s both }
 /* 1em is a unit of the box over the name (240 units wide, 1 px on the PC) */
 [data-startup-ny] .si-grenades { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; font-size: calc(var(--si-nh) * .03023); animation: si-drop .7s var(--si-out) 1.35s both }
 .si-g { position: absolute; top: 0 }
-.si-g0, .si-g1, .si-g2 { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
+.si-g0, .si-g2 { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
 .si-thread { position: absolute; left: -.5px; top: 0; width: 1px; background: linear-gradient(#e1e4d8, #a9ad9e) }
-.si-link { position: absolute; left: -6em; top: -1em; width: 12em; height: 16em; overflow: visible }
 /* the grenades a little brighter than the game's dark pictures; no glow round them (owner, 01.12.2026) */
 .si-grenade { position: absolute; display: block; max-width: none; filter: brightness(1.15) }
-/* the sun's glint, cut to the grenade's own shape, sliding as it swings */
-.si-glint { position: absolute; display: block; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; mix-blend-mode: screen }
-.si-glint > i { position: absolute; display: block; width: 95%; aspect-ratio: 1; margin: -47.5% 0 0 -47.5%;
-  background: radial-gradient(circle, #fffdf4 0 4%, rgb(255 246 222 / 80%) 9%, rgb(255 240 210 / 34%) 20%, rgb(255 238 205 / 10%) 34%, rgb(255 238 205 / 0) 48%) }
+
 [data-startup-ny] .si-l.si-os path { fill: #e0a43c }
-@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(-6deg) } to { opacity: 1; transform: rotate(6deg) } }
+@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(22deg) } to { opacity: 1; transform: rotate(40deg) } }
 @keyframes si-drop { from { opacity: 0; transform: translateY(-30%) } to { opacity: 1; transform: none } }
 .si-mk { position: relative; flex: none; width: var(--si-t); height: var(--si-t); animation: si-thud .36s var(--si-out) .98s both }
 .si-tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: si-tile .38s var(--si-out) .5s both }

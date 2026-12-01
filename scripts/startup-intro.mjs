@@ -149,8 +149,8 @@ const topo = await readFile('build/brand/intro-topo.webp')
 // New Year (owner, 01.12.2026: «с шапкой новогодней, и чтобы рядом еще висели новогодние игрушки»; then «вместо елочных игрушек…
 // чтобы там висели гранаты. РГО, РГН, F1»; «должны висеть и чуть-чуть болтаться рандомно… одна в одну, другая в другую… дай им
 // чуть-чуть инерции… привяжи их за кольцо… две точки изгибов»): the hat on the patch, and three of the game's grenades (their own
-// pictures, build/brand/intro-grenades) hanging over the name. Each hangs on a thread, the thread holds a steel ring, the grenade
-// hangs from that ring by its pin's ring: the thread swings from its top, the ring on the thread (and turns), the grenade on the ring.
+// pictures, build/brand/intro-grenades) hanging over the name. Each hangs on a thread through its pin's ring: the thread swings from
+// its top, the grenade on the thread.
 // The swinging is worked out here, once, as a damped chain moved by a soft wind of its own for each grenade, and written as keyframes:
 // the screen's compositor plays them while the app's code loads, nothing runs on the page for it. Drawn always, shown only in the
 // season (public/startup-intro.js data-startup-ny), so the markup stays one file.
@@ -158,15 +158,19 @@ const topo = await readFile('build/brand/intro-topo.webp')
 // сделай еще реалистичнее… HD… гиперреализм»).
 const hatPicture = await readFile('build/brand/intro-hat.webp')
 const HAT = `<img class="si-hat" src="data:image/webp;base64,${hatPicture.toString('base64')}" alt="" draggable="false" decoding="sync">`
-/** Each grenade: its picture, the top of its pin's ring in it (px of the 256 px high picture), where its thread hangs, how long it is. */
+/**
+ * Each grenade: its picture, the top of its pin's ring in it (px of the 256 px high picture), where its thread hangs (units of the box
+ * over the name, 240 wide: the name's «R» at about 7, its «OS» at about 117–157; below 0 is over the patch) and how long it is. Apart
+ * and at three heights (owner, 01.12.2026: «больше дистанция между ними… разные уровни… F1 посередине, РГО там слева… справа… напротив
+ * ОС букв… чуть выше»): the РГО high on the left over the patch, the Ф-1 in the middle, the РГН low on the right just over «OS».
+ */
 const GRENADES = [
-  { file: 'f1', ringX: 71, ringY: 20, x: 30, thread: 18, seed: 11, glint: [40, 60] },
-  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 118, thread: 40, seed: 29, glint: [42, 70] },
-  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: 200, thread: 6, seed: 47, glint: [42, 72] },
+  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: -78, thread: 6, seed: 47 },
+  { file: 'f1', ringX: 71, ringY: 20, x: 58, thread: 30, seed: 11 },
+  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 146, thread: 58, seed: 29 },
 ]
-/** In the units of the box over the name (240 wide; on the PC 1 unit is 1 px): the grenade's height and the steel ring's. */
+/** In the units of the box over the name (on the PC 1 unit is 1 px): the grenade's height. */
 const GRENADE_H = 72
-const LINK_H = 13.5
 /** One loop of the swinging, s; the frames written per second. */
 const SWING_S = 16
 const FRAMES_PER_S = 5
@@ -182,18 +186,19 @@ function random(seed) {
 }
 
 /**
- * The thread (from its top), the ring (on the thread's end) and the grenade (on the ring) as three damped pendulums, each pulled
- * towards the one it hangs on, moved by a wind of a few slow gusts that repeats every SWING_S: after a few loops the chain swings
- * the same way in every loop, so the last one loops without a seam. Angles in degrees, each relative to its parent.
+ * The thread (from its top) and the grenade (on the thread, through its pin's ring: «нитка должна проходить через кольцо гранаты») as two
+ * damped pendulums, the grenade pulled towards the thread it hangs on, moved by a wind of a few slow gusts that repeats every SWING_S:
+ * after a few loops the pair swings the same way in every loop, so the last one loops without a seam. Angles in degrees, the grenade's
+ * relative to the thread.
  */
 function swing(seed) {
   const next = random(seed)
   const gusts = Array.from({ length: 4 }, () => ({ n: 2 + Math.floor(next() * 9), a: 0.4 + next() * 0.8, p: next() * Math.PI * 2 }))
   const wind = (t) => gusts.reduce((sum, g) => sum + g.a * Math.sin((2 * Math.PI * g.n * t) / SWING_S + g.p), 0)
   const spring = (hz) => (2 * Math.PI * hz) ** 2
-  const [k0, k1, k2] = [spring(0.55 + next() * 0.15), spring(1.5 + next() * 0.3), spring(0.95 + next() * 0.2)]
-  const damp = (k) => 2 * 0.07 * Math.sqrt(k)
-  let [a0, v0, a1, v1, a2, v2] = [0, 0, 0, 0, 0, 0]
+  const [k0, k1] = [spring(0.55 + next() * 0.15), spring(1.1 + next() * 0.25)]
+  const damp = (k) => 2 * 0.08 * Math.sqrt(k)
+  let [a0, v0, a1, v1] = [0, 0, 0, 0]
   const dt = 1 / 600
   const frames = []
   const loops = 6
@@ -201,15 +206,13 @@ function swing(seed) {
     const w = wind(t)
     const f0 = -k0 * a0 - damp(k0) * v0 + 3 * w
     const f1 = -k1 * (a1 - a0) - damp(k1) * (v1 - v0) + 1.2 * w
-    const f2 = -k2 * (a2 - a1) - damp(k2) * (v2 - v1) + 0.8 * w
-    v0 += f0 * dt; v1 += f1 * dt; v2 += f2 * dt
-    a0 += v0 * dt; a1 += v1 * dt; a2 += v2 * dt
-    if (t >= SWING_S * (loops - 1) && step % Math.round(1 / (dt * FRAMES_PER_S)) === 0) frames.push([a0, a1 - a0, a2 - a1])
+    v0 += f0 * dt; v1 += f1 * dt
+    a0 += v0 * dt; a1 += v1 * dt
+    if (t >= SWING_S * (loops - 1) && step % Math.round(1 / (dt * FRAMES_PER_S)) === 0) frames.push([a0, a1 - a0])
   }
-  // the swing within a few degrees: the thread barely, the ring and the grenade more
-  const most = [0, 1, 2].map((i) => Math.max(...frames.map((frame) => Math.abs(frame[i]))) || 1)
-  // a little only (owner, 01.12.2026: «инерцию меньше, они прям чуть-чуть должны качаться»)
-  const reach = [1.5, 4, 3.5]
+  // a little only (owner, 01.12.2026: «инерцию меньше, они прям чуть-чуть должны качаться»; then «раскачивание меньше»)
+  const most = [0, 1].map((i) => Math.max(...frames.map((frame) => Math.abs(frame[i]))) || 1)
+  const reach = [0.8, 2.2]
   return frames.map((frame) => frame.map((value, i) => +((value / most[i]) * reach[i]).toFixed(2)))
 }
 
@@ -220,23 +223,14 @@ const grenadeParts = await Promise.all(GRENADES.map(async (grenade, i) => {
   const scale = GRENADE_H / height
   const frames = swing(grenade.seed)
   frames.push(frames[0])
-  // the ring turns about the thread: its width as the cosine of the turn
-  const turn = frames.map((_, f) => +Math.max(0.28, Math.abs(Math.cos((2 * Math.PI * 2 * f) / (frames.length - 1) + grenade.seed))).toFixed(3))
   const style = [
     keyframes(`si-g0-${i}`, frames.map((frame) => frame[0]), (deg) => `rotate(${deg}deg)`),
-    keyframes(`si-g1-${i}`, frames.map((frame) => frame[1]), (deg) => `rotate(${deg}deg)`),
-    keyframes(`si-g2-${i}`, frames.map((frame) => frame[2]), (deg) => `rotate(${deg}deg)`),
-    keyframes(`si-lt-${i}`, turn, (x) => `scaleX(${x})`),
-    // the sun stays where it is while the grenade swings: its glint slides the other way over the round body (owner, 01.12.2026:
-    // «поверхность должна отсвечивать… чтобы был виден объем гранаты… блики от солнца»)
-    keyframes(`si-gl-${i}`, frames.map((frame) => frame[0] + frame[1] + frame[2]), (deg) => `translate(${(-2.4 * deg).toFixed(2)}%,${(0.6 * deg).toFixed(2)}%)`),
+    keyframes(`si-g2-${i}`, frames.map((frame) => frame[1]), (deg) => `rotate(${deg}deg)`),
   ].join('')
   const run = (name) => `animation:${name} ${SWING_S}s linear infinite`
   const box = `left:-${+(grenade.ringX * scale).toFixed(2)}em;top:-${+(grenade.ringY * scale).toFixed(2)}em;width:${+(width * scale).toFixed(2)}em;height:${GRENADE_H}em`
   const markup = `<div class="si-g" style="left:${grenade.x}em"><div class="si-g0 si-swing" style="${run(`si-g0-${i}`)}"><i class="si-thread" style="height:${grenade.thread}em"></i>`
-    + `<div class="si-g1 si-swing" style="top:${grenade.thread}em;${run(`si-g1-${i}`)}"><svg class="si-link si-swing" style="${run(`si-lt-${i}`)}" viewBox="-6 -1 12 16"><defs><linearGradient id="si-steel-${i}" x1="0" x2="1"><stop offset="0" stop-color="#8b9196"/><stop offset=".45" stop-color="#eef2f4"/><stop offset="1" stop-color="#5d6367"/></linearGradient></defs><ellipse cx="0" cy="6.8" rx="4.4" ry="6.8" fill="none" stroke="url(#si-steel-${i})" stroke-width="1.5"/></svg>`
-    + `<div class="si-g2 si-swing" style="top:${LINK_H}em;${run(`si-g2-${i}`)}"><img class="si-grenade" src="data:image/webp;base64,${picture.toString('base64')}" alt="" draggable="false" decoding="sync" style="${box}">`
-    + `<i class="si-glint" style="${box};-webkit-mask-image:url(data:image/webp;base64,${picture.toString('base64')});mask-image:url(data:image/webp;base64,${picture.toString('base64')})"><i class="si-swing" style="left:${grenade.glint[0]}%;top:${grenade.glint[1]}%;${run(`si-gl-${i}`)}"></i></i></div></div></div></div>`
+    + `<div class="si-g2 si-swing" style="top:${grenade.thread}em;${run(`si-g2-${i}`)}"><img class="si-grenade" src="data:image/webp;base64,${picture.toString('base64')}" alt="" draggable="false" decoding="sync" style="${box}"></div></div></div>`
   return { style, markup }
 }))
 const GRENADES_HTML = `<div class="si-grenades"><style>${grenadeParts.map((part) => part.style).join('')}</style>${grenadeParts.map((part) => part.markup).join('')}</div>`
