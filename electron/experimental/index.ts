@@ -26,7 +26,7 @@ import { createTrackingControl } from './trackingControl.js'
 import { noteRaidSignal, raidLikely } from './raidSignals.js'
 import { holdBackgroundScans } from '../ocrQueue.js'
 import { headerPollMs, readExtractsPanel, watchExtractsHeader } from '../extractsReader.js'
-import { bringWindowForward, foregroundWindow, foregroundWindowKey, isWindowInFront } from './win32.js'
+import { bringWindowForward, centerCursorOn, foregroundWindow, foregroundWindowKey, isWindowInFront } from './win32.js'
 import { focusKeyStep } from './focusKey.js'
 import {
   captureScreenRegion, foregroundDisplayMode, isElevated, isTarkovForeground, isVirtualKeyDown, nativeError, nativeKeysAvailable, wasVirtualKeyPressed,
@@ -272,7 +272,8 @@ function toggleAppFocus() {
   if (step === 'back') {
     const back = focusBefore
     focusBefore = null
-    bringWindowForward(back)
+    // the mouse goes along to the middle of the window, the game on another monitor too (owner, 01.12.2026)
+    if (bringWindowForward(back)) centerCursorOn(back)
     return
   }
   if (step !== 'to-app') return
@@ -280,6 +281,7 @@ function toggleAppFocus() {
   if (window.isMinimized()) window.restore()
   window.show()
   if (!bringWindowForward(own)) window.focus()
+  centerCursorOn(own)
 }
 
 function startHook() {

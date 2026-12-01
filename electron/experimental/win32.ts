@@ -49,6 +49,8 @@ interface Front {
   toTop: (hwnd: unknown) => boolean
   isWindow: (hwnd: unknown) => boolean
   fromHandle: (handle: Buffer) => unknown
+  windowRect: (hwnd: unknown, rect: Record<string, number>) => boolean
+  setCursor: (x: number, y: number) => boolean
 }
 
 interface Gdi {
@@ -124,7 +126,10 @@ function win32() {
       }),
       front: optional(() => {
         const kernel32 = koffi.load('kernel32.dll')
+        koffi.struct('RAIDOS_FRONT_RECT', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' })
         return {
+          windowRect: user32.func('bool __stdcall GetWindowRect(void* hWnd, _Out_ RAIDOS_FRONT_RECT* lpRect)'),
+          setCursor: user32.func('bool __stdcall SetCursorPos(int X, int Y)'),
           windowThread: user32.func('uint32 __stdcall GetWindowThreadProcessId(void* hWnd, void* lpdwProcessId)'),
           currentThread: kernel32.func('uint32 __stdcall GetCurrentThreadId()'),
           attach: user32.func('bool __stdcall AttachThreadInput(uint32 idAttach, uint32 idAttachTo, bool fAttach)'),
@@ -228,6 +233,24 @@ export function bringWindowForward(target: Buffer | unknown): boolean {
     }
     const now = calls.foreground()
     return Boolean(now) && calls.address(now) === calls.address(hwnd)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The mouse to the middle of a window (owner, 01.12.2026: «два монитора… на левом игра, на правом приложение… курсор мыши должен
+ * быть посередине приложения сразу автоматически… при переходе в игру… тоже»), in the screen's own pixels as Windows gives them.
+ */
+export function centerCursorOn(target: Buffer | unknown): boolean {
+  const front = win32()?.front
+  if (!front) return false
+  try {
+    const hwnd = Buffer.isBuffer(target) ? front.fromHandle(target) : target
+    if (!hwnd || !front.isWindow(hwnd)) return false
+    const rect = { left: 0, top: 0, right: 0, bottom: 0 }
+    if (!front.windowRect(hwnd, rect) || rect.right <= rect.left || rect.bottom <= rect.top) return false
+    return front.setCursor(Math.round((rect.left + rect.right) / 2), Math.round((rect.top + rect.bottom) / 2))
   } catch {
     return false
   }
