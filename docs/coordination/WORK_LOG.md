@@ -13024,3 +13024,23 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   крестиком, открыли — всё на месте; строка «Черновик сохранён · Очистить» над кнопками; после отправки черновик стирается;
   старше 30 дней — выбрасывается. Окно из квеста на карте черновик не ведёт. Тесты: reportDraft 4/4, окно (закрыть →
   открыть → «Очистить» → отправить) в SupportButtons.test; components+support+i18n+reports 626/626; проверено вживую RU/EN.
+
+## 2026-12-01 — Claude: сайт в поиске по «квесты, карты, тарков» (claude/site-seo, НЕ выпущено)
+
+- Поручение владельца 01.12: «чтобы наш сайт появлялся в поиске по ключевым словам "квесты, карты, тарков"».
+- Уже было: предрендер `/`, `/download`, `/about`, robots.txt, sitemap.xml (11 языков), JSON-LD `SoftwareApplication`, файл Яндекса.
+- Новое: страницы `/quests` («Квесты Escape from Tarkov») и `/maps` («Карты Таркова») — `website/src/pages/GuidePages.tsx`,
+  `website/src/guides.css`; только то, что уже обещает главная (Presentation.tsx), без источников данных. Ссылки в шапке
+  («Квесты», «Карты») и подвале. Title/description RU+EN (`pageTitles.ts`, `searchTags.ts`, `i18n/phrasesLayout.ts`,
+  `i18n/phrasesPublic.ts`); остальные 9 языков показывают английский текст.
+- Предрендер (`scripts/prerender-website.mjs`): +`/quests`, `/maps`; в готовый HTML теперь пишутся `robots`, `hreflang` всех
+  языков и свои og:title/og:description (раньше hreflang был только после JavaScript). sitemap.xml: +24 адреса (72).
+- Шаги владельцу по Вебмастеру и Search Console: `docs/seo-search-engines.md`.
+- Проверки: vitest website + prerender 220/220; tsc сайта; eslint. Сборка с `VITE_API_URL=/api` — 5 страниц предрендерены,
+  «Program Files» в сборке нет. Локальный сервер с правилами nginx: `/quests`, `/maps`, `?lang=en`, robots, sitemap — 200,
+  теги на месте без JavaScript; в браузере RU/EN, телефон — без ошибок консоли, теги не дублируются.
+- Выкладка: только сайт — подменой `website/dist` по слову владельца. Ветку нужно влить в ближайший выпуск приложения:
+  иначе выпуск соберёт сайт без этих страниц, и `/quests`, `/maps` снова станут главной.
+- Риски: `?lang=en` без JavaScript отдаёт русский HTML с canonical без `?lang` (Google выполняет JS, Яндекс — не всегда);
+  настоящее решение — отдельные файлы на язык и правило nginx по `$arg_lang` (изменение сервера, только с разрешения).
+  17.10 владелец отказался от инфо-страниц («только приложение»): новые страницы — о функциях приложения, ведут на «Скачать».

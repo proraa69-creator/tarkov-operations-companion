@@ -29,6 +29,15 @@ describe('search engine tags', () => {
     expect(head()).toMatchObject({ canonical: 'https://raidos.app/?lang=en', description: expect.stringContaining('Escape from Tarkov (EFT) companion') })
   })
 
+  it('opens «Квесты» and «Карты» with the quest and map words in both languages', () => {
+    updateSearchTags('/quests', '')
+    expect(head()).toMatchObject({ robots: 'index, follow', canonical: 'https://raidos.app/quests', description: expect.stringContaining('Квесты Таркова') })
+    expect(head().alternates).toContain('en https://raidos.app/quests?lang=en')
+    setSiteLocale('en', { remember: false })
+    updateSearchTags('/maps', '?lang=en')
+    expect(head()).toMatchObject({ canonical: 'https://raidos.app/maps?lang=en', description: expect.stringContaining('Tarkov (Escape from Tarkov) maps') })
+  })
+
   it('keeps accounts, invitations and unknown addresses out of search', () => {
     for (const path of ['/cabinet', '/admin', '/login', '/squad/ABC123', '/r/streamer', '/no-such-page']) {
       updateSearchTags(path, '')

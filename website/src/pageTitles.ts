@@ -1,6 +1,8 @@
 /** Each page's title (App.tsx sets it in the browser; scripts/prerender-website.mjs writes it into the built pages). */
 export const TITLES: Record<string, string> = {
   '/': 'Raid OS — приложение для Таркова (Escape from Tarkov): квесты, карты, цены',
+  '/quests': 'Квесты Escape from Tarkov — трекер квестов Таркова | Raid OS',
+  '/maps': 'Карты Таркова — интерактивные карты Escape from Tarkov | Raid OS',
   '/about': 'О нас — Raid OS',
   '/download': 'Скачать Raid OS для Windows — приложение для Таркова',
   '/login': 'Вход — Raid OS',

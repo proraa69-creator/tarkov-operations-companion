@@ -14,6 +14,17 @@ describe('prerendered pages', () => {
     expect(html).toContain('<link rel="canonical" href="https://raidos.app/download" />')
   })
 
+  it('writes the address in every language, the share card and «index» into the page head (01.12.2026)', () => {
+    const page = template.replace('</title>', '</title><meta property="og:title" content="old" /><meta property="og:description" content="old" />')
+    const html = pageHtml(page, '/quests', '<main>Квесты</main>', { title: 'Квесты Escape from Tarkov', description: 'Квесты Таркова', hreflangs: ['ru', 'en'] })
+    expect(html).toContain('<meta name="robots" content="index, follow" />')
+    expect(html).toContain('<meta property="og:title" content="Квесты Escape from Tarkov" />')
+    expect(html).toContain('<meta property="og:description" content="Квесты Таркова" />')
+    expect(html).toContain('<link rel="alternate" hreflang="ru" href="https://raidos.app/quests?lang=ru" />')
+    expect(html).toContain('<link rel="alternate" hreflang="en" href="https://raidos.app/quests?lang=en" />')
+    expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://raidos.app/quests" />')
+  })
+
   it('refuses a template without an empty root', () => {
     expect(() => pageHtml('<div id="root">x</div>', '/', '<main/>', { title: 't', description: 'd' })).toThrow()
   })

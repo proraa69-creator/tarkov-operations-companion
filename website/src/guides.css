@@ -1,0 +1,16 @@
+/* «Квесты» and «Карты» (pages/GuidePages.tsx): the About page's cards plus a block of tags and a grid of locations. */
+.guide-block { padding: 24px 26px; margin-bottom: 16px; display: grid; gap: 14px; }
+.guide-block h2, .guide-heading { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.guide-heading { margin: 28px 0 14px; }
+.guide-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.guide-tags li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text-muted); font-size: 14px; }
+.guide-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.guide-points li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-muted); line-height: 1.5; }
+.guide-points svg { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--brass-strong); }
+.guide-maps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.guide-maps li { padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.guide-maps h3 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+.guide-maps p { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.guide-cta { margin-top: 0; }
+@media (max-width: 760px) { .guide-maps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { .guide-maps { grid-template-columns: 1fr; } }

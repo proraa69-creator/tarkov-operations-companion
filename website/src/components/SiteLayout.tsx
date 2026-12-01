@@ -22,6 +22,8 @@ const HEADER_SUBSCRIPTION = false
 
 const NAV = [
   { to: '/', label: 'Главная', end: true },
+  { to: '/quests', label: 'Квесты', end: false },
+  { to: '/maps', label: 'Карты', end: false },
   { to: '/about', label: 'О нас', end: false },
 ]
 
@@ -107,6 +109,8 @@ export function SiteLayout() {
             <div>{tr('Игровой контент и материалы являются товарными знаками и объектами авторского права компании Battlestate Games и её лицензиаров. Все права защищены.')}</div>
           </div>
           <nav aria-label={tr('Ссылки в подвале')}>
+            <Link to="/quests">{tr('Квесты Escape from Tarkov')}</Link>
+            <Link to="/maps">{tr('Карты Таркова')}</Link>
             <Link to="/about">{tr('О нас')}</Link>
             <Link to="/download">{tr('Скачать')}</Link>
             <Link to="/cabinet">{tr('Личный кабинет')}</Link>
