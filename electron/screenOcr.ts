@@ -4,7 +4,8 @@ import { backgroundScansHeld, isOcrTimeout, runOcrJob } from './ocrQueue.js'
 import { createWorker, gameLanguageNow, idleRelease, languageEngine, ocrLanguagePath, type OcrWorker } from './ocrEngine.js'
 import { cjkBlocksText, joinCjkSpaces } from '../src/shared/cjk.js'
 import { extraGameLanguage, type GameLanguage } from '../src/import/gameLanguage.js'
-import { captureScreenRegion, foregroundGame, gameCaptureAvailable } from './experimental/win32.js'
+import { captureScreenRegion, foregroundGame, gameCaptureAvailable, visibleGameRect } from './experimental/win32.js'
+import { gameShotArea } from './gameShotArea.js'
 import { isGameWindowTitle } from './experimental/gameWindow.js'
 import { raidLikely } from './experimental/raidSignals.js'
 import { bgraToPgm, bgraToPpm, picturePrint } from './ocrPicture.js'
@@ -66,8 +67,9 @@ interface GameShot { width: number; height: number; data: Uint8Array }
  */
 function grabGameDisplay(): GameShot | null {
   if (process.platform !== 'win32') return null
+  // The game's window, not the display under the pointer: on two monitors that one may show this app (gameShotArea.ts).
   const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
-  const rect = screen.dipToScreenRect(null, display.bounds)
+  const rect = gameShotArea(visibleGameRect(), screen.dipToScreenRect(null, display.bounds))
   const shot = captureScreenRegion(rect.x, rect.y, rect.width, rect.height)
   return shot && !isBlank(shot.data) ? shot : null
 }
