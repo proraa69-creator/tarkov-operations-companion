@@ -23,8 +23,9 @@ export function QuestKeyMarket({ item, mode, barters, onBarter }: { item: Item; 
         <small>{uiText('Барахолка')} · {uiText(timeAgo(renewed))}</small>
       </span>
       : <span className="quest-key-price is-none"><small>{uiText('Нет на барахолке')}</small></span>}
-    {barters.length > 0 && <button type="button" className="button small ghost quest-key-barter" onClick={onBarter}>
-      <Repeat size={13} aria-hidden="true" />{uiText('Бартер')}{barters.length > 1 ? ` · ${barters.length}` : ''}
+    {/* In a key's card only the icon and the count show (questKeys.css), so the price keeps its place in every card. */}
+    {barters.length > 0 && <button type="button" className="button small ghost quest-key-barter" title={uiText('Бартер')} onClick={onBarter}>
+      <Repeat size={13} aria-hidden="true" /><span className="quest-key-barter-text">{uiText('Бартер')}</span>{barters.length > 1 ? <span className="quest-key-barter-count"> · {barters.length}</span> : null}
     </button>}
   </div>
 }

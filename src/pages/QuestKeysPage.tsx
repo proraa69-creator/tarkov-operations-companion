@@ -50,6 +50,9 @@ const FAVORITE_TAG: Partial<Record<QuestKeyState, { label: string; tone: string 
   deferred: { label: 'Отложен', tone: '' },
 }
 
+/** A stash key whose quests are all done, under «Ключи в схроне» (owner, 02.12.2026: «пиши, что больше не нужен для квеста»). */
+const NO_LONGER_NEEDED = { label: 'Больше не нужен для квеста', tone: 'brass' }
+
 const STATUS: Partial<Record<TaskProgressStatus, { label: string; tone: string }>> = {
   active: { label: 'Текущий', tone: 'brass' },
   available: { label: 'Доступен', tone: 'green' },
@@ -146,6 +149,9 @@ export function QuestKeysPage() {
     const count = owned.get(id)
     return count === undefined ? null : <KeyCount name={name} pieces={count} onChange={(next) => setOwnedKey(profileId, mode, id, next)} />
   }
+  // Owner, 02.12.2026 («ключи в схроне 3, а здесь он добавил всего 2… добавь его сюда… но пиши, что больше не нужен»): in «Ключи в
+  // схроне», the stash keys whose quests are all done show under «Нужны» and «Отложены» too, in a block «Больше не нужны».
+  const stashDone = onlyStash && (tab === 'needed' || tab === 'deferred') ? inTab('done').filter((row) => owned.has(row.item.id)) : []
   const ownedNeeded = inTab('needed').filter((row) => owned.has(row.item.id)).length
   const maps =[...new Set(rows.flatMap((row) => row.mapIds))]
   const empty = TABS.find(({ id }) => id === tab)!.empty
@@ -158,6 +164,47 @@ export function QuestKeysPage() {
   const questLink = (use: QuestKeyUse) => <Link to={`/quests?filter=${use.quest.kind === 'story' ? 'story' : 'all'}&selected=${encodeURIComponent(use.quest.id)}`}>{uiText(use.quest.name)}</Link>
   const questFacts = (use: QuestKeyUse) => `${uiText(use.quest.trader)}${use.quest.kind === 'story' ? '' : ` · ${locale === 'en' ? `level ${use.quest.level}` : `${use.quest.level} ур.`}`}${use.planted ? ` · ${locale === 'en' ? 'to plant' : 'заложить'}` : ''}`
   const altNames = (use: QuestKeyUse) => use.alternatives.map((id) => uiText(items.get(id)?.shortName ?? items.get(id)?.name ?? id)).join(', ')
+
+  // One key's card. Owner, 02.12.2026 («все кнопки… на одной высоте. Они не должны отталкиваться от названия… картинка ключа
+  // посередине»): the name (two lines at most), its maps and «Есть в схроне» on the left; the price, the star and «− ×N +» on the
+  // right of a head of one height in every card.
+  const keyCard = (row: QuestKeyRow, stateTag?: { label: string; tone: string }) => {
+    const starred = favorites.has(row.item.id)
+    const starLabel = uiText(starred ? 'Убрать из избранных ключей' : 'В избранные ключи')
+    const name = uiText(row.item.name)
+    return <li key={row.item.id} className="panel quest-key">
+      <div className="quest-key-head">
+        <span className="quest-key-picture">{row.item.iconUrl ? <img src={row.item.iconUrl} alt="" loading="lazy" /> : <KeyRound size={22} aria-hidden="true" />}</span>
+        <div className="quest-key-title">
+          <strong title={name} {...copyNameProps(name)}>{name}</strong>
+          <span className="quest-key-sub">
+            {row.mapIds.length > 0 && <small>{row.mapIds.map(mapName).join(' · ')}</small>}
+            {/* The Overview's words (owner, 11.11.2026: «чтобы также писалось нет в наличии и в схроне»); nothing before the first scan or key added. */}
+            {/* «Больше не нужны» of «Ключи в схроне» says only that: the key is in the stash there, with its «− ×N +». */}
+            {stateTag === NO_LONGER_NEEDED ? null : owned.has(row.item.id)
+              ? <QuestKeyStockButton item={row.item} profileId={profileId} mode={mode} owned usesLeft={row.item.keyUses && uses.has(row.item.id) ? `${uses.get(row.item.id)}/${row.item.keyUses}` : undefined} />
+              : owned.size > 0 && row.state !== 'done' ? <QuestKeyStockButton item={row.item} profileId={profileId} mode={mode} /> : null}
+            {stateTag && <span className={`tag ${stateTag.tone}`}>{uiText(stateTag.label)}</span>}
+          </span>
+        </div>
+        <QuestKeyMarket item={withLivePrice(row.item, mode, live)} mode={mode} barters={bartersByKey.get(row.item.id) ?? []} onBarter={() => setBarterKey(row.item)} />
+        <button type="button" className={`icon-button quest-key-star${starred ? ' is-on' : ''}`} aria-pressed={starred} aria-label={starLabel} title={starLabel} onClick={() => setQuestKeyFavorite(profileId, mode, row.item.id, !starred)}><Star size={16} aria-hidden="true" /></button>
+        {onlyStash && pieces(row.item.id, name)}
+      </div>
+      {row.needed.length > 0 && <ul className="quest-key-quests">{row.needed.map((use) => <li key={use.quest.id}>
+        <span className="quest-key-quest">{questLink(use)}<small>{questFacts(use)}</small>{use.alternatives.length > 0 && <small>{uiText('или')}: {altNames(use)}</small>}</span>
+        {use.status && STATUS[use.status] && <span className={`tag ${STATUS[use.status]!.tone}`}>{uiText(STATUS[use.status]!.label)}</span>}
+        <button type="button" className="button small ghost" onClick={() => deferOf(row, use)}><Hourglass size={13} aria-hidden="true" />{uiText('Отложить')}</button>
+      </li>)}</ul>}
+      {row.deferred.length > 0 && <ul className="quest-key-quests is-deferred">{row.deferred.map((use) => <li key={use.quest.id}>
+        <span className="quest-key-quest">{questLink(use)}<small>{deferralTermText(use.entry, locale) || uiText('бессрочно')}</small></span>
+        <button type="button" className="button small ghost" onClick={() => restoreDeferredQuests(profileId, mode, [use.quest.id])}><Undo2 size={13} aria-hidden="true" />{uiText('Вернуть')}</button>
+      </li>)}</ul>}
+      {row.done.length > 0 && (row.state === 'done'
+        ? <ul className="quest-key-quests is-done">{row.done.map((use) => <li key={use.quest.id}><span className="quest-key-quest"><Check size={13} aria-hidden="true" />{questLink(use)}</span></li>)}</ul>
+        : <small className="quest-key-progress">{uiText('Выполнено')}: {row.done.length} {uiText('из')} {row.done.length + row.needed.length + row.deferred.length}</small>)}
+    </li>
+  }
 
   return <div className="page quest-keys-page">
     <header className="page-header"><div>
@@ -206,44 +253,13 @@ export function QuestKeysPage() {
       </button>}
     </div>
     {tab === 'done' && shown.length > 0 && <p className="quest-keys-note">{uiText('Эти ключи больше не нужны: можно убрать их из избранного в игре.')}</p>}
-    {shown.length === 0 && showOther ? null : shown.length === 0
+    {shown.length === 0 && (showOther || stashDone.length > 0) ? null : shown.length === 0
       ? <p className="panel quest-keys-empty">{uiText(terms.length || mapId ? 'Ничего не найдено.' : onlyStash ? (owned.size ? 'В этом разделе нет ключей из схрона.' : 'В схроне пока нет ключей. Нажмите «Найти ключи».') : onlyFavorites && tab !== 'favorites' ? 'В этом разделе нет избранных ключей.' : empty)}</p>
-      : <ul className="quest-keys-list">
-        {shown.map((row) => {
-          const starred = favorites.has(row.item.id)
-          const starLabel = uiText(starred ? 'Убрать из избранных ключей' : 'В избранные ключи')
-          const stateTag = tab === 'favorites' ? FAVORITE_TAG[row.state] : undefined
-          return <li key={row.item.id} className="panel quest-key">
-          <div className="quest-key-head">
-            <span className="quest-key-picture">{row.item.iconUrl ? <img src={row.item.iconUrl} alt="" loading="lazy" /> : <KeyRound size={22} aria-hidden="true" />}</span>
-            <div className="quest-key-title">
-              <strong {...copyNameProps(uiText(row.item.name))}>{uiText(row.item.name)}</strong>
-              {row.mapIds.length > 0 && <small>{row.mapIds.map(mapName).join(' · ')}</small>}
-            </div>
-            {stateTag && <span className={`tag ${stateTag.tone}`}>{uiText(stateTag.label)}</span>}
-            {/* The Overview's words (owner, 11.11.2026: «чтобы также писалось нет в наличии и в схроне»); nothing before the first scan or key added. */}
-            {owned.has(row.item.id)
-              ? <QuestKeyStockButton item={row.item} profileId={profileId} mode={mode} owned usesLeft={row.item.keyUses && uses.has(row.item.id) ? `${uses.get(row.item.id)}/${row.item.keyUses}` : undefined} />
-              : owned.size > 0 && row.state !== 'done' ? <QuestKeyStockButton item={row.item} profileId={profileId} mode={mode} /> : null}
-            <QuestKeyMarket item={withLivePrice(row.item, mode, live)} mode={mode} barters={bartersByKey.get(row.item.id) ?? []} onBarter={() => setBarterKey(row.item)} />
-            <button type="button" className={`icon-button quest-key-star${starred ? ' is-on' : ''}`} aria-pressed={starred} aria-label={starLabel} title={starLabel} onClick={() => setQuestKeyFavorite(profileId, mode, row.item.id, !starred)}><Star size={16} aria-hidden="true" /></button>
-            {onlyStash && pieces(row.item.id, uiText(row.item.name))}
-          </div>
-          {row.needed.length > 0 && <ul className="quest-key-quests">{row.needed.map((use) => <li key={use.quest.id}>
-            <span className="quest-key-quest">{questLink(use)}<small>{questFacts(use)}</small>{use.alternatives.length > 0 && <small>{uiText('или')}: {altNames(use)}</small>}</span>
-            {use.status && STATUS[use.status] && <span className={`tag ${STATUS[use.status]!.tone}`}>{uiText(STATUS[use.status]!.label)}</span>}
-            <button type="button" className="button small ghost" onClick={() => deferOf(row, use)}><Hourglass size={13} aria-hidden="true" />{uiText('Отложить')}</button>
-          </li>)}</ul>}
-          {row.deferred.length > 0 && <ul className="quest-key-quests is-deferred">{row.deferred.map((use) => <li key={use.quest.id}>
-            <span className="quest-key-quest">{questLink(use)}<small>{deferralTermText(use.entry, locale) || uiText('бессрочно')}</small></span>
-            <button type="button" className="button small ghost" onClick={() => restoreDeferredQuests(profileId, mode, [use.quest.id])}><Undo2 size={13} aria-hidden="true" />{uiText('Вернуть')}</button>
-          </li>)}</ul>}
-          {row.done.length > 0 && (row.state === 'done'
-            ? <ul className="quest-key-quests is-done">{row.done.map((use) => <li key={use.quest.id}><span className="quest-key-quest"><Check size={13} aria-hidden="true" />{questLink(use)}</span></li>)}</ul>
-            : <small className="quest-key-progress">{uiText('Выполнено')}: {row.done.length} {uiText('из')} {row.done.length + row.needed.length + row.deferred.length}</small>)}
-          </li>
-        })}
-      </ul>}
+      : <ul className="quest-keys-list">{shown.map((row) => keyCard(row, tab === 'favorites' ? FAVORITE_TAG[row.state] : undefined))}</ul>}
+    {stashDone.length > 0 && <section className="quest-keys-stash-done" aria-label={uiText('Больше не нужны')}>
+      <h2 className="quest-keys-other-title">{uiText('Больше не нужны')} · {stashDone.length}</h2>
+      <ul className="quest-keys-list">{stashDone.map((row) => keyCard(row, NO_LONGER_NEEDED))}</ul>
+    </section>}
     {showOther && <section className="panel quest-keys-other" aria-label={uiText('Не нужны для квестов')}>
       <h2 className="quest-keys-other-title">{uiText('Не нужны для квестов')} · {otherOwned.length}</h2>
       <ul className="quest-keys-stash-list">{otherOwned.map(({ id, item }) => {

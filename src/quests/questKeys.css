@@ -178,3 +178,45 @@ button.quest-key-missing:hover { border-color: #d78a6e; color: #f0b9a5; }
 .quest-key-inline-actions .is-on { color: var(--brass-strong); }
 .quest-key-inline .detail-section { margin: 0; padding: 6px 0 0; border-top: 1px solid var(--line); }
 .quest-key-inline .item-buy-list li { font-size: 12px; }
+
+/*
+ * One card shape for every key (owner, 02.12.2026: «все кнопки, плюсик, минус, там избранная цена должны быть на одной высоте. Они
+ * не должны отталкиваться от названия. Картинка ключа тоже должна быть посередине»): a head of one height; the name in two lines at
+ * most, broken between words only (the whole of it in its title), its maps and «Есть в схроне» under it; all in the middle.
+ */
+:root:not([data-layout="mobile"]) .quest-key-head { height: 60px; }
+.quest-key-title { align-content: center; gap: 3px; }
+.quest-key-title strong { display: -webkit-box; overflow: hidden; font-size: 12.5px; line-height: 1.25; overflow-wrap: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.quest-key-head .quest-key-star { width: 32px; height: 32px; }
+.quest-key-head .quest-key-count .icon-button { width: 28px; height: 28px; }
+.quest-key-head .quest-key-count b { min-width: 22px; }
+/* the price: its flea line in two short lines, the barter as an icon before it, so the name has the room */
+.quest-key-head .quest-key-market { display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; }
+.quest-key-head .quest-key-price small { max-width: 92px; font-size: 10.5px; line-height: 1.2; white-space: normal; }
+.quest-key-head .quest-key-barter { min-height: 30px; padding: 0 7px; gap: 2px; }
+.quest-key-head .quest-key-barter-text { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); white-space: nowrap; }
+.quest-key-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.quest-key-sub small { overflow: hidden; min-width: 0; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.quest-key-sub .tag, .quest-key-sub .quest-key-stock { flex: none; }
+.quest-key-sub .tag { padding-block: 1px; font-size: 10.5px; }
+.quest-key-title .quest-key-stock-pop { right: auto; left: 0; }
+.quest-keys-stash-done { display: grid; gap: 8px; margin-top: 16px; }
+.quest-keys-stash-done .quest-keys-list { margin: 0; }
+/*
+ * The game's icon carries a 1 px grey frame of its cell, which the rounded corners left as light stripes on the edges (owner,
+ * 02.12.2026: «углы срезаны, а полоски по краям есть… так же, как со сбором на рейд»): the picture is cut in by it.
+ */
+.quest-key-picture img, .quest-key-dialog-picture img, .quest-key-barter-key img { clip-path: inset(2.5% round 8px); }
+@supports (object-view-box: inset(1px)) {
+  .quest-key-picture img, .quest-key-dialog-picture img, .quest-key-barter-key img { clip-path: none; object-view-box: inset(2.5%); }
+}
+/* The phone: the same two rows in every card — the picture and the name, then the price on the left, the star and «− ×N +» on the right. */
+:root[data-layout="mobile"] .quest-key-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 8px 10px; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-picture { grid-row: 1; grid-column: 1; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-title { grid-row: 1; grid-column: 2 / -1; min-height: 52px; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-market { grid-row: 2; grid-column: 1 / 3; flex-direction: row; justify-content: flex-start; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-price { justify-items: start; text-align: left; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-price small { max-width: none; white-space: nowrap; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-star { grid-row: 2; grid-column: 3; width: 38px; height: 38px; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-count { grid-row: 2; grid-column: 4; }
+:root[data-layout="mobile"] .quest-key-head .quest-key-count .icon-button { width: 34px; height: 34px; }

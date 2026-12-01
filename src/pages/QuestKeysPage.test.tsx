@@ -346,6 +346,26 @@ describe('«Ключи для квестов»', () => {
     } finally { data.items.pop() }
   })
 
+  // Owner, 02.12.2026: «ключи в схроне 3, а здесь он добавил всего 2… добавь его сюда… но пиши, что больше не нужен для квеста. И
+  // окно «Больше не нужны» тоже должно быть… и там, и в ключах для схрона».
+  it('«Ключи в схроне»: a stash key all of whose quests are done shows in a block «Больше не нужны», and under «Больше не нужны» too', () => {
+    const profile = open(['q1', 'q2'])
+    act(() => { setOwnedKey(profile.id, 'pvp', 'k1', 1); setOwnedKey(profile.id, 'pvp', 'k2', 1) })
+    // not in the plain list of «Нужны»
+    expect(screen.queryByText('Ключ от склада')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Ключи в схроне/ }))
+    const done = screen.getByRole('region', { name: 'Больше не нужны' })
+    expect(done).toHaveTextContent('Больше не нужны · 1')
+    expect(within(done).getByText('Ключ от склада').closest('.quest-key')).toHaveTextContent('Больше не нужен для квеста')
+    expect(within(done).getByRole('button', { name: 'Плюс один: Ключ от склада' })).toBeInTheDocument()
+    expect(row('Ключ от гаража')).not.toHaveTextContent('Больше не нужен')
+    fireEvent.click(tab(/^Больше не нужны/))
+    expect(screen.queryByRole('region', { name: 'Больше не нужны' })).toBeNull()
+    expect(row('Ключ от склада')).toBeInTheDocument()
+    setRenderLanguage('en')
+    try { expect(uiText('Больше не нужен для квеста')).toBe('No quest needs it now') } finally { setRenderLanguage('ru') }
+  })
+
   // Owner, 28.11.2026 (in place of «Изменить ключи в схроне»): «− ×N +» right on each key of «Ключи в схроне».
   it('«Ключи в схроне»: «−» and «+» on every key, «Все ключи» and «Для квестов»; on 0 the key leaves the stash', () => {
     data.items.push({ id: 'k9', name: 'Ключ от времянки', shortName: 'Времянка', category: 'Ключ' } as unknown as Item)
