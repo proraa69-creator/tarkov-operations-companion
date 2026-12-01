@@ -29,6 +29,10 @@
     sessionStorage.setItem('raidos-startup-intro', '1')
   } catch (error) { /* storage unavailable: the intro plays */ }
   root.setAttribute('data-startup-intro', played ? 'still' : 'play')
+  // New Year on the intro (src/startup/intro.css, owner 01.12.2026): the hat and the baubles, the same days as the app's own season
+  // (src/newYear/newYear.ts isNewYearSeason: December and up to 14 January, by this computer's calendar).
+  var today = new Date()
+  if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() < 15)) root.setAttribute('data-startup-ny', '')
   // The PC app: a small logo in the middle of the window, a little bigger than the one at the top left.
   if (window.tarkovDesktop) root.setAttribute('data-startup-intro-size', 'small')
   // The phone apps, the way Capacitor itself tells them (@capacitor/core getPlatformId): a third of the full size. The

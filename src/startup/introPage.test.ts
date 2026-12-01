@@ -89,8 +89,25 @@ describe('the intro\'s size (owner, 06.11.2026)', () => {
   })
 
   it('the small size is a little over the 38 px logo, the row kept even in a tall window', () => {
-    expect(css).toMatch(/\[data-startup-intro-size="small"\] #startup-intro \{ --si-t: 64px/)
+    // a little bigger since 01.12.2026 (report 274): 84 px, was 64
+    expect(css).toMatch(/\[data-startup-intro-size="small"\] #startup-intro \{ --si-t: 84px; --si-nh: 33px/)
     expect(css).toMatch(/\[data-startup-intro-size="small"\] \.si-lockup \{ flex-direction: row \}/)
+  })
+})
+
+// Owner, 01.12.2026: «фон… топокарта… более детальный»; «с шапкой новогодней, и чтобы рядом еще висели новогодние игрушки»
+describe('the topographic map behind and the New Year on the intro', () => {
+  it('the map is the intro’s first layer, a picture in the markup itself, under the logo', () => {
+    expect(markup).toMatch(/<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url\(data:image\/webp;base64,/)
+    expect(css).toMatch(/\.si-lockup \{[^}]*z-index: 1/)
+  })
+  it('the hat on the patch and the baubles over the name, shown only in the season the script marks', () => {
+    expect(markup.match(/class="si-hat"/g)).toHaveLength(1)
+    expect(markup.match(/class="si-baubles"/g)).toHaveLength(1)
+    expect(css).toMatch(/\.si-hat, \.si-baubles \{ display: none \}/)
+    expect(css).toMatch(/\[data-startup-ny\] \.si-hat \{ display: block/)
+    const script = readFileSync('public/startup-intro.js', 'utf8')
+    expect(script).toMatch(/today\.getMonth\(\) === 11 \|\| \(today\.getMonth\(\) === 0 && today\.getDate\(\) < 15\)\) root\.setAttribute\('data-startup-ny', ''\)/)
   })
 })
 
@@ -122,7 +139,8 @@ describe('the thread keeps turning while the app loads (owner, 07.11.2026: «Л�
   })
 
   it('also after a reload in the same window, where everything else stands', () => {
-    expect(css).toMatch(/\[data-startup-intro="still"\] #startup-intro \*:not\(\.si-spin, \.si-spin i\) \{ animation: none !important \}/)
+    // the New Year baubles keep swinging too (.si-swing)
+    expect(css).toMatch(/\[data-startup-intro="still"\] #startup-intro \*:not\(\.si-spin, \.si-spin i, \.si-swing\) \{ animation: none !important \}/)
     expect(css).toMatch(/\[data-startup-intro="still"\] #startup-intro \.si-spin \{ animation-delay: 0s !important \}/)
   })
 

@@ -20,7 +20,22 @@ html { background: #0d1110 }
 [data-startup-intro-out] #startup-intro { pointer-events: none; animation: si-out .35s ease both }
 @keyframes si-out { to { opacity: 0; transform: scale(1.035) } }
 
-.si-lockup { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--si-gap) }
+.si-lockup { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: var(--si-gap) }
+
+/* The topographic map under the logo (owner, 01.12.2026: «фон… на тематику Таркова… топокарта»), darker towards the edges. */
+.si-bg { position: absolute; inset: 0; background: #0d1110 center / cover no-repeat; animation: si-on .6s ease both }
+.si-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .5) 34%, rgb(13 17 16 / .62) 62%, rgb(13 17 16 / .92) 100%) }
+
+/* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, two baubles hanging over the name, «OS» warm orange. Only in the
+   season (public/startup-intro.js sets data-startup-ny in December and up to 14 January). */
+.si-hat, .si-baubles { display: none }
+[data-startup-ny] .si-hat { display: block; position: absolute; right: -24%; top: -46%; width: 78%; z-index: 3; transform: rotate(18deg); transform-origin: 30% 90%; animation: si-hat .5s var(--si-out) 1.2s both }
+[data-startup-ny] .si-baubles { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; overflow: visible; animation: si-drop .7s var(--si-out) 1.35s both }
+[data-startup-ny] .si-swing { transform-origin: var(--ox) 0; animation: si-swing 3.4s ease-in-out var(--dl) infinite }
+[data-startup-ny] .si-l.si-os path { fill: #e0a43c }
+@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(-10deg) } to { opacity: 1; transform: rotate(18deg) } }
+@keyframes si-drop { from { opacity: 0; transform: translateY(-30%) } to { opacity: 1; transform: none } }
+@keyframes si-swing { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
 .si-mk { position: relative; flex: none; width: var(--si-t); height: var(--si-t); animation: si-thud .36s var(--si-out) .98s both }
 .si-tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: si-tile .38s var(--si-out) .5s both }
 .si-fill { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible }
@@ -68,8 +83,9 @@ html { background: #0d1110 }
   .si-lockup { flex-direction: column }
 }
 
-/* The PC app (public/startup-intro.js; owner, 06.11.2026: «раза в 4 меньше… по размеру иконки… чуть больше»): the logo at the top left is 38 px. */
-[data-startup-intro-size="small"] #startup-intro { --si-t: 64px; --si-nh: 25px; --si-gap: 10px }
+/* The PC app (public/startup-intro.js; owner, 06.11.2026: «раза в 4 меньше… по размеру иконки… чуть больше»): the logo at the top left is 38 px.
+   A little bigger since 01.12.2026 (report 274: «немного увеличить саму надпись RaidOS»): 84 px, was 64. */
+[data-startup-intro-size="small"] #startup-intro { --si-t: 84px; --si-nh: 33px; --si-gap: 13px }
 [data-startup-intro-size="small"] .si-spin, [data-startup-intro-size="third"] .si-spin { --si-m: var(--si-m7) }
 [data-startup-intro-size="small"] .si-lockup { flex-direction: row }
 
@@ -80,7 +96,7 @@ html { background: #0d1110 }
 }
 
 /* A reload in the same window: the finished logo until the app is ready, the thread turning from the start. */
-[data-startup-intro="still"] #startup-intro *:not(.si-spin, .si-spin i) { animation: none !important }
+[data-startup-intro="still"] #startup-intro *:not(.si-spin, .si-spin i, .si-swing) { animation: none !important }
 [data-startup-intro="still"] #startup-intro .si-spin { animation-delay: 0s !important }
 /* Motion turned off: the finished logo, and nothing travels; the thread only brightens and dims, so it does not look frozen. */
 @media (prefers-reduced-motion: reduce) {
