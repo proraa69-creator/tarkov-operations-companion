@@ -22,6 +22,9 @@ export const REPORT_FIX_PHRASES: Array<[string, string]> = [
   ['Предмет не найден', 'Item not found'],
   ['Уже в требованиях', 'Already in the requirements'],
   ['Приложите скриншот из игры, сделанный там, где лежит предмет: по его координатам встанет точка.', 'Attach a game screenshot taken where the item lies: the point goes on the map by its coordinates.'],
+  // The draft of the report window (report 281)
+  ['Стереть черновик и начать заново', 'Erase the draft and start again'],
+  ['Черновик сохранён', 'Draft saved'],
   // The owner's table
   ['Точка на карту', 'Point on the map'],
   ['Новая точка квеста', 'New task point'],

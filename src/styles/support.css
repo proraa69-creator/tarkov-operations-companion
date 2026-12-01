@@ -160,3 +160,4 @@
 .item-report .item-report-layer { width: 26px; height: 26px; margin-left: auto; }
 .item-report .item-report-layer + .icon-button { margin-left: 0; }
 .quest-report textarea.input { font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; }
+.bug-report-draft { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 2px; }

@@ -20,7 +20,7 @@ const { questReportFromMap, questReportHasContent, questReportPayload } = await 
 
 const signedIn = { signedIn: true, email: 'player@example.com', kind: 'user', online: true, serverUrl: 'https://raidos.app', persistent: true }
 
-afterEach(() => { Reflect.deleteProperty(window, 'tarkovDesktop') })
+afterEach(() => { Reflect.deleteProperty(window, 'tarkovDesktop'); localStorage.clear() })
 
 // Owner, 04.11.2026: «по нажатию у него в этом окне открывается именно этот квест и открывается карта с возможностью поставить
 // точку и написать описание … либо это дополнительная точка, либо точка изменилась, либо не хватает точки».

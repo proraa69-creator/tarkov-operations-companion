@@ -24,6 +24,57 @@ describe('SupportButtons', () => {
     await refreshServerStatus()
     Reflect.deleteProperty(window, 'tarkovDesktop')
     resetSupportChat()
+    // The report window's draft lives in localStorage (support/reportDraft.ts): no test leaves one to the next.
+    localStorage.clear()
+  })
+
+  // Report 281 (owner, 01.12.2026): «Он может на крестик закрыть, и если он заново зайдёт в этот раздел, у него сохранится уже
+  // черновик заявки».
+  it('a report closed by the cross opens again as it was left; «Очистить» starts it anew; a sent report leaves no draft', async () => {
+    const serviceRequest = mockDesktop(signedIn)
+    const user = userEvent.setup()
+    render(<SupportButtons variant="panel" />)
+    await user.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }))
+    await user.click(await screen.findByRole('button', { name: 'Аккаунт и оплата' }))
+    await user.click(screen.getByRole('radio', { name: 'Подписка и оплата' }))
+    expect(screen.queryByRole('button', { name: 'Очистить' })).not.toBeNull()
+    await user.type(await screen.findByLabelText('Тема'), 'Не продлилась подписка')
+    await user.type(screen.getByLabelText(/Описание/), 'Оплатил вчера')
+    await user.click(within(screen.getByRole('dialog', { name: 'Сообщить об ошибке' })).getAllByRole('button', { name: 'Закрыть' })[0]!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // Opened again: the topic, the text and the chosen topic of the problem are there.
+    await user.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }))
+    expect(await screen.findByLabelText('Тема')).toHaveValue('Не продлилась подписка')
+    expect(screen.getByLabelText(/Описание/)).toHaveValue('Оплатил вчера')
+    expect(screen.getByRole('radio', { name: 'Подписка и оплата' })).toHaveAttribute('aria-checked', 'true')
+    // An idea keeps a draft of its own.
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Ваши предложения' }))
+    expect(await screen.findByLabelText('Тема')).toHaveValue('')
+    await user.keyboard('{Escape}')
+
+    // «Очистить»: the window as the first time, and nothing comes back.
+    await user.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }))
+    await user.click(await screen.findByRole('button', { name: 'Очистить' }))
+    expect(screen.getByRole('button', { name: 'Квесты и карта' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Очистить' })).toBeNull()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }))
+    expect(await screen.findByRole('button', { name: 'Квесты и карта' })).toBeInTheDocument()
+
+    // Written again and sent: the next window is empty.
+    await user.click(screen.getByRole('button', { name: 'Аккаунт и оплата' }))
+    await user.click(screen.getByRole('radio', { name: 'Подписка и оплата' }))
+    await user.type(await screen.findByLabelText('Тема'), 'Подписка')
+    await user.type(screen.getByLabelText(/Описание/), 'Не продлилась')
+    await user.click(screen.getByRole('button', { name: 'Отправить отчёт' }))
+    expect(await screen.findByText('Спасибо! Отчёт отправлен')).toBeInTheDocument()
+    expect(serviceRequest.mock.calls.filter(([, path]) => path === '/v1/bug-reports')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Готово' }))
+    await user.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }))
+    expect(await screen.findByRole('button', { name: 'Квесты и карта' })).toBeInTheDocument()
+    expect(localStorage.getItem('raidos-report-draft-v1:bug')).toBeNull()
   })
 
   it('Settings: «Чат с поддержкой» opens the chat (owner, 15.10.2026: one button); signed out it asks to sign in and «Написать в Telegram» is there; Escape and × close it', async () => {
