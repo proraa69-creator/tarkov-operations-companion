@@ -4,7 +4,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ApiError, errorMessage, type PendingSecondFactor } from '../api'
 import { useAuth } from '../auth'
 import { Notice } from '../components/Notice'
-import { LoginQr } from '../components/LoginQr'
+// the app's own QR code (owner, 02.12.2026: «не забудь везде обновить QR-коды»): black, the game's items orbiting while it loads
+import { QrCode as RaidQrCode } from '../../../src/components/QrCode'
 import { useAuthConfig } from '../components/authConfig'
 import { EmailSignIn, SignInCodeStep } from '../components/EmailAuth'
 import { GoogleSignIn } from '../components/GoogleSignIn'
@@ -131,13 +132,13 @@ function QrSignIn({ onBack }: { onBack: () => void }) {
     <div className="qr-login">
       <p className="lead" style={{ margin: 0 }}>{tr('Отсканируйте QR-код телефоном, на котором открыто приложение Raid OS с вашим аккаунтом, или введите код в приложении для Windows.')}</p>
       {error !== null && <Notice tone={error instanceof ApiError && error.network ? 'offline' : 'error'}>{errorMessage(error)}</Notice>}
+      {request || error === null ? <div className={`qr-login-frame${expired ? ' is-expired' : ''}`}><RaidQrCode value={request ? approveUrl : undefined} size={220} label={tr('QR-код для входа')} /></div> : null}
       {request ? (
         <>
-          <div className={`qr-login-frame${expired ? ' is-expired' : ''}`}><LoginQr value={approveUrl} label={tr('QR-код для входа')} /></div>
           <div className="qr-login-code" aria-label={tr('Код для приложения')}>{request.code}</div>
           <div className="qr-login-timer">{expired ? tr('Код истёк') : tr('Код действует {time} · ждём подтверждения…', { time: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` })}</div>
         </>
-      ) : error === null && <LoaderCircle className="spinner" aria-hidden="true" />}
+      ) : null}
       {(expired || error !== null) && <button type="button" className="button primary block" onClick={renew}><RefreshCw aria-hidden="true" />{tr('Новый QR-код')}</button>}
       <ol className="qr-login-steps">
         <li>{tr('Телефон: наведите камеру на QR-код. В приложении нажмите «Разрешить вход»; на сайте введите код с этого экрана и нажмите «Подтвердить».')}</li>

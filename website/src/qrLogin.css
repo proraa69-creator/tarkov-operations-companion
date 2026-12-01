@@ -1,6 +1,6 @@
 /* QR sign-in: «Войти по QR-коду» on /login and the /app-login page. */
 .qr-login { display: grid; justify-items: center; gap: 12px; text-align: center; }
-.qr-login-frame { padding: 10px; border: 1px solid var(--line-strong, #3a463d); border-radius: 14px; background: #fff; line-height: 0; }
+.qr-login-frame { padding: 8px; border: 1px solid var(--line-strong, #3a463d); border-radius: 16px; background: #050505; line-height: 0; }
 .qr-login-frame.is-expired { opacity: .25; filter: blur(2px); }
 .qr-login-code { font-size: 26px; font-weight: 850; letter-spacing: .16em; font-variant-numeric: tabular-nums; user-select: all; }
 .qr-login-timer { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
