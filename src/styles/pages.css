@@ -1713,3 +1713,8 @@ a.quest-stage:hover { color: var(--text); }
 /* the game's item pictures have their own frame: no second one round them (only rounded corners) */
 .container-loot-items li { border: 0; background: transparent; padding: 2px; }
 .container-loot-items li img { border-radius: 6px; }
+/* «Драгоценности» point: what may lie there, with prices (src/maps/SpotLoot.tsx). */
+.spot-loot-price { color: #d8c48a; font-size: 10px; font-weight: 700; white-space: nowrap; }
+/* the same for the valuables' list */
+.spot-loot li { border: 0; background: transparent; padding: 2px; }
+.spot-loot li img { border-radius: 6px; }

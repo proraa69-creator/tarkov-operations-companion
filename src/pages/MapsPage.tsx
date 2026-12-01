@@ -117,6 +117,7 @@ import { keepLayersBefore, readLayersBefore, type LayerChoice, type ListedRows }
 import { setHiddenRoomLayers, useHiddenRoomLayers } from '../maps/roomLayers'
 import { KeySpotKeys } from '../maps/KeySpotKeys'
 import { ContainerLoot } from '../maps/ContainerLoot'
+import { SpotLoot, valuablesOfPoint } from '../maps/SpotLoot'
 import { KeySpotCard } from '../maps/KeySpotCard'
 import { keyTiers } from '../keys/locationKeysList'
 import { NearbyKeysPanel, NearbyKeysSetting, NeededSpawnsSetting } from '../maps/NearbyKeysPanel'
@@ -353,14 +354,14 @@ const CAR_LOCK_SIZE = 42
 const itemCutout = (iconUrl: string | undefined) => iconUrl && /-icon\.webp$/.test(iconUrl)
   ? iconUrl.replace(/-icon\.webp$/, iconUrl.includes('assets.tarkov.dev') ? '-base-image.webp' : '-base.webp')
   : iconUrl
-function keyPictureIcon(url: string, focused: boolean, badge: string, locked = false, size = KEY_MARKER_SIZE) {
-  const cacheKey = `key-picture|${url}|${focused ? 1 : 0}|${badge}|${locked ? 1 : 0}|${size}`
+function keyPictureIcon(url: string, focused: boolean, badge: string, locked = false, size = KEY_MARKER_SIZE, more = '') {
+  const cacheKey = `key-picture|${url}|${focused ? 1 : 0}|${badge}|${locked ? 1 : 0}|${size}|${more}`
   const cached = iconCache.get(cacheKey)
   if (cached) return cached
   const badgeHtml = badge ? `<span class="map-marker-floor">${badge}</span>` : ''
   const icon = divIcon({
     className: 'marker-icon',
-    html: `<div class="map-marker is-cutout is-key-picture${focused ? ' is-focused' : ''}"><img class="map-marker-image" src="${escapeHtml(url)}" alt="" draggable="false" />${badgeHtml}${locked ? LOCK_HTML : ''}</div>`,
+    html: `<div class="map-marker is-cutout is-key-picture${focused ? ' is-focused' : ''}"><img class="map-marker-image" src="${escapeHtml(url)}" alt="" draggable="false" />${more ? `<span class="map-document-more">${escapeHtml(more)}</span>` : ''}${badgeHtml}${locked ? LOCK_HTML : ''}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
@@ -1156,8 +1157,14 @@ export function MapsPage() {
     return itemCutout(top ? itemsById.get(top)?.iconUrl : undefined)
   }
   // «Модули на лабе» (owner, 30.11.2026: «иконка каждого предмета»): the module itself, «+1» where the other one may lie too.
+  // «Драгоценности» (owner, 01.12.2026): the dearest thing that lies there, «+N» for the other dear ones.
   const pointPictureOf = (marker: MapMarker, layerId: MarkerLayerId) => layerId === 'loot.key' ? keyPictureOf(marker)
-    : layerId === 'loot.module' ? itemCutout(marker.itemId ? itemsById.get(marker.itemId)?.iconUrl : undefined) : undefined
+    : layerId === 'loot.module' || layerId === 'loot.valuable' ? itemCutout(marker.itemId ? itemsById.get(marker.itemId)?.iconUrl : undefined) : undefined
+  const pointMoreOf = (marker: MapMarker, layerId: MarkerLayerId) => {
+    const others = layerId === 'loot.module' ? (marker.moduleItems?.length ?? 0) - 1
+      : layerId === 'loot.valuable' ? valuablesOfPoint(marker, itemsById).length - 1 : 0
+    return others > 0 ? `+${others}` : ''
+  }
   // Which points go on the canvas (report №104) and their pictures; the rest, the chosen ones and the hovered one are DOM icons.
   const draggableMarker = (marker: MapMarker) => (bossPlacement.active && markerLayerId(marker) === 'boss' && !bossPlacement.busy) || questEditor.canDrag(marker)
   const canvasIds = new Set<string>()
@@ -1175,7 +1182,8 @@ export function MapsPage() {
     canvasIds.add(marker.id)
     const keyPicture = pointPictureOf(marker, layerId)
     const carLock = carLockPoint(marker)
-    const moreModules = layerId === 'loot.module' && (marker.moduleItems?.length ?? 0) > 1 ? { more: `+${marker.moduleItems!.length - 1}` } : {}
+    const moreText = pointMoreOf(marker, layerId)
+    const moreModules = moreText ? { more: moreText } : {}
     const spec: SpriteSpec = keyPicture
       ? { src: keyPicture, size: [KEY_MARKER_SIZE, KEY_MARKER_SIZE], anchor: [KEY_MARKER_SIZE / 2, KEY_MARKER_SIZE / 2], filter: SHADOW_ITEM, ...(badge ? { badge } : {}), ...(lockedPoint(marker) ? { lock: true } : {}), ...moreModules }
       : carLock ? { src: carLockPicture, size: [CAR_LOCK_SIZE, CAR_LOCK_SIZE], anchor: [CAR_LOCK_SIZE / 2, CAR_LOCK_SIZE / 2], filter: SHADOW_ITEM, ...(badge ? { badge } : {}) }
@@ -1541,7 +1549,7 @@ export function MapsPage() {
             const containerKind = layerId === 'loot.container' && markerStyle === 'modern' ? lootContainerKindOf(marker) : undefined
             const weaponKind = markerStyle === 'minimal' ? undefined : stationaryWeaponKind(marker)
             const keyPicture = pointPictureOf(marker, layerId)
-            const icon = keyPicture ? keyPictureIcon(keyPicture, focused, floorBadge(marker.floor, baseFloor), lockedPoint(marker))
+            const icon = keyPicture ? keyPictureIcon(keyPicture, focused, floorBadge(marker.floor, baseFloor), lockedPoint(marker), KEY_MARKER_SIZE, pointMoreOf(marker, layerId))
               : carLockPoint(marker) ? keyPictureIcon(carLockPicture, focused, floorBadge(marker.floor, baseFloor), false, CAR_LOCK_SIZE) : weaponKind ? stationaryWeaponIcon(weaponKind, focused, floorBadge(marker.floor, baseFloor)) : documentKinds.length
               ? documentIcon(documentKinds, focused, floorBadge(marker.floor, baseFloor), lockedPoint(marker))
               : containerKind ? containerIcon(containerKind, focused, floorBadge(marker.floor, baseFloor), lockedPoint(marker)) : markerIcon(markerStyle, isQuestPoint ? 'quest.zone' : layerId, focused, floorBadge(extractFloor(marker.id, 'ru') ?? (isOnRoof(marker) ? uiLabel(ROOF_FLOOR) : marker.floor), baseFloor), bust, bossShifts.get(marker.id) ?? exitFan.get(marker.id)?.shift ?? 0, !isQuestPoint && Boolean(marker.possibleSpot), exitFan.get(marker.id)?.noName ? '' : NAMED_LAYERS.has(layerId) ? exitShortName(marker.title, locale === 'en' ? 'en' : 'ru') : layerId === 'loot.key' ? keySpotName(marker, itemsById) : '', exitFan.get(marker.id)?.nameStyle, exitStates?.lit.has(marker.id) ? 'lit' : exitStates?.dim.has(marker.id) ? 'dim' : '', usesPossibleSpawnBadge(marker), lockedPoint(marker))
@@ -1640,6 +1648,7 @@ export function MapsPage() {
                       boss={layerId === 'boss' || marker.type === 'boss' ? resolveBossInfo(marker, bossProfiles) : undefined}
                       keys={marker.questId ? questKeysOfPoint(keysByQuest.get(marker.questId), pointObjectiveId(marker))?.map((key) => ({ item: key, owned: ownedKeys.has(key.id) })) : undefined}
                       spotKeys={layerId === 'loot.key' && (marker.keyCount ?? 1) > 1 ? <KeySpotKeys keyIds={keysShown(marker)} items={itemsById} owned={ownedKeys} compact tiers={keyTierMap} />
+                        : layerId === 'loot.valuable' && marker.lootIds?.length ? <SpotLoot itemIds={marker.lootIds} items={itemsById} compact />
                         : layerId === 'loot.container' ? <ContainerLoot mapId={activeMap.id} containerId={marker.meta} items={itemsById} owned={ownedKeys} compact /> : undefined}
                       photo={marker.questId && marker.objectiveId ? <MarkerPlacePhoto questId={marker.questId} objectiveId={marker.objectiveId} position={marker.position} points={objectivePlaces.get(`${marker.questId}|${marker.objectiveId}`)} onOpen={placePhotos.open} /> : undefined}
                     />
@@ -1794,13 +1803,15 @@ export function MapsPage() {
                     </>} />
                     : markerLayerId(selectedMarker) === 'loot.container'
                       ? <ContainerLoot key={selectedMarker.id} mapId={activeMap.id} containerId={selectedMarker.meta} items={itemsById} owned={ownedKeys} />
+                    : markerLayerId(selectedMarker) === 'loot.valuable' && selectedMarker.lootIds?.length
+                      ? <SpotLoot key={selectedMarker.id} itemIds={selectedMarker.lootIds} items={itemsById} />
                       : selectedMarker.description && !repeatsTitle(selectedMarker.description, selectedMarker.title) && <p className="dim">{uiText(selectedMarker.description)}</p>}
               {selectedMarker.spotPhotos?.length ? <SpotPhotos key={`${selectedMarker.id}-photos`} photos={selectedMarker.spotPhotos} /> : null}
               {lockedPoint(selectedMarker) ? <LockedNote rooms={roomsOf(selectedMarker)} items={itemsById} /> : null}
               {selectedMarker.hint && (selectedMarker.hint.title || selectedMarker.hint.text || selectedMarker.hint.items?.length || selectedMarker.hint.photoIds?.length) ? <PointHintLine hint={{ title: selectedMarker.hint.title, text: selectedMarker.hint.text, items: selectedMarker.hint.items, photoIds: selectedMarker.hint.photoIds }} /> : null}
               {selectedMarker.hint && (selectedMarker.hint.requiredItems?.length || selectedMarker.hint.conditions) ? <MarkerHintBlock hint={{ requiredItems: selectedMarker.hint.requiredItems, conditions: selectedMarker.hint.conditions }} /> : null}
-              {selectedMarker.meta && !selectedExit && !selectedDocument && markerLayerId(selectedMarker) !== 'loot.container' && !(markerLayerId(selectedMarker) === 'loot.key' && !selectedMarker.possibleSpawn) && !repeatsTitle(selectedMarker.meta, selectedMarker.title) && <p>{uiText(selectedMarker.meta)}</p>}
-              {selectedItem && !selectedDocument && !(markerLayerId(selectedMarker) === 'loot.key' && !selectedMarker.possibleSpawn) && <div className="map-marker-item-price"><span>{uiText('Барахолка')}</span><strong>{selectedItem.fleaPrice ? formatPrice(selectedItem.fleaPrice) : uiText('нет цены')}</strong></div>}
+              {selectedMarker.meta && !selectedExit && !selectedDocument && markerLayerId(selectedMarker) !== 'loot.container' && markerLayerId(selectedMarker) !== 'loot.valuable' && !(markerLayerId(selectedMarker) === 'loot.key' && !selectedMarker.possibleSpawn) && !repeatsTitle(selectedMarker.meta, selectedMarker.title) && <p>{uiText(selectedMarker.meta)}</p>}
+              {selectedItem && !selectedDocument && markerLayerId(selectedMarker) !== 'loot.valuable' && !(markerLayerId(selectedMarker) === 'loot.key' && !selectedMarker.possibleSpawn) && <div className="map-marker-item-price"><span>{uiText('Барахолка')}</span><strong>{selectedItem.fleaPrice ? formatPrice(selectedItem.fleaPrice) : uiText('нет цены')}</strong></div>}
               <BossPlacementRemove state={bossPlacement} marker={selectedMarker} onRemoved={() => setSelectedMarker(null)} />
             </div>
           ))}

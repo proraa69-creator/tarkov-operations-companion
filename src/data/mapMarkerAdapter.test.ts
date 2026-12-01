@@ -686,10 +686,25 @@ describe('jewelry spots and certain quest-item spawns', () => {
     ] } } }, {}, context)
     const jewelry = result.filter((marker) => marker.layerId === 'loot.valuable')
     expect(jewelry).toHaveLength(1)
-    expect(jewelry[0]).toMatchObject({ title: 'Драгоценности', itemId: 'chain', meta: 'Золотая цепочка, Salewa', description: VALUABLE_SPOT_TEXT })
+    expect(jewelry[0]).toMatchObject({ title: 'Золотая цепочка', itemId: 'chain', meta: 'Золотая цепочка, Salewa', description: VALUABLE_SPOT_TEXT })
     expect(jewelry[0].guaranteedSpawn).toBeUndefined()
     expect(result.find((marker) => marker.itemId === 'bolts')?.layerId).toBe('loot.technical')
     expect(translateUiText(VALUABLE_SPOT_TEXT)).not.toMatch(/[А-Яа-яЁё]/)
+  })
+
+  it('puts a dear thing (LEDX, a bitcoin sold only to traders) on «Драгоценности», the dearest one first and on the point', () => {
+    const quote = (price: number, kind: 'flea' | 'trader') => ({ source: 'tarkov.dev', price, mode: 'pvp' as const, updatedAt: '', kind })
+    const dear = new Map<string, Item>([...items,
+      item('ledx', 'LEDX', { types: ['meds'], category: 'Медицина', fleaPrice: 550_000 }),
+      item('btc', 'Биткоин', { valuable: true, prices: [quote(413_000, 'trader')] }),
+      item('rifle', 'Винтовка', { types: ['gun'], fleaPrice: 900_000 })])
+    const result = adaptLiveMapMarkers({ maps: { customs: { normalizedName: 'customs', lootLoose: [
+      { items: ['salewa', 'btc', 'chain', 'ledx'], position: { x: 1, y: 0, z: 2 } },
+      { items: ['rifle', 'bolts'], position: { x: 5, y: 0, z: 6 } },
+    ] } } }, {}, { ...context, items: dear })
+    const spot = result.find((marker) => marker.layerId === 'loot.valuable')
+    expect(spot).toMatchObject({ title: 'LEDX', itemId: 'ledx', lootIds: ['ledx', 'btc', 'chain', 'salewa'] })
+    expect(result.filter((marker) => marker.layerId === 'loot.valuable')).toHaveLength(1)
   })
 
   it('marks a quest item with a single listed spawn position as «Спавн 100 %», not one of several', () => {

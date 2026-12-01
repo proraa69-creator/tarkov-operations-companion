@@ -9,6 +9,8 @@ import { CAR_LOCK_TITLE, CAR_PHOTOS, SPAWN_PHOTOS, carName, carNeedsText } from 
 import { isStalePlace } from './stalePlaces'
 import { byObjective } from './objectiveGameIds'
 import sptKeySpots from './sptKeySpots.json'
+import sptValuableSpots from './sptValuableSpots.json'
+import { isDearItem, itemWorth } from './itemWorth'
 import sniperSpots from './sniperSpots.json'
 import labModuleSpawns from './labModuleSpawns.json'
 import gameLootContainers from './gameLootContainers.json'
@@ -750,7 +752,23 @@ function adaptLoot(map: GameMap, rawMap: JsonRecord, items: Map<string, Item>): 
   })
   containerMarkers.push(...adaptGameContainers(map, rawMap))
   const routeIds = new Set(Object.keys(ROUTE_ITEMS[map.id] ?? {}))
-  const looseMarkers: MapMarker[] = asArray(rawMap.lootLoose).flatMap((loot, index) => {
+  // The dear items of the offline game's statistics (src/data/sptValuableSpots.json): on the feed's point within reach, else a
+  // point of their own (owner, 01.12.2026: LEDX, bitcoin… where they lie).
+  const feedLoose = asArray(rawMap.lootLoose)
+  const sptExtra = new Map<number, string[]>()
+  const sptOwn: JsonRecord[] = []
+  for (const [x, y, z, ids] of SPT_VALUABLE_SPOTS[map.id] ?? []) {
+    const known = ids.filter((id) => items.has(id))
+    if (!known.length) continue
+    const at = feedLoose.findIndex((loot) => {
+      const position = asRecord(loot.position)
+      return Math.hypot(number(position.x) - x, number(position.z) - z) <= VALUABLE_SAME_SPOT_METRES && Math.abs(number(position.y) - y) <= VALUABLE_SAME_SPOT_HEIGHT
+    })
+    if (at >= 0) sptExtra.set(at, [...new Set([...(sptExtra.get(at) ?? []), ...known])])
+    else sptOwn.push({ position: { x, y, z }, items: known, spt: true })
+  }
+  const looseMarkers: MapMarker[] = [...feedLoose.map((loot, index) => sptExtra.has(index)
+    ? { ...loot, items: [...new Set([...strings(loot.items), ...sptExtra.get(index)!])] } : loot), ...sptOwn].flatMap((loot, index) => {
     // Battle pass documents get their own layer (adaptBattlePassDocuments).
     if (strings(loot.items).some((id) => BATTLE_PASS_DOCUMENT_ITEM_IDS.has(id))) return []
     const base = baseMarker(map, `loot-loose-${index}`, loot.position, undefined, asRecord(loot.position).y, asRecord(loot.position).y)
@@ -763,26 +781,35 @@ function adaptLoot(map: GameMap, rawMap: JsonRecord, items: Map<string, Item>): 
     if (!itemIds.length) return keySpot
     // Jewelry / valuables (by the items' categories) first: the spot is drawn on the «Драгоценности» layer and its card
     // starts with them. tarkov.dev gives loose loot no spawn chance, so these spots never claim a certain spawn.
-    const valuables = itemIds.filter((id) => items.get(id)?.valuable)
+    // And dear things (LEDX, bitcoin, a graphics card…; owner, 01.12.2026): the point shows the dearest one's picture, the
+    // rest are listed dearest first in its card.
+    const dearest = (a: string, b: string) => itemWorth(items.get(b)) - itemWorth(items.get(a))
+    const valuables = itemIds.filter((id) => items.get(id)?.valuable || isDearItem(items.get(id))).sort(dearest)
     const layerId = valuables.length ? 'loot.valuable' : lootLayer(itemIds, items)
     // The weapon layer holds only mounted weapons (adaptStationaryWeapons); loose guns and ammo are not shown.
     if (layerId === 'loot.weapon') return []
     const type: MarkerType = layerId === 'loot.medical' ? 'landmark' : 'cache'
-    const shown = [...valuables, ...itemIds.filter((id) => !valuables.includes(id))]
+    const shown = [...valuables, ...itemIds.filter((id) => !valuables.includes(id)).sort(dearest)]
+    const top = valuables.length ? items.get(valuables[0]!) : undefined
     return [{
       ...base,
       type,
       layerId,
-      title: valuables.length ? 'Драгоценности' : lootTitle(layerId),
+      title: top?.name ?? lootTitle(layerId),
       description: valuables.length ? VALUABLE_SPOT_TEXT : 'Точка свободного лута.',
       meta: shown.slice(0, 3).map((id) => items.get(id)?.shortName ?? id).join(', '),
       itemId: shown[0],
       lootIds: shown,
-      source: 'json.tarkov.dev/maps',
+      source: loot.spt ? 'raidos' : 'json.tarkov.dev/maps',
     }, ...keySpot]
   })
   return [...containerMarkers, ...looseMarkers, ...adaptExtraKeySpots(map, rawMap, items), ...adaptSptKeySpots(map, rawMap, items)]
 }
+
+const SPT_VALUABLE_SPOTS = (sptValuableSpots as unknown as { maps: Record<string, Array<[number, number, number, string[]]>> }).maps
+/** An SPT spot this close to a feed point is that point (the two lists of one place differ by centimetres). */
+const VALUABLE_SAME_SPOT_METRES = 1.5
+const VALUABLE_SAME_SPOT_HEIGHT = 2.5
 
 const SPT_KEY_SPOTS = (sptKeySpots as unknown as { maps: Record<string, Array<[number, number, number, string[]]>> }).maps
 
@@ -1442,7 +1469,6 @@ function lootLayer(itemIds: string[], items: Map<string, Item>): MarkerLayerId {
   if (itemTypes.some((type) => type === 'food' || type === 'drink')) return 'loot.provision'
   if (itemTypes.some((type) => ['gun', 'weapon', 'ammo', 'preset'].includes(type))) return 'loot.weapon'
   if (itemTypes.some((type) => type.includes('tool') || type.includes('electronics'))) return 'loot.technical'
-  if (itemIds.some((id) => (items.get(id)?.fleaPrice ?? 0) > 100_000)) return 'loot.valuable'
   return 'loot.technical'
 }
 
