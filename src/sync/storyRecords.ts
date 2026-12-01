@@ -1,10 +1,13 @@
 import type { ModeProgress, Quest } from '../domain/types'
 import { ENTITY_ID_PATTERN } from '../progression/objectiveProgress'
+import { storyStageIdIn, storyStageIdOut } from '../data/storyStageRemap'
 
 /**
  * Story chapters through the server (audit P9): the game does not log them, so only the PC whose screen read a chapter
  * knew it. The server keeps, per character, each chapter's status, its stage (the catalog's stage id — a stage number
  * would move when the catalog gains a stage) and the time of the reading; a second PC and the phone show them too.
+ * The stage id is index-based too (`story-<chapter>-<index>`): a chapter whose stages were merged writes it with its layout
+ * (`story-boreas-2#1`), and a plain id of that chapter, from a version before, is moved (src/data/storyStageRemap.ts).
  */
 export interface StoryRecord { chapterId: string; status: 'active' | 'completed'; stageId?: string; updatedAt: string }
 
@@ -22,7 +25,8 @@ export function storyRecordsOf(progress: Pick<ModeProgress, 'taskProgress'>, que
     if (quest.kind !== 'story' || !ENTITY_ID_PATTERN.test(quest.id)) continue
     const record = progress.taskProgress[quest.id]
     if (!record || record.status === 'failed' || !validTime(record.updatedAt)) continue
-    const stageId = record.currentStageIndex == null ? undefined : quest.stages?.[record.currentStageIndex]?.id
+    const stageIndexId = record.currentStageIndex == null ? undefined : quest.stages?.[record.currentStageIndex]?.id
+    const stageId = stageIndexId ? storyStageIdOut(stageIndexId, quest.id) : undefined
     records.push({
       chapterId: quest.id, status: record.status === 'completed' ? 'completed' : 'active',
       ...(stageId && ENTITY_ID_PATTERN.test(stageId) ? { stageId } : {}), updatedAt: new Date(record.updatedAt).toISOString(),
@@ -37,7 +41,8 @@ export function storyProgressRecords(records: readonly StoryRecord[], quests: re
   return records.flatMap((record): StoryProgressRecord[] => {
     const quest = byId.get(record.chapterId)
     if (!quest) return []
-    const index = record.stageId ? quest.stages?.findIndex((stage) => stage.id === record.stageId) ?? -1 : -1
+    const stageId = record.stageId ? storyStageIdIn(record.stageId, quest.id) : undefined
+    const index = stageId ? quest.stages?.findIndex((stage) => stage.id === stageId) ?? -1 : -1
     return [{ taskId: quest.id, status: record.status, updatedAt: record.updatedAt, ...(index >= 0 ? { currentStageIndex: index } : {}) }]
   })
 }

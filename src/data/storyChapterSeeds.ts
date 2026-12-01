@@ -77,6 +77,7 @@ export const STORY_NEEDS: Record<string, string> = {
   'Cult victim\'s apartment key': 'ключ от квартиры жертвы культа',
   'Cultist priest\'s note, Dorm room 314 marked key / Abandoned factory marked key / RB-BK marked key / RB-PKPM marked key / RB-VO marked key': 'записка Жреца культа; меченый ключ от комнаты 314 общежития / от заброшенной фабрики / РБ-БК / РБ-ПКПМ / РБ-ВО',
   'Toolset': 'набор инструментов',
+  'Reshala\'s bunkhouse key': 'ключ от времянки Решалы',
   'Secure Flash drive': 'защищённая флешка',
   'Dorm room 110 key': 'ключ от комнаты 110 общежития',
   'Zmeisky 3 apartment key': 'ключ от квартиры на Змеиском, 3',
@@ -317,7 +318,7 @@ export const STORY_CHAPTER_SEEDS: StoryChapterSeed[] = [
       { en: 'Search the ambush spot', ru: 'Обыскать место засады', mapIds: [] },
       { en: 'Talk to Skier', ru: 'Поговорить с Лыжником', mapIds: [] },
       { en: 'Locate Reshala\'s stash', ru: 'Найти тайник Решалы', mapIds: ['customs'], steps: [{ en: 'Locate and neutralize Reshala', ru: 'Найти и ликвидировать Решалу', optional: true }, { en: 'Obtain the key to Reshala\'s stash', ru: 'Добыть ключ от тайника Решалы', optional: true }], points: [{ mapId: 'customs', x: 86.94, z: -117.73, outline: [[110.16, -130.85], [64.79, -141.27], [62.39, -110.5], [66.23, -102.5], [88.32, -100.56], [107.52, -107.35], [109.2, -131.09]] }] },
-      { en: 'Investigate Reshala\'s bunkhouse', ru: 'Осмотреть бытовку Решалы', mapIds: ['customs'], steps: [{ en: 'Obtain Reshala\'s work notes', ru: 'Забрать рабочие записи Решалы', optional: true }, { en: 'Obtain courier Pasha\'s belongings', ru: 'Забрать вещи курьера Паши', optional: true }] },
+      { en: 'Investigate Reshala\'s bunkhouse', ru: 'Осмотреть бытовку Решалы', mapIds: ['customs'], needs: 'Reshala\'s bunkhouse key', steps: [{ en: 'Obtain Reshala\'s work notes', ru: 'Забрать рабочие записи Решалы', optional: true }, { en: 'Obtain courier Pasha\'s belongings', ru: 'Забрать вещи курьера Паши', optional: true }] },
       { en: 'Locate Kozlov\'s hideout', ru: 'Найти убежище Козлова', mapIds: ['shoreline'], points: [{ mapId: 'shoreline', x: 298.6, z: 119.96 }] },
       { en: 'Locate and obtain Kozlov\'s evidence', ru: 'Найти и забрать улики Козлова', mapIds: ['shoreline'], points: [{ mapId: 'shoreline', x: 291.83, z: 116.65 }, { mapId: 'shoreline', x: 298.93, z: 117.3 }] },
     ],
@@ -440,8 +441,9 @@ export const STORY_CHAPTER_SEEDS: StoryChapterSeed[] = [
     stages: [
       { en: 'Find out from traders more about the connection between TerraGroup and Paradigm Shipping', ru: 'Узнать у торговцев больше о связи TerraGroup и Paradigm Shipping', mapIds: [] },
       { en: 'Ask Mechanic where the distress signal came from', ru: 'Спросить Механика, откуда пришёл сигнал бедствия', mapIds: [], synthetic: true },
-      { en: 'Locate the equipment under the cellular tower on Woods', ru: 'Найти оборудование под вышкой сотовой связи в Лесу', aliases: ['Найти оборудование под вышкой сотовой связи на локации Лес'], mapIds: ['woods'], points: [{ mapId: 'woods', x: 224.55, z: -703.76 }] },
-      { en: 'Repair the equipment under the cellular tower on Woods', ru: 'Починить оборудование под вышкой сотовой связи в Лесу', aliases: ['Починить оборудование под вышкой сотовой связи на локации Лес'], mapIds: ['woods'], needs: 'Toolset', points: [{ mapId: 'woods', x: 224.6, z: -703.76 }] },
+      // The game shows «Найти» and «Починить» on one pane (PVP_BOREAS, owner 02.12.2026): one stage with both goals.
+      // Saved progress of the old two-stage layout is moved by src/data/storyStageRemap.ts.
+      { en: 'Locate the equipment under the cellular tower on Woods', ru: 'Найти оборудование под вышкой сотовой связи в Лесу', aliases: ['Найти оборудование под вышкой сотовой связи на локации Лес'], mapIds: ['woods'], needs: 'Toolset', steps: [{ en: 'Repair the equipment under the cellular tower on Woods', ru: 'Починить оборудование под вышкой сотовой связи в Лесу', aliases: ['Починить оборудование под вышкой сотовой связи на локации Лес'] }], points: [{ mapId: 'woods', x: 224.55, z: -703.76 }] },
       { en: 'Report back to Mechanic', ru: 'Отчитаться Механику', mapIds: [] },
       { en: 'Locate and obtain the Paradigm Shipping documentation', ru: 'Найти и забрать документацию Paradigm Shipping', mapIds: ['lighthouse'], points: [{ mapId: 'lighthouse', x: 38.16, z: -855.76, outline: [[24.97, -876.02], [25.29, -825.69], [58.11, -825.69], [58.11, -875.37], [24.32, -876.02]] }] },
       { en: 'Tell Mechanic about "Boreas"', ru: 'Рассказать Механику о «Борее»', mapIds: [] },

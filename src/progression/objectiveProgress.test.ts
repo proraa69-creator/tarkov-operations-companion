@@ -163,7 +163,7 @@ describe('profile migration v5 → v6', () => {
     v5.modes.pve.hideoutLevels = { lavatory: 2 }
     v5.modes.pve.logCharacterId = '0123456789abcdef01234567'
     const migrated = migrateProfile(v5)!
-    expect(migrated.schemaVersion).toBe(6)
+    expect(migrated.schemaVersion).toBe(7)
     expect(migrated.modes.pve.taskProgress).toEqual(v5.modes.pve.taskProgress)
     expect(migrated.modes.pve.trackedTaskIds).toEqual([TASK])
     expect(migrated.modes.pve.hideoutLevels).toEqual({ lavatory: 2 })

@@ -50,6 +50,24 @@ describe('«Требования рейда» of a story stage', () => {
     expect(requirements.filter((need) => need.purpose === 'signal').map((need) => [need.itemId, need.alternatives])).toEqual([['624c0b3340357b5f566e8766', 2], ['62389be94d5d474bf712e709', 2]])
   })
 
+  it('a flare one of the stage goals asks for: the hovercraft of «Борей» and its arrivals at the icebreaker, optional like the goal', () => {
+    const GREEN = ['6217726288ed9f0845317459', '62389aaba63f32501b1b444f']
+    const seeds = STORY_CHAPTER_SEEDS.find((entry) => entry.id === 'boreas')!.stages
+    const stages = seeds.flatMap((stage, index) => (stage.steps?.some((step) => /green RSP signal flare/.test(step.en)) ? [index] : []))
+    expect(stages.length).toBeGreaterThanOrEqual(3)
+    for (const stage of stages) {
+      const signal = storyStageRaidNeeds(chapterOf('boreas'), stage, catalog(...GREEN)).requirements.filter((need) => need.purpose === 'signal')
+      expect(signal.map((need) => [need.itemId, need.alternatives, need.optional])).toEqual(GREEN.map((id) => [id, 2, true]))
+    }
+  })
+
+  it('«Случайный свидетель»: the bunkhouse is opened with the bunkhouse key of Reshala', () => {
+    const stage = stageOf('accidental-witness', /^Investigate Reshala's bunkhouse/)
+    expect(stage).toBeGreaterThanOrEqual(0)
+    const { requirements } = storyStageRaidNeeds(chapterOf('accidental-witness'), stage, catalog('68e95f4fa4a577e907015787'))
+    expect(requirements.map((need) => [need.itemId, need.purpose, need.mapIds])).toEqual([['68e95f4fa4a577e907015787', 'key', ['customs']]])
+  })
+
   it('marked keys that replace each other: one of them', () => {
     const stage = STORY_CHAPTER_SEEDS.find((entry) => entry.id === 'they-are-already-here')!.stages.findIndex((entry) => entry.needs?.includes('marked key'))
     const { requirements } = storyStageRaidNeeds(chapterOf('they-are-already-here'), stage, catalog())
@@ -65,12 +83,13 @@ describe('«Требования рейда» of a story stage', () => {
 // A player, 13.11.2026: «не показывает что надо с собою взять для сюжетных квестов, к примеру набор инструментов для борея починки вышки».
 describe('«Требования рейда» of a story chapter: the stages done in the same raid', () => {
   const TOOLSET = '590c2e1186f77425357b6124'
-  it('«Борей» on «Найти оборудование под вышкой» asks for the toolset of «Починить оборудование» there, in Woods', () => {
+  it('«Борей» on «Найти оборудование под вышкой» asks for the toolset itself: the repair is a goal of that stage (owner, 02.12.2026)', () => {
     const quest = chapterOf('boreas')
     const locate = stageOf('boreas', /^Locate the equipment under the cellular tower/)
-    expect(storyStageRaidNeeds(quest, locate, catalog(TOOLSET)).requirements).toEqual([])
-    const ahead = storyRaidNeedsAhead(quest, locate, catalog(TOOLSET)).requirements
-    expect(ahead.map((need) => [need.itemId, need.purpose, need.mapIds])).toEqual([[TOOLSET, 'use', ['woods']]])
+    expect(stageOf('boreas', /^Repair the equipment/)).toBe(-1)
+    const own = storyStageRaidNeeds(quest, locate, catalog(TOOLSET)).requirements
+    expect(own.map((need) => [need.itemId, need.purpose, need.mapIds])).toEqual([[TOOLSET, 'use', ['woods']]])
+    expect(storyRaidNeedsAhead(quest, locate, catalog(TOOLSET)).requirements.map((need) => need.itemId)).toEqual([TOOLSET])
   })
 
   it('not past a stage on no map or another map: «Отчитаться Механику» after the repair asks nothing ahead', () => {

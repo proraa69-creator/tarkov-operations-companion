@@ -20,6 +20,7 @@
  *  - session, device id, entitlement, caches, the logs folder.
  */
 import type { LocalProfile, RaidMode, StoryManual } from '../domain/types'
+import { remapStoryManualChapter } from '../data/storyStageRemap'
 import { TRADER_LEVELS_SYNC } from '../gunsmith/traderLevels'
 import { KAPPA_BADGE_SYNC } from '../kappa/kappaBadgeSetting'
 import { MAP_SKETCH_SYNC, mapSketchKey, type SketchStroke } from '../maps/mapSketch'
@@ -352,7 +353,8 @@ const storyMarks: StateAdapter = {
   write: (mode, next) => {
     const manual: StoryManual = { chapters: {}, choices: {} }
     for (const [item, value] of next) {
-      if (item.startsWith('m|')) manual.chapters[item.slice(2)] = value as StoryManual['chapters'][string]
+      // Marks another device saved in a chapter's older stage layout are moved to the current one (src/data/storyStageRemap.ts).
+      if (item.startsWith('m|')) manual.chapters[item.slice(2)] = remapStoryManualChapter(item.slice(2), value as StoryManual['chapters'][string])
       else if (item.startsWith('c|')) manual.choices[item.slice(2)] = value as string
     }
     changeModeLists(mode, { storyManual: manual })

@@ -60,11 +60,11 @@ describe('story panes of the owner\'s PvP account (real in-game wording)', () =>
       ])
     })
 
-    it(`«Борей» (${variant}): both objectives at the cellular tower on Woods, hints kept apart from the titles`, () => {
+    it(`«Борей» (${variant}): both objectives at the cellular tower on Woods are one stage, hints kept apart from the titles`, () => {
       const next = scanTwice(createModeProgress(), prepare(PVP_BOREAS))
       expect(next.taskProgress['story-boreas']).toMatchObject({ status: 'active', currentStageIndex: 2 })
       expect(visibleStoryObjectives(chapter('story-boreas'), next)).toMatchObject([
-        { text: 'Починить оборудование под вышкой сотовой связи на локации Лес', stageIndex: 3, hint: 'Для ремонта понадобится набор инструментов' },
+        { text: 'Починить оборудование под вышкой сотовой связи на локации Лес', stageIndex: 2, hint: 'Для ремонта понадобится набор инструментов' },
         { text: 'Найти оборудование под вышкой сотовой связи на локации Лес', stageIndex: 2, hint: 'Вышка находится в северо-западной части заповедника, рядом с бункером Диких' },
       ])
       expect(links('story-boreas', next).map(([, maps]) => maps)).toEqual([['woods'], ['woods']])
@@ -117,8 +117,8 @@ describe('repeated and nested stage titles never move a chapter backwards', () =
     ['story-tour', 12, 'Поговорить с Лыжником', 12],
     ['story-tour', 11, 'Поговорить с Лыжником', 12],
     ['story-the-unheard', 28, 'Узнать больше о Неизвестных', 28],
-    ['story-boreas', 69, 'Вернуться к Водителю БТР', 69],
-    ['story-boreas', 45, 'Добраться до машинного отделения', 45],
+    ['story-boreas', 68, 'Вернуться к Водителю БТР', 68],
+    ['story-boreas', 44, 'Добраться до машинного отделения', 44],
     ['story-the-ticket', 84, 'Спросить у торговцев, как выбраться из Таркова', 84],
     ['story-the-ticket', 66, 'Построить Солнечную электростанцию 1-го уровня', 66],
     ['story-the-ticket', 20, 'Открыть бронированный кейс с помощью глушителя сигнала', 20],
@@ -138,8 +138,8 @@ describe('repeated and nested stage titles never move a chapter backwards', () =
   })
 
   it('an objective repeated later in the chapter links to the copy of the stage being played', () => {
-    const next = scanTwice(saved('story-boreas', 45), pane('story-boreas', 'Добраться до машинного отделения'))
-    expect(visibleStoryObjectives(chapter('story-boreas'), next)[0]!.stageIndex).toBe(45)
+    const next = scanTwice(saved('story-boreas', 44), pane('story-boreas', 'Добраться до машинного отделения'))
+    expect(visibleStoryObjectives(chapter('story-boreas'), next)[0]!.stageIndex).toBe(44)
   })
 })
 

@@ -22,8 +22,8 @@ describe('«Показать только сюжетные» (owner, 17.11.2026)
     // «Билет»: every hand-over belongs to one route or another (Kerman's offer, the kept case…).
     expect(ids('the-ticket')).toEqual([])
     const boreas = ids('boreas')
-    // AMG-10 at stage 8 is asked for on all three routes: once. The military power filters of one route are not.
-    expect(boreas.filter((entry) => entry.startsWith('8:'))).toEqual(['8:699f09de81a6c812900a77b7×1'])
+    // AMG-10 at stage 7 is asked for on all three routes: once. The military power filters of one route are not.
+    expect(boreas.filter((entry) => entry.startsWith('7:'))).toEqual(['7:699f09de81a6c812900a77b7×1'])
     expect(boreas.some((entry) => entry.includes('5d0378d486f77420421a5ff4'))).toBe(false)
   })
 
