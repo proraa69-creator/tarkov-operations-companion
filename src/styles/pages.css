@@ -1703,3 +1703,13 @@ a.quest-stage:hover { color: var(--text); }
 .map-locked-key .map-locked-chevron { margin-left: auto; color: var(--text-dim); transition: rotate .2s ease; }
 .map-locked-key[aria-expanded="true"] .map-locked-chevron { rotate: 180deg; }
 .map-locked-tier { position: static !important; flex: none; }
+/* A container's card: the key it needs and what may lie in it (src/maps/ContainerLoot.tsx). */
+.container-loot { display: grid; gap: 6px; margin-top: 4px; }
+.container-loot-key { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 8px; border: 1px solid #6a5a35; border-radius: 7px; background: rgb(224 164 60 / 9%); color: #e9d6a6; font-size: 12px; font-weight: 750; }
+.container-loot-key img { width: 26px; height: 26px; object-fit: contain; }
+.container-loot-key.is-owned { border-color: rgb(143 209 138 / 55%); background: rgb(143 209 138 / 8%); color: #cfe9cb; }
+.container-loot-head { margin: 2px 0 0; color: #9ba79d; font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.container-loot-chance { color: #d8c48a; font-size: 10px; font-weight: 700; }
+/* the game's item pictures have their own frame: no second one round them (only rounded corners) */
+.container-loot-items li { border: 0; background: transparent; padding: 2px; }
+.container-loot-items li img { border-radius: 6px; }

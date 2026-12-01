@@ -68,6 +68,12 @@ const KIND_OF_CONTAINER: Readonly<Record<string, LootContainerKind>> = {
   '5d07b91b86f7745a077a9432': 'shturmans-stash',
 }
 
+/** Containers that open with a key (owner, 02.12.2026: «нужен ключ штурмана, указывай»): container model → the key's item id. */
+const CONTAINER_KEYS: Readonly<Record<string, string>> = {
+  '5d07b91b86f7745a077a9432': '5d08d21286f774736e7c94c3', // Схрон Штурмана → Ключ от схрона Штурмана
+}
+export const containerKeyOf = (id: string | undefined) => (id ? CONTAINER_KEYS[id] : undefined)
+
 export const lootContainerKindOfId = (id: string | undefined): LootContainerKind | undefined => id ? KIND_OF_CONTAINER[id] : undefined
 
 /** The kind of a container's point: the adapter keeps the container's id in `meta`. */

@@ -116,6 +116,7 @@ import { MapLayersAll } from '../maps/MapLayersAll'
 import { keepLayersBefore, readLayersBefore, type LayerChoice, type ListedRows } from '../maps/layersAll'
 import { setHiddenRoomLayers, useHiddenRoomLayers } from '../maps/roomLayers'
 import { KeySpotKeys } from '../maps/KeySpotKeys'
+import { ContainerLoot } from '../maps/ContainerLoot'
 import { KeySpotCard } from '../maps/KeySpotCard'
 import { keyTiers } from '../keys/locationKeysList'
 import { NearbyKeysPanel, NearbyKeysSetting, NeededSpawnsSetting } from '../maps/NearbyKeysPanel'
@@ -1638,7 +1639,8 @@ export function MapsPage() {
                       item={marker.itemId ? itemsById.get(marker.itemId) : undefined}
                       boss={layerId === 'boss' || marker.type === 'boss' ? resolveBossInfo(marker, bossProfiles) : undefined}
                       keys={marker.questId ? questKeysOfPoint(keysByQuest.get(marker.questId), pointObjectiveId(marker))?.map((key) => ({ item: key, owned: ownedKeys.has(key.id) })) : undefined}
-                      spotKeys={layerId === 'loot.key' && (marker.keyCount ?? 1) > 1 ? <KeySpotKeys keyIds={keysShown(marker)} items={itemsById} owned={ownedKeys} compact tiers={keyTierMap} /> : undefined}
+                      spotKeys={layerId === 'loot.key' && (marker.keyCount ?? 1) > 1 ? <KeySpotKeys keyIds={keysShown(marker)} items={itemsById} owned={ownedKeys} compact tiers={keyTierMap} />
+                        : layerId === 'loot.container' ? <ContainerLoot mapId={activeMap.id} containerId={marker.meta} items={itemsById} owned={ownedKeys} compact /> : undefined}
                       photo={marker.questId && marker.objectiveId ? <MarkerPlacePhoto questId={marker.questId} objectiveId={marker.objectiveId} position={marker.position} points={objectivePlaces.get(`${marker.questId}|${marker.objectiveId}`)} onOpen={placePhotos.open} /> : undefined}
                     />
                   </Tooltip>
@@ -1790,7 +1792,9 @@ export function MapsPage() {
                       {picked && itemsById.get(picked) && <KeySpotCard showName={keysOfPoint(selectedMarker).length > 1} item={itemsById.get(picked)!} items={data.items} mode={raidMode} owned={ownedKeys.get(picked) ?? 0}
                         questRow={questKeys.find((row) => row.item.id === picked)} favorite={favoriteKeys.has(picked)} onFavorite={() => setQuestKeyFavorite(profileId, raidMode, picked, !favoriteKeys.has(picked))} />}
                     </>} />
-                    : selectedMarker.description && !repeatsTitle(selectedMarker.description, selectedMarker.title) && <p className="dim">{uiText(selectedMarker.description)}</p>}
+                    : markerLayerId(selectedMarker) === 'loot.container'
+                      ? <ContainerLoot key={selectedMarker.id} mapId={activeMap.id} containerId={selectedMarker.meta} items={itemsById} owned={ownedKeys} />
+                      : selectedMarker.description && !repeatsTitle(selectedMarker.description, selectedMarker.title) && <p className="dim">{uiText(selectedMarker.description)}</p>}
               {selectedMarker.spotPhotos?.length ? <SpotPhotos key={`${selectedMarker.id}-photos`} photos={selectedMarker.spotPhotos} /> : null}
               {lockedPoint(selectedMarker) ? <LockedNote rooms={roomsOf(selectedMarker)} items={itemsById} /> : null}
               {selectedMarker.hint && (selectedMarker.hint.title || selectedMarker.hint.text || selectedMarker.hint.items?.length || selectedMarker.hint.photoIds?.length) ? <PointHintLine hint={{ title: selectedMarker.hint.title, text: selectedMarker.hint.text, items: selectedMarker.hint.items, photoIds: selectedMarker.hint.photoIds }} /> : null}
