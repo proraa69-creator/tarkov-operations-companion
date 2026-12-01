@@ -8,7 +8,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
 const STITCH_PATH = 'M68.64 22H187.36C226.58 22 234 29.42 234 68.64V187.36C234 226.58 226.58 234 187.36 234H68.64C29.42 234 22 226.58 22 187.36V68.64C22 29.42 29.42 22 68.64 22Z'
-const LEG_CLIP = [[115.904, 132.0824], [198.4, 132.0824], [198.4, 206.04], [130.016, 206.04]]
+// The green leg of the R: cut along the leg's own inner edge, (126.32, 135.06)–(141.27, 196.04) of the R in build/brand/icon.svg
+// (owner, 02.12.2026: «зеленый цвет куда-то в сторону выходит и криво лежит. Сделай ровно ножку»). The logo's own cut was steeper:
+// the green ran onto the stem at the top and left a white sliver along the leg below.
+const LEG_SLOPE = (141.27 - 126.32) / (196.04 - 135.06)
+const legEdge = (y) => +(126.32 + (y - 135.06) * LEG_SLOPE).toFixed(3)
+const LEG_CLIP = [[legEdge(132.0824), 132.0824], [198.4, 132.0824], [198.4, 206.04], [legEdge(206.04), 206.04]]
 const TILE = 256
 const NAME_WIDTH = 623.75
 /** Of each stitch step, the part drawn (the logo's dash 6, gap 4.5). */
@@ -176,13 +181,16 @@ function random(seed) {
   }
 }
 const bulbRandom = random(29)
-/** One wave of light along the garland, s. */
+/** One wave of light along the garland, s; when the garland switches on and when the light starts to flow (src/startup/intro.css). */
 const GARLAND_FLOW_S = 3.2
+const GARLAND_ON_AT = 1.45
+const GARLAND_FLOW_AT = 2.35
 const bulbMarkup = (front) => garland.bulbs.map((bulb, i) => ({ bulb, i })).filter(({ bulb }) => bulb.front === front).map(({ bulb, i }) => {
   const left = (bulb.x0 + garland.pad.left) / garlandWidth, top = (bulb.y0 + garland.pad.top) / garlandHeight
-  // the lights flow along the wire (owner, 02.12.2026: «сделай, чтобы гирлянда эта переливалась»): two waves run its length
-  const period = GARLAND_FLOW_S, delay = (-(((i / garland.bulbs.length) * 2 + bulbRandom() * 0.06) % 1) * period).toFixed(2)
-  return `<i class="si-gb si-gb${i}" style="left:${pct(left)}%;top:${pct(top)}%;width:${pct((bulb.x1 - bulb.x0) / garlandWidth)}%;height:${pct((bulb.y1 - bulb.y0) / garlandHeight)}%;animation-duration:${period}s;animation-delay:${delay}s"></i>`
+  // switched on with a flicker, all together, then the light flows along the wire while the app loads (owner, 02.12.2026: «когда она
+  // только появилась, она такая цик-цик мигнула, типа включилась… И потом она начинает переливаться»): two waves run its length
+  const flow = (GARLAND_FLOW_AT + (((i / garland.bulbs.length) * 2 + bulbRandom() * 0.06) % 1) * GARLAND_FLOW_S).toFixed(2)
+  return `<i class="si-gb si-gb${i}" style="left:${pct(left)}%;top:${pct(top)}%;width:${pct((bulb.x1 - bulb.x0) / garlandWidth)}%;height:${pct((bulb.y1 - bulb.y0) / garlandHeight)}%;animation-delay:${GARLAND_ON_AT}s,${flow}s"></i>`
 }).join('')
 const GARLAND_BACK = `<div class="si-gl si-gl-back" style="${garlandBox}"><img src="${await garlandPicture('back.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(false)}</div>`
 const GARLAND_FRONT = `<div class="si-gl si-gl-front" style="${garlandBox}"><style>${litStyle}</style><img src="${await garlandPicture('front.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(true)}</div>`
