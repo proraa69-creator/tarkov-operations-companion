@@ -101,10 +101,12 @@ describe('the topographic map behind and the New Year on the intro', () => {
     expect(markup).toMatch(/<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url\(data:image\/webp;base64,/)
     expect(css).toMatch(/\.si-lockup \{[^}]*z-index: 1/)
   })
-  it('the hat on the patch and the baubles over the name, shown only in the season the script marks', () => {
+  it('the hat on the patch and the grenades over the name, shown only in the season the script marks', () => {
     expect(markup.match(/class="si-hat"/g)).toHaveLength(1)
-    expect(markup.match(/class="si-baubles"/g)).toHaveLength(1)
-    expect(css).toMatch(/\.si-hat, \.si-baubles \{ display: none \}/)
+    // the grenades the owner asked for in place of the baubles: Ф-1, РГН, РГО, the game's own pictures
+    expect(markup.match(/class="si-grenades"/g)).toHaveLength(1)
+    expect(markup.match(/<image href="data:image\/webp;base64,/g)).toHaveLength(3)
+    expect(css).toMatch(/\.si-hat, \.si-grenades \{ display: none \}/)
     expect(css).toMatch(/\[data-startup-ny\] \.si-hat \{ display: block/)
     const script = readFileSync('public/startup-intro.js', 'utf8')
     expect(script).toMatch(/today\.getMonth\(\) === 11 \|\| \(today\.getMonth\(\) === 0 && today\.getDate\(\) < 15\)\) root\.setAttribute\('data-startup-ny', ''\)/)

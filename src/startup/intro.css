@@ -26,12 +26,15 @@ html { background: #0d1110 }
 .si-bg { position: absolute; inset: 0; background: #0d1110 center / cover no-repeat; animation: si-on .6s ease both }
 .si-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .5) 34%, rgb(13 17 16 / .62) 62%, rgb(13 17 16 / .92) 100%) }
 
-/* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, two baubles hanging over the name, «OS» warm orange. Only in the
+/* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, the game's grenades (Ф-1, РГН, РГО) hanging over the name by their
+   rings, «OS» warm orange. Only in the
    season (public/startup-intro.js sets data-startup-ny in December and up to 14 January). */
-.si-hat, .si-baubles { display: none }
+.si-hat, .si-grenades { display: none }
 [data-startup-ny] .si-hat { display: block; position: absolute; right: -24%; top: -46%; width: 78%; z-index: 3; transform: rotate(18deg); transform-origin: 30% 90%; animation: si-hat .5s var(--si-out) 1.2s both }
-[data-startup-ny] .si-baubles { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; overflow: visible; animation: si-drop .7s var(--si-out) 1.35s both }
+[data-startup-ny] .si-grenades { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; overflow: visible; animation: si-drop .7s var(--si-out) 1.35s both }
 [data-startup-ny] .si-swing { transform-origin: var(--ox) 0; animation: si-swing 3.4s ease-in-out var(--dl) infinite }
+/* the grenades a little lit, so the dark metal stands out on the dark map */
+[data-startup-ny] .si-grenades image { filter: brightness(1.35) drop-shadow(0 0 3px rgb(255 236 190 / 45%)) }
 [data-startup-ny] .si-l.si-os path { fill: #e0a43c }
 @keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(-10deg) } to { opacity: 1; transform: rotate(18deg) } }
 @keyframes si-drop { from { opacity: 0; transform: translateY(-30%) } to { opacity: 1; transform: none } }

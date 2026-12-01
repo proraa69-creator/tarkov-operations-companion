@@ -146,15 +146,34 @@ const tile = await sharp(Buffer.from(surface), { density: 288 }).resize(640, 640
 
 // The topographic map under the logo (scripts/textures/intro_topo.py; owner, 01.12.2026: «фон сделай топокарта… более детальный»).
 const topo = await readFile('build/brand/intro-topo.webp')
-// New Year (owner, 01.12.2026: «с шапкой новогодней, и чтобы рядом еще висели новогодние игрушки»): drawn always, shown only in the
-// season (public/startup-intro.js data-startup-ny), so the markup stays one file.
+// New Year (owner, 01.12.2026: «с шапкой новогодней, и чтобы рядом еще висели новогодние игрушки»; then «вместо елочных игрушек…
+// чтобы там висели гранаты. РГО, РГН, F1»): the hat on the patch and three of the game's grenades hanging over the name by their rings
+// (the game's own pictures, build/brand/intro-grenades), drawn always and shown only in the season (public/startup-intro.js
+// data-startup-ny), so the markup stays one file.
 const HAT = '<svg class="si-hat" viewBox="0 0 100 90"><path d="M10 70 C20 30 50 6 78 14 C86 16 92 26 88 34 C80 26 70 30 64 44 C58 58 60 66 62 72Z" fill="#c62828"/><path d="M70 18 C78 18 84 24 86 32" stroke="#e53935" stroke-width="6" fill="none"/><rect x="4" y="64" width="64" height="18" rx="9" fill="#f5f5f0"/><circle cx="88" cy="36" r="9" fill="#f5f5f0"/></svg>'
-const BAUBLES = '<svg class="si-baubles" viewBox="0 0 240 150"><g class="si-swing" style="--ox:40px;--dl:0s"><path d="M40 0V92" stroke="#cfd3c4" stroke-width="1"/><rect x="34" y="88" width="12" height="9" rx="2" fill="#c9a227"/><circle cx="40" cy="116" r="21" fill="#b3202a"/><path d="M22 112 Q40 104 58 112" stroke="#f1d27a" stroke-width="2.5" fill="none"/><circle cx="33" cy="108" r="5" fill="#fff" opacity=".35"/></g><g class="si-swing" style="--ox:170px;--dl:-1.6s"><path d="M170 0V64" stroke="#cfd3c4" stroke-width="1"/><rect x="164" y="60" width="12" height="9" rx="2" fill="#c9a227"/><circle cx="170" cy="86" r="17" fill="#2d6a4f"/><path d="M155 86 H185" stroke="#f1d27a" stroke-width="2"/><circle cx="164" cy="80" r="4" fill="#fff" opacity=".35"/></g></svg>'
+/** Each grenade: its picture, the top of its ring in it (px of the 128 px high picture), where its thread hangs and how long it is. */
+const GRENADES = [
+  { file: 'f1', ringX: 35.5, ringY: 10, x: 30, thread: 40, delay: 0 },
+  { file: 'rgn', ringX: 29.1, ringY: 2.5, x: 118, thread: 64, delay: -1.3 },
+  { file: 'rgo', ringX: 32.2, ringY: 2.1, x: 200, thread: 28, delay: -2.4 },
+]
+/** The grenades' height in the box (240 × 150 over the name). */
+const GRENADE_H = 78
+const grenadeParts = await Promise.all(GRENADES.map(async (grenade) => {
+  const picture = await readFile(`build/brand/intro-grenades/${grenade.file}.webp`)
+  const { width } = await sharp(picture).metadata()
+  const scale = GRENADE_H / 128
+  const left = +(grenade.x - grenade.ringX * scale).toFixed(1)
+  const top = +(grenade.thread - grenade.ringY * scale).toFixed(1)
+  return `<g class="si-swing" style="--ox:${grenade.x}px;--dl:${grenade.delay}s"><path d="M${grenade.x} 0V${grenade.thread}" stroke="#cfd3c4" stroke-width="1"/>`
+    + `<image href="data:image/webp;base64,${picture.toString('base64')}" x="${left}" y="${top}" width="${+(width * scale).toFixed(1)}" height="${GRENADE_H}"/></g>`
+}))
+const GRENADES_SVG = `<svg class="si-grenades" viewBox="0 0 240 150">${grenadeParts.join('')}</svg>`
 
 const clipPoints = LEG_CLIP.map((p) => p.join(',')).join(' ')
 const clipPath = `M${LEG_CLIP.map((p) => p.join(' ')).join('L')}Z`
 const markup = `<!-- Written by scripts/startup-intro.mjs from build/brand. Inlined into index.html by vite.config.ts. -->
-<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url(data:image/webp;base64,${topo.toString('base64')})"></div><div class="si-lockup"><div class="si-mk"><img class="si-tile" src="data:image/webp;base64,${tile.toString('base64')}" alt="" draggable="false" decoding="sync">${stitchPictures()}${turningThread()}<div class="si-shock"></div><svg class="si-fill si-body" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-body"><path clip-rule="evenodd" d="M-999 -999H2999V2999H-999Z ${clipPath}"/></clipPath><g clip-path="url(#si-c-body)"><path fill="#ecede8" d="${R}"/></g></svg><div class="si-rclip"><svg class="si-fill si-leg" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-leg"><polygon points="${clipPoints}"/></clipPath><g clip-path="url(#si-c-leg)"><path fill="#a9b973" d="${R}"/></g></svg></div>${HAT}</div><div class="si-nm">${letters(nameSvg)}${BAUBLES}</div></div></div>
+<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url(data:image/webp;base64,${topo.toString('base64')})"></div><div class="si-lockup"><div class="si-mk"><img class="si-tile" src="data:image/webp;base64,${tile.toString('base64')}" alt="" draggable="false" decoding="sync">${stitchPictures()}${turningThread()}<div class="si-shock"></div><svg class="si-fill si-body" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-body"><path clip-rule="evenodd" d="M-999 -999H2999V2999H-999Z ${clipPath}"/></clipPath><g clip-path="url(#si-c-body)"><path fill="#ecede8" d="${R}"/></g></svg><div class="si-rclip"><svg class="si-fill si-leg" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-leg"><polygon points="${clipPoints}"/></clipPath><g clip-path="url(#si-c-leg)"><path fill="#a9b973" d="${R}"/></g></svg></div>${HAT}</div><div class="si-nm">${letters(nameSvg)}${GRENADES_SVG}</div></div></div>
 `
 
 await mkdir('src/startup', { recursive: true })
