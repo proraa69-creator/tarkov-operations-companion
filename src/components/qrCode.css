@@ -1,13 +1,51 @@
-/* The QR code's rain of the game's items while it loads, then its dots (src/components/QrCode.tsx). Transforms and opacity only. */
-.qr-code .qr-rain { transition: opacity .45s ease }
-.qr-code.is-shown .qr-rain { opacity: 0 }
-.qr-rain-column { animation: qr-fall 2s linear infinite; will-change: transform }
-@keyframes qr-fall { from { transform: translateY(0) } to { transform: translateY(var(--qr-fall)) } }
-.qr-code .qr-dots circle { opacity: 0 }
-.qr-code.is-shown .qr-dots circle { animation: qr-dot .34s ease-out both }
-@keyframes qr-dot { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: none } }
-.qr-code .qr-dots circle { transform-box: fill-box; transform-origin: center }
-@media (prefers-reduced-motion: reduce) {
-  .qr-code .qr-dots circle { opacity: 1 }
-  .qr-code.is-shown .qr-dots circle { animation: none }
+/* The QR code (src/components/QrCode.tsx): its plate, the game's items moving over it while it loads, the items that turn into its
+   dots, the eyes and the emblem on top. Everything that moves is an HTML box moved by transform and opacity: the compositor runs it. */
+.qr-code { position: relative; display: block; overflow: hidden; border-radius: 6%; contain: layout paint; }
+.qr-code > * { position: absolute; inset: 0; }
+.qr-plate { background: var(--qr-plate); }
+.qr-marks { width: 100%; height: 100%; display: block; }
+.qr-loading { overflow: hidden; inset: 2.3%; border-radius: 4%; transition: opacity .55s ease; }
+.qr-code.is-shown .qr-loading { opacity: 0; }
+.qr-loading b { display: block; background-repeat: no-repeat; }
+
+/* rain: two copies of each column's strip, as tall as the plate each: it slides down by one copy and starts again, seamless */
+.qr-rain-column { position: absolute; top: -100%; height: 200%; display: flex; flex-direction: column;
+  animation: qr-fall 3s linear infinite; will-change: transform; backface-visibility: hidden; }
+.qr-rain-column i { display: flex; align-items: center; flex: 1 1 0; min-height: 0; }
+.qr-rain-column b { width: 100%; aspect-ratio: 1; }
+@keyframes qr-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 50%, 0); } }
+
+/* orbits and the vortex: a box turning round the emblem's centre carries its item */
+.qr-orb { position: absolute; width: 0; height: 0; animation: qr-turn 4s linear infinite; will-change: transform; }
+.qr-orb > div { position: absolute; }
+@keyframes qr-turn { to { transform: rotate(360deg); } }
+.qr-orbits b { position: absolute; }
+/* the vortex: from the rim into the emblem, shrinking, then again from the rim */
+.qr-sink { position: absolute; animation: qr-sink 2s cubic-bezier(.55, 0, .9, .6) infinite; will-change: transform, opacity; }
+.qr-sink b { position: absolute; }
+@keyframes qr-sink { 0% { transform: translateX(var(--r)) scale(1); opacity: 0; } 12% { opacity: .95; } 85% { opacity: .9; } 100% { transform: translateX(0) scale(.15); opacity: 0; } }
+
+/* radar: a soft beam sweeping round, the items blipping as it passes them */
+.qr-beam { position: absolute; inset: -20%; background: conic-gradient(from 0deg, transparent 0 74%, color-mix(in srgb, var(--qr-dot) 6%, transparent) 86%, color-mix(in srgb, var(--qr-dot) 22%, transparent) 99.6%, transparent 100%);
+  animation: qr-turn 2.4s linear infinite; will-change: transform; }
+.qr-blip { position: absolute; opacity: 0; animation: qr-blip 2.4s ease-out infinite; will-change: transform, opacity; }
+@keyframes qr-blip { 0% { opacity: 0; transform: scale(.4); } 6% { opacity: 1; transform: scale(1.15); } 18% { transform: scale(1); } 55% { opacity: .55; } 100% { opacity: 0; transform: scale(.9); } }
+
+/* the code's dots: each grows in with a little spring as its item turns into it */
+.qr-dots i { position: absolute; display: block; border-radius: 50%; background: var(--qr-dot); opacity: 0; transform: scale(.2); }
+.qr-code.is-shown .qr-dots i { animation: qr-dot .52s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes qr-dot { from { opacity: 0; transform: scale(.2); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* where it stands: an item flashes up, shrinks and gives way to the dot */
+.qr-morph i { position: absolute; display: block; opacity: 0; animation: qr-morph .62s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes qr-morph { 0% { opacity: 0; transform: scale(1.6) rotate(var(--spin)); } 30% { opacity: 1; transform: scale(1.15) rotate(0); } 100% { opacity: 0; transform: scale(.25); } }
+/* flying to it (orbits, vortex): from where it was round the emblem to its place, then into the dot */
+.qr-morph.is-flying i { animation: qr-fly 1s cubic-bezier(.3, .6, .25, 1) both; }
+@keyframes qr-fly {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.8) rotate(var(--spin)); }
+  12% { opacity: 1; }
+  62% { opacity: 1; transform: translate(0, 0) scale(1.1) rotate(0); }
+  100% { opacity: 0; transform: translate(0, 0) scale(.25); }
 }
+
+.qr-code.is-quiet .qr-dots i { opacity: 1; transform: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .qr-code .qr-dots i { opacity: 1; transform: none; animation: none; } }

@@ -10,6 +10,21 @@ import qrcode from 'qrcode-generator'
  * scaled down: ZXing reads it exactly where it reads the old plain black-and-white code.
  */
 export const QR_COLORS = { plate: '#f3ead6', dot: '#17130d', eye: '#5a4318', pupil: '#17130d', badge: '#f3ead6' } as const
+/**
+ * Plates to choose from (owner, 02.12.2026: «разные варианты расцветки… не про цвет вот этих квадратиков, а про основной цвет, про
+ * фон»): the plate changes, the dots and the eyes keep the app's dark and brass. The dark plate turns the code over (light dots):
+ * the phones' own cameras read that too, some older scanner apps do not.
+ */
+const plate = (colour: string) => ({ ...QR_COLORS, plate: colour, badge: colour })
+export const QR_PALETTES = {
+  sand: QR_COLORS,
+  white: plate('#ffffff'),
+  khaki: plate('#e2e7d2'),
+  ice: plate('#e1eaf3'),
+  gold: plate('#eed9a0'),
+  night: { plate: '#1a1f1b', dot: '#efe6d0', eye: '#c9a24a', pupil: '#efe6d0', badge: '#1a1f1b' },
+} as const
+export type QrPaletteId = keyof typeof QR_PALETTES
 /** Light modules around the code, in modules (the standard asks for 4; 3 is read everywhere and looks tidier). */
 const QUIET = 3
 /** The emblem's side as a share of the code's side (without the quiet zone). */
