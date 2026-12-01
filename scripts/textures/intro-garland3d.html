@@ -1,0 +1,230 @@
+<!doctype html>
+<!-- (scripts/textures/intro-garland.mjs packs its passes for the intro: node shoot with window.shoot(pass), see there.) The intro's garland wound partly round «RAID OS», in 3D (owner, 01.12.2026: «не полностью а частично обмотаные… супер реалистичное
+     качество, гиперреализм»). World units = name.svg units; X right, Y up (= −y of the svg), the letters' plane z = 0.
+     window.shoot(variant, pass) renders one pass: front|back × unlit|lit; window.layout gives the box and the bulbs. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from './RoomEnvironment.js'
+
+const q = new URLSearchParams(location.search)
+const VARIANT = +(q.get('v') || 1)
+const K = +(q.get('k') || 4)
+const NW = 623.75, NH = 125.5
+const PAD = { left: 60, right: 100, top: 70, bottom: 200 }
+const W = Math.round((NW + PAD.left + PAD.right) * K), H = Math.round((NH + PAD.top + PAD.bottom) * K)
+const LEFT = -PAD.left, RIGHT = NW + PAD.right, TOP = PAD.top, BOTTOM = -(NH + PAD.bottom)
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(1); renderer.setSize(W, H)
+renderer.setClearColor(0x000000, 0)
+renderer.outputColorSpace = THREE.SRGBColorSpace
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = +(q.get('exp') || 1.0)
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
+renderer.localClippingEnabled = true
+document.body.appendChild(renderer.domElement)
+
+const scene = new THREE.Scene()
+const pmrem = new THREE.PMREMGenerator(renderer)
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+scene.environmentIntensity = +(q.get('env') || 0.7)
+const camera = new THREE.OrthographicCamera(LEFT, RIGHT, TOP, BOTTOM, -500, 500)
+camera.position.set(0, 0, 200); camera.lookAt(0, 0, 0)
+
+// light: a warm key from the upper left front (its shadows on the letters), a cool rim from behind, a soft fill
+const key = new THREE.DirectionalLight(0xfff0dc, 2.6)
+key.position.set(220, 380, 420); key.target.position.set(300, -60, 0)
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 4; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.4
+Object.assign(key.shadow.camera, { left: -450, right: 450, top: 300, bottom: -300, near: 10, far: 1400 })
+scene.add(key, key.target)
+const rim = new THREE.DirectionalLight(0xcfe0ff, 1.4); rim.position.set(300, 200, -300); scene.add(rim)
+scene.add(new THREE.HemisphereLight(0xffffff, 0x1a2018, 0.35))
+
+// the side of the letters a pass draws: wire and bulbs are clipped by this plane
+const side = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
+const clip = [side]
+
+// ---------------------------------------------------------------- the letters (shadow catcher in front, occluder behind)
+const svg = await (await fetch('./name.svg')).text()
+const letterShapes = []
+for (const [, d] of svg.matchAll(/<path d="([^"]+)"/g)) {
+  const path = new THREE.ShapePath()
+  const tokens = d.match(/[MLQZ]|-?\d*\.?\d+/g)
+  let i = 0, cmd = ''
+  const n = () => +tokens[i++]
+  while (i < tokens.length) {
+    if (/[MLQZ]/.test(tokens[i])) cmd = tokens[i++]
+    if (cmd === 'M') { const x = n(), y = n(); path.moveTo(x, -y); cmd = 'L' }
+    else if (cmd === 'L') { const x = n(), y = n(); path.lineTo(x, -y) }
+    else if (cmd === 'Q') { const cx = n(), cy = n(), x = n(), y = n(); path.quadraticCurveTo(cx, -cy, x, -y) }
+    else if (cmd === 'Z') { cmd = '' ; if (path.currentPath) path.currentPath.autoClose = true }
+    else i++
+  }
+  letterShapes.push(...path.toShapes(false))
+}
+const letterGeometry = new THREE.ShapeGeometry(letterShapes, 8)
+const catcher = new THREE.Mesh(letterGeometry, new THREE.ShadowMaterial({ opacity: +(q.get('shadow') || 0.6), transparent: true, side: THREE.DoubleSide }))
+catcher.position.z = -0.4; catcher.receiveShadow = true; scene.add(catcher)
+const blocker = new THREE.Mesh(letterGeometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }))
+blocker.castShadow = true; scene.add(blocker)
+
+// ---------------------------------------------------------------- the paths (svg units, y down)
+const L = { R: [9.15, 81.9], A: [112.6, 187], I: [221.6, 246.2], D: [286.8, 356.4], O: [442.95, 514.65], S: [550.15, 615.85] }
+const PATHS = {
+  // 1 «Через верх O, вокруг OS»: up from below in front of the gap, over the O, once round O and S together, the end hanging right
+  1: [[[392, 212, 12], [396, 150, 10], [410, 70, 8], [428, 8, 5], [446, -7, 0], [470, 20, -7], [500, 70, -8], [520, 120, -5], [528, 131, 0], [540, 118, 8], [556, 60, 9], [572, 8, 6], [590, -7, 0], [610, 10, -7], [622, 40, -4], [630, 70, 3], [640, 120, 9], [646, 190, 11]]],
+  // 2 «Зацеплена за R, A и I»: hung behind the R, over its top, sagging in front to the A, over it and behind, under, round the I, the end hanging behind
+  2: [[[14, 205, -11], [18, 120, -10], [24, 40, -7], [36, -7, 0], [62, 18, 8], [96, 52, 10], [128, 22, 8], [150, -7, 0], [172, 30, -8], [192, 92, -9], [206, 130, -3], [214, 134, 4], [226, 96, 8], [234, 40, 8], [236, -7, 0], [248, 40, -8], [258, 110, -10], [264, 200, -11]]],
+  // 3 «Петли на I»: from above, three tight turns round the I, then sagging in front under D and O, the end hanging
+  3: [[[198, 196, -11], [204, 120, -10], [212, 40, -6], [219, 10, 0], [234, 16, 8], [249, 22, 0], [234, 34, -8], [219, 44, 0], [234, 52, 8], [249, 60, 0], [234, 72, -8], [219, 82, 0], [234, 90, 8], [249, 98, 0], [256, 108, 6], [290, 148, 10], [340, 160, 11], [390, 142, 10], [430, 156, 11], [452, 196, 12]]],
+  // 4 «Перекинута через D, петля на S»: from behind the D over its top, down in front, sagging under O, once round the S, the end hanging
+  4: [[
+    // the left end hangs under the D, rises in front of its stem, over its top and behind it, out at its right side (owner's drawing, 02.12.2026)
+    [297, 212, 9], [298, 170, 9], [299, 132, 8], [304, 96, 7], [311, 62, 7], [317, 28, 6], [322, 4, 3], [328, -6, 0], [340, 6, -7], [352, 30, -8], [357, 56, -6], [362, 72, 0],
+    // sagging in front under the O
+    [374, 104, 8], [400, 138, 10], [440, 152, 11], [482, 140, 10], [516, 112, 9],
+    // up the S's left side, over its top, down behind its right, across its middle in front, behind its lower hook, hanging down
+    [536, 88, 6], [543, 62, 5], [548, 38, 4], [553, 14, 3], [562, -6, 0], [588, -4, -7], [610, 10, -7], [619, 34, -4], [618, 48, 0],
+    [600, 56, 7], [580, 64, 8], [564, 76, 7], [557, 90, 0], [557, 104, -6], [556, 122, -6], [555, 150, -5], [554, 205, -4]]],
+}
+
+const COLORS = ['#ff3a2c', '#ffae1c', '#36d858', '#22c4dc', '#ff5aa5', '#ffe9b8']
+let seed = VARIANT * 97 + 13
+const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
+
+// ---------------------------------------------------------------- materials
+const wireMaterial = new THREE.MeshPhysicalMaterial({ color: 0x14341d, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.18, clippingPlanes: clip })
+const socketMaterial = new THREE.MeshPhysicalMaterial({ color: 0x1b3a24, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, clippingPlanes: clip })
+const metalMaterial = new THREE.MeshStandardMaterial({ color: 0xbfb6a0, metalness: 1, roughness: 0.28, clippingPlanes: clip })
+const lampOff = new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: 0.03, transparent: true, opacity: 0.22, clearcoat: 1, clippingPlanes: clip, depthWrite: false })
+const lampOnGlass = new THREE.MeshPhysicalMaterial({ color: 0xfff4dc, emissive: 0xffe2a8, emissiveIntensity: 0.6, roughness: 0.05, transparent: true, opacity: 0.45, clippingPlanes: clip, depthWrite: false })
+const filamentOff = new THREE.MeshStandardMaterial({ color: 0x2c241c, metalness: 0.7, roughness: 0.35, clippingPlanes: clip })
+const filamentOn = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xffeec8, emissiveIntensity: 30, clippingPlanes: clip })
+// a coiled filament: a tight helix bent between two stems
+const filamentGeometry = (() => {
+  const points = []
+  for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 2 * 9; points.push(new THREE.Vector3(Math.cos(a) * 0.7, -2.4 + t * 4.8, Math.sin(a) * 0.7)) }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 320, 0.17, 6, false)
+})()
+
+// ---------------------------------------------------------------- the wire: two strands twisted round the path
+const wires = new THREE.Group(); scene.add(wires)
+const curves = PATHS[VARIANT].map((points) => new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, -y, z)), false, 'centripetal', 0.5))
+for (const curve of curves) {
+  const length = curve.getLength(), steps = Math.round(length * 3)
+  const frames = curve.computeFrenetFrames(steps, false)
+  for (let strand = 0; strand < 2; strand++) {
+    const points = []
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, p = curve.getPointAt(t)
+      const angle = (t * length / 5.2) * Math.PI * 2 + strand * Math.PI
+      const r = 0.95 + 0.14 * Math.sin(t * length / 23 + strand)
+      points.push(p.clone().addScaledVector(frames.normals[i], Math.cos(angle) * r).addScaledVector(frames.binormals[i], Math.sin(angle) * r))
+    }
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), steps * 2, 0.95, 12, false), wireMaterial)
+    mesh.castShadow = true; wires.add(mesh)
+  }
+}
+
+// ---------------------------------------------------------------- the bulbs
+function glassGeometry(shape) {
+  if (shape === 'globe') return new THREE.SphereGeometry(6.4, 48, 32).translate(0, -13.2, 0)
+  if (shape === 'hex') {
+    const g = new THREE.CylinderGeometry(5.2, 7.2, 14, 6, 1).translate(0, -15, 0)
+    return g.toNonIndexed()
+  }
+  if (shape === 'candle') {
+    const profile = [[0, -6.8], [3.1, -7.4], [4.4, -10.5], [4.6, -14], [3.6, -18.5], [1.8, -22], [0, -24.5]].map(([r, y]) => new THREE.Vector2(r, y))
+    return new THREE.LatheGeometry(profile, 48)
+  }
+  // a ribbed lantern, wide at the bottom
+  const profile = [[0, -6.6], [3.0, -6.8], [3.6, -8.5], [5.4, -12.5], [7.2, -18], [7.4, -20.6], [5.6, -22.4], [0, -22.9]].map(([r, y]) => new THREE.Vector2(r, y))
+  const g = new THREE.LatheGeometry(profile, 96)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + 0.07 * Math.cos(a * 10)
+    p.setX(i, x * k); p.setZ(i, z * k)
+  }
+  g.computeVertexNormals()
+  return g
+}
+function socket() {
+  const group = new THREE.Group()
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.1, 6.4, 32), socketMaterial); body.position.y = -3.4
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.35, 10, 32), socketMaterial); ring1.rotation.x = Math.PI / 2; ring1.position.y = -2.2
+  const ring2 = ring1.clone(); ring2.position.y = -4.4
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 1.2, 32), metalMaterial); neck.position.y = -7.1
+  for (const m of [body, ring1, ring2, neck]) { m.castShadow = true; group.add(m) }
+  return group
+}
+const SHAPES = ['lantern', 'hex', 'globe', 'lantern', 'candle', 'lantern']
+const bulbs = []
+for (const [c, curve] of curves.entries()) {
+  const length = curve.getLength()
+  const at = []
+  for (let s = 26 + rand() * 14; s < length - 20; s += 56 + rand() * 22) at.push(s)
+  at.push(length)  // a bulb at the end, as a real garland ends
+  for (const s of at) {
+    let t = Math.min(1, s / length)
+    let p = curve.getPointAt(t)
+    // not where the wire crosses the letters' plane (it would be cut in two); slide along a little
+    for (let k = 0; k < 12 && Math.abs(p.z) < 4.5 && t < 1; k++) { t = Math.min(1, t + 4 / length); p = curve.getPointAt(t) }
+    if (Math.abs(p.z) < 3.5) continue
+    // never on the wire hidden behind a letter: the bulb would hang in the air beside it
+    const inLetter = Object.values(L).some(([a, b]) => p.x > a - 3 && p.x < b + 3) && -p.y > -6 && -p.y < 124
+    if (p.z < 0 && inLetter) continue
+    const shape = SHAPES[Math.floor(rand() * SHAPES.length)], color = COLORS[Math.floor(rand() * COLORS.length)]
+    const group = new THREE.Group()
+    const lead = 2.5 + rand() * 4
+    const leadMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, lead, 10), wireMaterial); leadMesh.position.y = -lead / 2; leadMesh.castShadow = true
+    group.add(leadMesh)
+    const hang = new THREE.Group(); hang.position.y = -lead; group.add(hang)
+    hang.add(socket())
+    const tint = new THREE.Color(color)
+    const glassOff = new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.6), envMapIntensity: 0.5, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.5, specularIntensity: 1, side: THREE.FrontSide, clippingPlanes: clip, depthWrite: false })
+    const glassOn = new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.4), emissive: tint, emissiveIntensity: 3.2, envMapIntensity: 0.3, roughness: 0.03, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.5, side: THREE.FrontSide, clippingPlanes: clip, depthWrite: false })
+    // lit glass: brightest where it faces us over the lamp, deep colour toward its edges (light through more glass)
+    glassOn.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));\n totalEmissiveRadiance *= 0.18 + 1.5 * pow(facing, 2.2);')
+    }
+    const glass = new THREE.Mesh(glassGeometry(shape), glassOff); glass.castShadow = true; glass.renderOrder = 2; hang.add(glass)
+    const inner = new THREE.Mesh(glass.geometry, new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.45), roughness: 0.05, transparent: true, opacity: 0.22, side: THREE.BackSide, clippingPlanes: clip, depthWrite: false })); inner.renderOrder = 1; hang.add(inner)
+    // the little clear lamp inside and its coiled filament, seen through the coloured glass (as in the app's garland)
+    const lamp = new THREE.Mesh(new THREE.CapsuleGeometry(1.9, 4.6, 6, 20), lampOff); lamp.position.y = shape === 'candle' ? -12 : -12.5; lamp.renderOrder = 1; hang.add(lamp)
+    const coil = new THREE.Mesh(filamentGeometry, filamentOff); coil.position.y = lamp.position.y; hang.add(coil)
+    const light = new THREE.PointLight(tint.clone().lerp(new THREE.Color(0xfff3dc), 0.35), 0, 38, 1.6); light.position.y = -13; hang.add(light)
+    group.position.copy(p)
+    group.rotation.z = (rand() - 0.5) * 0.5
+    group.rotation.x = (rand() - 0.5) * 0.4
+    group.rotation.y = rand() * Math.PI * 2
+    const scale = 1.3 + rand() * 0.3; group.scale.setScalar(scale)
+    scene.add(group)
+    bulbs.push({ group, glass, lamp, coil, light, glassOff, glassOn, shape, color, front: p.z > 0 })
+  }
+}
+
+function setLit(on) {
+  for (const b of bulbs) { b.glass.material = on ? b.glassOn : b.glassOff; b.lamp.material = on ? lampOnGlass : lampOff; b.coil.material = on ? filamentOn : filamentOff; b.light.intensity = on ? 500 : 0 }
+}
+window.shoot = (pass) => {
+  const front = pass.startsWith('front')
+  side.normal.set(0, 0, front ? 1 : -1); side.constant = 0
+  catcher.visible = front
+  blocker.visible = !front
+  setLit(pass.endsWith('lit') && !pass.endsWith('unlit'))
+  renderer.render(scene, camera)
+  return renderer.domElement.toDataURL('image/png')
+}
+// each bulb's box in svg units (y down), a little room round it for its light
+const box = new THREE.Box3()
+window.layout = {
+  pad: PAD, name: [NW, NH], k: K, size: [W, H],
+  bulbs: bulbs.map((b) => {
+    box.setFromObject(b.group)
+    const m = 9
+    return { front: b.front, color: b.color, shape: b.shape, x0: box.min.x - m, x1: box.max.x + m, y0: -box.max.y - m, y1: -box.min.y + m }
+  }),
+}
+window.done = true
+</script></body></html>

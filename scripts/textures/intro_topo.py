@@ -7,6 +7,9 @@ from PIL import Image, ImageDraw, ImageFilter
 out = sys.argv[1]
 random.seed(11)
 W, H = 1600, 1000
+# drawn in those units, saved Z times bigger (owner, 01.12.2026: «качество интро ужасное»: sharp on a 2560 px screen)
+Z = 2.4
+ZW, ZH = round(W * Z), round(H * Z)
 G = 6  # field cell, px
 gw, gh = W // G + 1, H // G + 1
 
@@ -36,22 +39,22 @@ for j in range(gh):
         dzdy = (field[min(j + 1, gh - 1)][i] - field[max(j - 1, 0)][i]) * 9
         light = (-dzdx * -0.7 + -dzdy * -0.7 + 1) / math.sqrt(dzdx * dzdx + dzdy * dzdy + 1)
         px[i, j] = max(0, min(255, int(128 + light * 70)))
-shade = shade.resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2))
+shade = shade.resize((ZW, ZH), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2 * Z))
 
-base = Image.new('RGB', (W, H), (16, 22, 19))
-tint = Image.new('RGB', (W, H), (40, 52, 36))
+base = Image.new('RGB', (ZW, ZH), (16, 22, 19))
+tint = Image.new('RGB', (ZW, ZH), (40, 52, 36))
 img = Image.composite(tint, base, shade.point(lambda v: max(0, min(255, int((v - 100) * 1.4)))))
 
 # contours, drawn at twice the size and scaled down for smooth lines
 S = 2
-lines = Image.new('RGBA', (W * S, H * S), (0, 0, 0, 0))
+lines = Image.new('RGBA', (ZW * S, ZH * S), (0, 0, 0, 0))
 draw = ImageDraw.Draw(lines)
 levels = 20
 for k in range(1, levels):
     level = lo + (hi - lo) * k / levels
     bold = k % 4 == 0
     colour = (185, 200, 128, 150 if bold else 70)
-    width = 3 if bold else 2
+    width = round((3 if bold else 2) * Z)
     for j in range(gh - 1):
         for i in range(gw - 1):
             c = [field[j][i], field[j][i + 1], field[j + 1][i + 1], field[j + 1][i]]
@@ -62,28 +65,36 @@ for k in range(1, levels):
                 if (a < level) != (b < level):
                     t = (level - a) / (b - a)
                     (x0, y0), (x1, y1) = corners[e], corners[(e + 1) % 4]
-                    pts.append(((x0 + (x1 - x0) * t) * G * S, (y0 + (y1 - y0) * t) * G * S))
+                    pts.append(((x0 + (x1 - x0) * t) * G * S * Z, (y0 + (y1 - y0) * t) * G * S * Z))
             if len(pts) == 2:
                 draw.line(pts, fill=colour, width=width)
             elif len(pts) == 4:
                 draw.line(pts[:2], fill=colour, width=width); draw.line(pts[2:], fill=colour, width=width)
-lines = lines.resize((W, H), Image.LANCZOS)
+lines = lines.resize((ZW, ZH), Image.LANCZOS)
 img.paste(lines, (0, 0), lines)
 
 # the map's own marks, quiet, kept off the middle where the logo stands
 from PIL import ImageFont
 ink = (176, 190, 128)
-mark = ImageDraw.Draw(img, 'RGBA')
+class Scaled:
+    """ImageDraw in the design's units, drawing Z times bigger."""
+    def __init__(self, draw): self.d = draw
+    def _p(self, pts): return [(x * Z, y * Z) for x, y in pts]
+    def line(self, pts, fill, width=1, joint=None): self.d.line(self._p(pts), fill=fill, width=max(1, round(width * Z)), joint=joint)
+    def text(self, xy, text, font, fill): self.d.text((xy[0] * Z, xy[1] * Z), text, font=font, fill=fill)
+    def polygon(self, pts, fill): self.d.polygon(self._p(pts), fill=fill)
+    def ellipse(self, box, outline, width=1): self.d.ellipse([c * Z for c in box], outline=outline, width=max(1, round(width * Z)))
+mark = Scaled(ImageDraw.Draw(img, 'RGBA'))
 def font(size, bold=False):
     for name in (('bahnschrift.ttf', 'arialbd.ttf') if bold else ('bahnschrift.ttf', 'arial.ttf')):
-        try: return ImageFont.truetype('C:/Windows/Fonts/' + name, size)
+        try: return ImageFont.truetype('C:/Windows/Fonts/' + name, round(size * Z))
         except OSError: pass
     return ImageFont.load_default()
 small, label = font(15), font(17, True)
 # the grid every 200 px, its numbers along the top and the left edge
 for k, x in enumerate(range(0, W, 200)):
     mark.line([(x, 0), (x, H)], fill=ink + (22,), width=1)
-    mark.text((x + 6, 8), f'{41 + k:02d}', font=small, fill=ink + (90,))
+    if k: mark.text((x + 6, 8), f'{41 + k:02d}', font=small, fill=ink + (90,))  # not over the rows' first number
 for k, y in enumerate(range(0, H, 200)):
     mark.line([(0, y), (W, y)], fill=ink + (22,), width=1)
     mark.text((8, y + 6), f'{68 - k:02d}', font=small, fill=ink + (90,))
@@ -123,5 +134,5 @@ mark.ellipse([cx - r + 10, cy - r + 10, cx + r - 10, cy + r - 10], outline=ink +
 mark.polygon([(cx, cy - r - 10), (cx - 9, cy), (cx, cy - 6), (cx + 9, cy)], fill=ink + (150,))
 mark.polygon([(cx, cy + r - 6), (cx - 9, cy), (cx, cy + 6), (cx + 9, cy)], fill=ink + (60,))
 mark.text((cx - 6, cy - r - 34), 'С', font=label, fill=ink + (150,))
-img.save(out, 'WEBP', quality=60, method=6)
+img.save(out, 'WEBP', quality=90, method=6)
 print('ok', out)

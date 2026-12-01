@@ -142,39 +142,30 @@ const stitchAt = icon.indexOf('<path d="M68.64 22H')
 if (stitchAt < 0) throw new Error('the stitch not found in build/brand/icon.svg')
 // The patch without its stitch and without the R: those two are drawn by the intro.
 const surface = `${icon.slice(0, stitchAt)}</svg>`
-const tile = await sharp(Buffer.from(surface), { density: 288 }).resize(640, 640).webp({ quality: 72, alphaQuality: 90 }).toBuffer()
+const tile = await sharp(Buffer.from(surface), { density: 288 }).resize(1280, 1280).webp({ quality: 90, alphaQuality: 100 }).toBuffer()
 
 // The topographic map under the logo (scripts/textures/intro_topo.py; owner, 01.12.2026: «фон сделай топокарта… более детальный»).
 const topo = await readFile('build/brand/intro-topo.webp')
-// New Year (owner, 01.12.2026: «с шапкой новогодней, и чтобы рядом еще висели новогодние игрушки»; then «вместо елочных игрушек…
-// чтобы там висели гранаты. РГО, РГН, F1»; «должны висеть и чуть-чуть болтаться рандомно… одна в одну, другая в другую… дай им
-// чуть-чуть инерции… привяжи их за кольцо… две точки изгибов»): the hat on the patch, and three of the game's grenades (their own
-// pictures, build/brand/intro-grenades) hanging over the name. Each hangs on a thread through its pin's ring: the thread swings from
-// its top, the grenade on the thread.
-// The swinging is worked out here, once, as a damped chain moved by a soft wind of its own for each grenade, and written as keyframes:
-// the screen's compositor plays them while the app's code loads, nothing runs on the page for it. Drawn always, shown only in the
-// season (public/startup-intro.js data-startup-ny), so the markup stays one file.
+// New Year (owner, 01.12.2026: «с шапкой новогодней…»): the hat on the patch and our garland wound round the name. Drawn always,
+// shown only in the season (public/startup-intro.js data-startup-ny), so the markup stays one file.
 // The hat: a 3D model rendered once (scripts/textures/intro-hat.html: velvet with its sheen, fur by shells; owner, 01.12.2026: «шапку
 // сделай еще реалистичнее… HD… гиперреализм»).
 const hatPicture = await readFile('build/brand/intro-hat.webp')
 const HAT = `<img class="si-hat" src="data:image/webp;base64,${hatPicture.toString('base64')}" alt="" draggable="false" decoding="sync">`
 /**
- * Each grenade: its picture, the top of its pin's ring in it (px of the 256 px high picture), where its thread hangs (units of the box
- * over the name, 240 wide: the name's «R» at about 7, its «OS» at about 117–157; below 0 is over the patch) and how long it is. Apart
- * and at three heights (owner, 01.12.2026: «больше дистанция между ними… разные уровни… F1 посередине, РГО там слева… справа… напротив
- * ОС букв… чуть выше»; then «шире чуть-чуть… правая граната должна быть напротив надписи ОС, справа от буквы С»): the РГО high on the
- * left over the patch, the Ф-1 in the middle, the РГН right of the «S», as low as the letters.
+ * The garland wound round the name (owner, 01.12.2026: «убери игрушку гранату и сделай… надпись рейдос на интро обмотана нашей
+ * гирляндой»): the app's own garland drawn once (scripts/textures/intro-garland.mjs, INTRO_GARLAND or build/brand/intro-garland):
+ * the wire and the unlit bulbs behind the letters and in front of them, and over them each bulb lit, fading in and out on its own.
  */
-const GRENADES = [
-  // one Ф-1 only (owner, 01.12.2026: «убери две гранаты слева и справа, оставь одну гранату F1»)
-  { file: 'f1', ringX: 71, ringY: 20, x: 60, thread: 30, seed: 11 },
-]
-/** In the units of the box over the name (on the PC 1 unit is 1 px): the grenade's height. */
-const GRENADE_H = 72
-/** One loop of the swinging, s; the frames written per second. */
-const SWING_S = 16
-const FRAMES_PER_S = 5
-
+const GARLAND_DIR = process.env.INTRO_GARLAND ?? 'build/brand/intro-garland'
+const garland = JSON.parse(await readFile(`${GARLAND_DIR}/garland.json`, 'utf8'))
+const NAME_HEIGHT = 125.5
+const pct = (value) => +(value * 100).toFixed(3)
+const garlandWidth = garland.name[0] + garland.pad.left + garland.pad.right
+const garlandHeight = garland.name[1] + garland.pad.top + garland.pad.bottom
+const garlandBox = `left:${pct((2 - garland.pad.left) / NAME_WIDTH)}%;top:${pct((2 - garland.pad.top) / NAME_HEIGHT)}%;width:${pct(garlandWidth / NAME_WIDTH)}%;height:${pct(garlandHeight / NAME_HEIGHT)}%`
+const garlandPicture = async (file) => `data:image/webp;base64,${(await readFile(`${GARLAND_DIR}/${file}`)).toString('base64')}`
+const litStyle = (await Promise.all(garland.bulbs.map(async (_, i) => `.si-gb${i}{background-image:url(${await garlandPicture(`lit/${i}.webp`)})}`))).join('')
 function random(seed) {
   let a = seed >>> 0
   return () => {
@@ -184,56 +175,17 @@ function random(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-
-/**
- * The thread (from its top) and the grenade (on the thread, through its pin's ring: «нитка должна проходить через кольцо гранаты») as two
- * damped pendulums, the grenade pulled towards the thread it hangs on, moved by a wind of a few slow gusts that repeats every SWING_S:
- * after a few loops the pair swings the same way in every loop, so the last one loops without a seam. Angles in degrees, the grenade's
- * relative to the thread.
- */
-function swing(seed) {
-  const next = random(seed)
-  const gusts = Array.from({ length: 4 }, () => ({ n: 2 + Math.floor(next() * 9), a: 0.4 + next() * 0.8, p: next() * Math.PI * 2 }))
-  const wind = (t) => gusts.reduce((sum, g) => sum + g.a * Math.sin((2 * Math.PI * g.n * t) / SWING_S + g.p), 0)
-  const spring = (hz) => (2 * Math.PI * hz) ** 2
-  const [k0, k1] = [spring(0.55 + next() * 0.15), spring(1.1 + next() * 0.25)]
-  const damp = (k) => 2 * 0.08 * Math.sqrt(k)
-  let [a0, v0, a1, v1] = [0, 0, 0, 0]
-  const dt = 1 / 600
-  const frames = []
-  const loops = 6
-  for (let step = 0, t = 0; t < SWING_S * loops; step++, t = step * dt) {
-    const w = wind(t)
-    const f0 = -k0 * a0 - damp(k0) * v0 + 3 * w
-    const f1 = -k1 * (a1 - a0) - damp(k1) * (v1 - v0) + 1.2 * w
-    v0 += f0 * dt; v1 += f1 * dt
-    a0 += v0 * dt; a1 += v1 * dt
-    if (t >= SWING_S * (loops - 1) && step % Math.round(1 / (dt * FRAMES_PER_S)) === 0) frames.push([a0, a1 - a0])
-  }
-  // a little only (owner, 01.12.2026: «инерцию меньше, они прям чуть-чуть должны качаться»; then «раскачивание меньше»)
-  const most = [0, 1].map((i) => Math.max(...frames.map((frame) => Math.abs(frame[i]))) || 1)
-  const reach = [0.8, 2.2]
-  return frames.map((frame) => frame.map((value, i) => +((value / most[i]) * reach[i]).toFixed(2)))
-}
-
-const keyframes = (name, values, as) => `@keyframes ${name}{${values.map((value, i) => `${+((i / (values.length - 1)) * 100).toFixed(2)}%{transform:${as(value)}}`).join('')}}`
-const grenadeParts = await Promise.all(GRENADES.map(async (grenade, i) => {
-  const picture = await readFile(`build/brand/intro-grenades/${grenade.file}.webp`)
-  const { width, height } = await sharp(picture).metadata()
-  const scale = GRENADE_H / height
-  const frames = swing(grenade.seed)
-  frames.push(frames[0])
-  const style = [
-    keyframes(`si-g0-${i}`, frames.map((frame) => frame[0]), (deg) => `rotate(${deg}deg)`),
-    keyframes(`si-g2-${i}`, frames.map((frame) => frame[1]), (deg) => `rotate(${deg}deg)`),
-  ].join('')
-  const run = (name) => `animation:${name} ${SWING_S}s linear infinite`
-  const box = `left:-${+(grenade.ringX * scale).toFixed(2)}em;top:-${+(grenade.ringY * scale).toFixed(2)}em;width:${+(width * scale).toFixed(2)}em;height:${GRENADE_H}em`
-  const markup = `<div class="si-g" style="left:${grenade.x}em"><div class="si-g0 si-swing" style="${run(`si-g0-${i}`)}"><i class="si-thread" style="height:${grenade.thread}em"></i>`
-    + `<div class="si-g2 si-swing" style="top:${grenade.thread}em;${run(`si-g2-${i}`)}"><img class="si-grenade" src="data:image/webp;base64,${picture.toString('base64')}" alt="" draggable="false" decoding="sync" style="${box}"></div></div></div>`
-  return { style, markup }
-}))
-const GRENADES_HTML = `<div class="si-grenades"><style>${grenadeParts.map((part) => part.style).join('')}</style>${grenadeParts.map((part) => part.markup).join('')}</div>`
+const bulbRandom = random(29)
+/** One wave of light along the garland, s. */
+const GARLAND_FLOW_S = 3.2
+const bulbMarkup = (front) => garland.bulbs.map((bulb, i) => ({ bulb, i })).filter(({ bulb }) => bulb.front === front).map(({ bulb, i }) => {
+  const left = (bulb.x0 + garland.pad.left) / garlandWidth, top = (bulb.y0 + garland.pad.top) / garlandHeight
+  // the lights flow along the wire (owner, 02.12.2026: «сделай, чтобы гирлянда эта переливалась»): two waves run its length
+  const period = GARLAND_FLOW_S, delay = (-(((i / garland.bulbs.length) * 2 + bulbRandom() * 0.06) % 1) * period).toFixed(2)
+  return `<i class="si-gb si-gb${i}" style="left:${pct(left)}%;top:${pct(top)}%;width:${pct((bulb.x1 - bulb.x0) / garlandWidth)}%;height:${pct((bulb.y1 - bulb.y0) / garlandHeight)}%;animation-duration:${period}s;animation-delay:${delay}s"></i>`
+}).join('')
+const GARLAND_BACK = `<div class="si-gl si-gl-back" style="${garlandBox}"><img src="${await garlandPicture('back.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(false)}</div>`
+const GARLAND_FRONT = `<div class="si-gl si-gl-front" style="${garlandBox}"><style>${litStyle}</style><img src="${await garlandPicture('front.webp')}" alt="" draggable="false" decoding="sync">${bulbMarkup(true)}</div>`
 /**
  * A point dropping onto the map and going, again and again, somewhere else each time (owner, 01.12.2026: «на этих картах рандомно
  * где-то хоп появилась точка на карте… маркер геометки… потом в другом месте»): three pins, public/startup-intro.js moves each to a
@@ -244,7 +196,7 @@ const PINS_HTML = `<div class="si-pins">${[0, 1, 2].map((i) => `<i class="si-pin
 const clipPoints = LEG_CLIP.map((p) => p.join(',')).join(' ')
 const clipPath = `M${LEG_CLIP.map((p) => p.join(' ')).join('L')}Z`
 const markup = `<!-- Written by scripts/startup-intro.mjs from build/brand. Inlined into index.html by vite.config.ts. -->
-<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url(data:image/webp;base64,${topo.toString('base64')})"></div>${PINS_HTML}<div class="si-lockup"><div class="si-mk"><img class="si-tile" src="data:image/webp;base64,${tile.toString('base64')}" alt="" draggable="false" decoding="sync">${stitchPictures()}${turningThread()}<div class="si-shock"></div><svg class="si-fill si-body" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-body"><path clip-rule="evenodd" d="M-999 -999H2999V2999H-999Z ${clipPath}"/></clipPath><g clip-path="url(#si-c-body)"><path fill="#ecede8" d="${R}"/></g></svg><div class="si-rclip"><svg class="si-fill si-leg" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-leg"><polygon points="${clipPoints}"/></clipPath><g clip-path="url(#si-c-leg)"><path fill="#a9b973" d="${R}"/></g></svg></div>${HAT}</div><div class="si-nm">${letters(nameSvg)}${GRENADES_HTML}</div></div></div>
+<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url(data:image/webp;base64,${topo.toString('base64')})"></div>${PINS_HTML}<div class="si-lockup"><div class="si-mk"><img class="si-tile" src="data:image/webp;base64,${tile.toString('base64')}" alt="" draggable="false" decoding="sync">${stitchPictures()}${turningThread()}<div class="si-shock"></div><svg class="si-fill si-body" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-body"><path clip-rule="evenodd" d="M-999 -999H2999V2999H-999Z ${clipPath}"/></clipPath><g clip-path="url(#si-c-body)"><path fill="#ecede8" d="${R}"/></g></svg><div class="si-rclip"><svg class="si-fill si-leg" viewBox="0 0 ${TILE} ${TILE}"><clipPath id="si-c-leg"><polygon points="${clipPoints}"/></clipPath><g clip-path="url(#si-c-leg)"><path fill="#a9b973" d="${R}"/></g></svg></div>${HAT}</div><div class="si-nm">${GARLAND_BACK}${letters(nameSvg)}${GARLAND_FRONT}</div></div></div>
 `
 
 await mkdir('src/startup', { recursive: true })

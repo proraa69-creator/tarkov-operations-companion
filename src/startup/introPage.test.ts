@@ -16,7 +16,7 @@ describe('the start intro in the page', () => {
   })
 
   it('no words on it: the name is drawn, the same in Russian and English', () => {
-    // the grenades' swinging is a <style> of keyframes (scripts/startup-intro.mjs): code, not words on the screen
+    // the garland's lit bulbs are a <style> of pictures (scripts/startup-intro.mjs): code, not words on the screen
     const withoutTags = markup.replace(/<!--[\s\S]*?-->/g, '').replace(/<style>[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, '').trim()
     expect(withoutTags).toBe('')
   })
@@ -91,7 +91,7 @@ describe('the intro\'s size (owner, 06.11.2026)', () => {
 
   it('the small size is a little over the 38 px logo, the row kept even in a tall window', () => {
     // a little bigger since 01.12.2026 (report 274): 84 px, was 64
-    expect(css).toMatch(/\[data-startup-intro-size="small"\] #startup-intro \{ --si-t: 84px; --si-nh: 33px/)
+    expect(css).toMatch(/\[data-startup-intro-size="small"\] #startup-intro \{ --si-t: 64px; --si-nh: 25px/)
     expect(css).toMatch(/\[data-startup-intro-size="small"\] \.si-lockup \{ flex-direction: row \}/)
   })
 })
@@ -102,22 +102,26 @@ describe('the topographic map behind and the New Year on the intro', () => {
     expect(markup).toMatch(/<div id="startup-intro" aria-hidden="true"><div class="si-bg" style="background-image:url\(data:image\/webp;base64,/)
     expect(css).toMatch(/\.si-lockup \{[^}]*z-index: 1/)
   })
-  it('the hat on the patch and the grenades over the name, shown only in the season the script marks', () => {
+  it('the hat on the patch and the garland wound round the name, shown only in the season the script marks', () => {
     expect(markup.match(/class="si-hat"/g)).toHaveLength(1)
-    // the grenade the owner kept in place of the baubles: one Ф-1, the game's own picture
-    expect(markup.match(/class="si-grenades"/g)).toHaveLength(1)
-    expect(markup.match(/<img class="si-grenade" src="data:image\/webp;base64,/g)).toHaveLength(1)
-    // on a thread through its pin's ring: two joints swinging by keyframes worked out once (no script on the page)
-    expect(markup.match(/class="si-g[02] si-swing"/g)).toHaveLength(2)
-    expect(markup).not.toContain('si-link')
-    expect(markup.match(/@keyframes si-g2-\d\{/g)).toHaveLength(1)
+    // no grenade any more (owner, 01.12.2026: «убери игрушку гранату»)
+    expect(markup).not.toContain('si-grenade')
+    // the garland: the wire behind the letters before them, the one in front after them, each a picture of the 3D render
+    const name = markup.slice(markup.indexOf('<div class="si-nm">'))
+    expect(name.indexOf('class="si-gl si-gl-back"')).toBeLessThan(name.indexOf('class="si-l'))
+    expect(name.indexOf('class="si-gl si-gl-front"')).toBeGreaterThan(name.lastIndexOf('class="si-l'))
+    expect(markup.match(/<div class="si-gl [^"]+" style="[^"]+"><(?:style>[^<]*<\/style><)?img src="data:image\/webp;base64,/g)).toHaveLength(2)
+    // each bulb lit by its own picture, the light flowing along the wire
+    const bulbs = markup.match(/<i class="si-gb si-gb\d+"/g) ?? []
+    expect(bulbs.length).toBeGreaterThan(5)
+    expect(css).toMatch(/\.si-gb \{[^}]*animation: si-gb 3\.2s ease-in-out infinite/)
   })
   it('pins drop onto the map somewhere new each time, moved by the start script, never on the logo', () => {
     expect(markup.match(/class="si-pin si-swing"/g)).toHaveLength(3)
     const start = readFileSync('public/startup-intro.js', 'utf8')
     expect(start).toMatch(/document\.addEventListener\('animationiteration', movePin, true\)/)
     expect(start).toMatch(/while \(Math\.abs\(x - 50\) < 20 && Math\.abs\(y - 50\) < 14\)/)
-    expect(css).toMatch(/\.si-hat, \.si-grenades \{ display: none \}/)
+    expect(css).toMatch(/\.si-hat, \.si-gl \{ display: none \}/)
     expect(css).toMatch(/\[data-startup-ny\] \.si-hat \{ display: block/)
     const script = readFileSync('public/startup-intro.js', 'utf8')
     expect(script).toMatch(/today\.getMonth\(\) === 11 \|\| \(today\.getMonth\(\) === 0 && today\.getDate\(\) < 15\)\) root\.setAttribute\('data-startup-ny', ''\)/)
@@ -152,8 +156,8 @@ describe('the thread keeps turning while the app loads (owner, 07.11.2026: «Л�
   })
 
   it('also after a reload in the same window, where everything else stands', () => {
-    // the New Year baubles keep swinging too (.si-swing)
-    expect(css).toMatch(/\[data-startup-intro="still"\] #startup-intro \*:not\(\.si-spin, \.si-spin i, \.si-swing\) \{ animation: none !important \}/)
+    // the pins keep dropping and the garland keeps flowing (.si-swing, .si-gb)
+    expect(css).toMatch(/\[data-startup-intro="still"\] #startup-intro \*:not\(\.si-spin, \.si-spin i, \.si-swing, \.si-gb\) \{ animation: none !important \}/)
     expect(css).toMatch(/\[data-startup-intro="still"\] #startup-intro \.si-spin \{ animation-delay: 0s !important \}/)
   })
 
