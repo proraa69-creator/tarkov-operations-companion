@@ -162,12 +162,13 @@ const HAT = `<img class="si-hat" src="data:image/webp;base64,${hatPicture.toStri
  * Each grenade: its picture, the top of its pin's ring in it (px of the 256 px high picture), where its thread hangs (units of the box
  * over the name, 240 wide: the name's «R» at about 7, its «OS» at about 117–157; below 0 is over the patch) and how long it is. Apart
  * and at three heights (owner, 01.12.2026: «больше дистанция между ними… разные уровни… F1 посередине, РГО там слева… справа… напротив
- * ОС букв… чуть выше»): the РГО high on the left over the patch, the Ф-1 in the middle, the РГН low on the right just over «OS».
+ * ОС букв… чуть выше»; then «шире чуть-чуть… правая граната должна быть напротив надписи ОС, справа от буквы С»): the РГО high on the
+ * left over the patch, the Ф-1 in the middle, the РГН right of the «S», as low as the letters.
  */
 const GRENADES = [
-  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: -78, thread: 6, seed: 47 },
-  { file: 'f1', ringX: 71, ringY: 20, x: 58, thread: 30, seed: 11 },
-  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 146, thread: 58, seed: 29 },
+  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: -96, thread: 6, seed: 47 },
+  { file: 'f1', ringX: 71, ringY: 20, x: 60, thread: 30, seed: 11 },
+  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 182, thread: 128, seed: 29 },
 ]
 /** In the units of the box over the name (on the PC 1 unit is 1 px): the grenade's height. */
 const GRENADE_H = 72

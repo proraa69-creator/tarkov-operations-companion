@@ -37,7 +37,7 @@ html { background: #0d1110 }
 
 /* The topographic map under the logo (owner, 01.12.2026: «фон… на тематику Таркова… топокарта»), darker towards the edges. */
 .si-bg { position: absolute; inset: 0; background: #0d1110 center / cover no-repeat; animation: si-on .6s ease both }
-.si-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .5) 34%, rgb(13 17 16 / .62) 62%, rgb(13 17 16 / .92) 100%) }
+.si-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(13 17 16 / .6) 0 14%, rgb(13 17 16 / .42) 34%, rgb(13 17 16 / .5) 66%, rgb(13 17 16 / .74) 100%) }
 
 /* New Year (owner, 01.12.2026): Ded Moroz's hat on the patch, the game's grenades (Ф-1, РГН, РГО) hanging over the name, each on a
    thread through its pin's ring, swinging a little as scripts/startup-intro.mjs worked out; «OS» warm orange. Only in the
@@ -45,7 +45,7 @@ html { background: #0d1110 }
 .si-hat, .si-grenades { display: none }
 /* worn on the patch's top right corner, low and wide (owner, 01.12.2026: «шапку сделай меньше, прям намного меньше, но широкую… она должна
    одеваться на правый угол»): the brim's middle on the corner */
-[data-startup-ny] .si-hat { display: block; position: absolute; left: 54%; top: -31%; width: 80%; max-width: none; z-index: 3; transform: rotate(40deg); transform-origin: 38% 78%; animation: si-hat .5s var(--si-out) 1.2s both }
+[data-startup-ny] .si-hat { display: block; position: absolute; left: 50%; top: -22%; width: 80%; max-width: none; z-index: 3; transform: rotate(28deg); transform-origin: 38% 78%; animation: si-hat .5s var(--si-out) 1.2s both }
 /* 1em is a unit of the box over the name (240 units wide, 1 px on the PC) */
 [data-startup-ny] .si-grenades { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; font-size: calc(var(--si-nh) * .03023); animation: si-drop .7s var(--si-out) 1.35s both }
 .si-g { position: absolute; top: 0 }
@@ -55,7 +55,7 @@ html { background: #0d1110 }
 .si-grenade { position: absolute; display: block; max-width: none; filter: brightness(1.15) }
 
 [data-startup-ny] .si-l.si-os path { fill: #e0a43c }
-@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(22deg) } to { opacity: 1; transform: rotate(40deg) } }
+@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(12deg) } to { opacity: 1; transform: rotate(28deg) } }
 @keyframes si-drop { from { opacity: 0; transform: translateY(-30%) } to { opacity: 1; transform: none } }
 .si-mk { position: relative; flex: none; width: var(--si-t); height: var(--si-t); animation: si-thud .36s var(--si-out) .98s both }
 .si-tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: si-tile .38s var(--si-out) .5s both }
