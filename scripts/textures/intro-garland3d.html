@@ -98,9 +98,9 @@ const wireMaterial = new THREE.MeshPhysicalMaterial({ color: 0x14341d, roughness
 const socketMaterial = new THREE.MeshPhysicalMaterial({ color: 0x1b3a24, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3, clippingPlanes: clip })
 const metalMaterial = new THREE.MeshStandardMaterial({ color: 0xbfb6a0, metalness: 1, roughness: 0.28, clippingPlanes: clip })
 const lampOff = new THREE.MeshPhysicalMaterial({ color: 0xf4f1ea, roughness: 0.03, transparent: true, opacity: 0.22, clearcoat: 1, clippingPlanes: clip, depthWrite: false })
-const lampOnGlass = new THREE.MeshPhysicalMaterial({ color: 0xfff4dc, emissive: 0xffe2a8, emissiveIntensity: 0.6, roughness: 0.05, transparent: true, opacity: 0.45, clippingPlanes: clip, depthWrite: false })
+const lampOnGlass = new THREE.MeshPhysicalMaterial({ color: 0xfff4dc, emissive: 0xffe2a8, emissiveIntensity: 0.2, roughness: 0.05, transparent: true, opacity: 0.45, clippingPlanes: clip, depthWrite: false })
 const filamentOff = new THREE.MeshStandardMaterial({ color: 0x2c241c, metalness: 0.7, roughness: 0.35, clippingPlanes: clip })
-const filamentOn = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xffeec8, emissiveIntensity: 30, clippingPlanes: clip })
+const filamentOn = new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xffd9a0, emissiveIntensity: 6, clippingPlanes: clip })
 // a coiled filament: a tight helix bent between two stems
 const filamentGeometry = (() => {
   const points = []
@@ -182,11 +182,11 @@ for (const [c, curve] of curves.entries()) {
     const hang = new THREE.Group(); hang.position.y = -lead; group.add(hang)
     hang.add(socket())
     const tint = new THREE.Color(color)
-    const glassOff = new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.6), envMapIntensity: 0.5, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.5, specularIntensity: 1, side: THREE.FrontSide, clippingPlanes: clip, depthWrite: false })
-    const glassOn = new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.4), emissive: tint, emissiveIntensity: 3.2, envMapIntensity: 0.3, roughness: 0.03, transparent: true, opacity: 0.62, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.5, side: THREE.FrontSide, clippingPlanes: clip, depthWrite: false })
+    const glassOff = new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.5), envMapIntensity: 0.45, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.5, specularIntensity: 1, side: THREE.FrontSide, clippingPlanes: clip, depthWrite: false })
+    const glassOn = new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.4), emissive: tint, emissiveIntensity: 1.25, envMapIntensity: 0.3, roughness: 0.03, transparent: true, opacity: 0.85, clearcoat: 1, clearcoatRoughness: 0.03, ior: 1.5, side: THREE.FrontSide, clippingPlanes: clip, depthWrite: false })
     // lit glass: brightest where it faces us over the lamp, deep colour toward its edges (light through more glass)
     glassOn.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));\n totalEmissiveRadiance *= 0.18 + 1.5 * pow(facing, 2.2);')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));\n totalEmissiveRadiance *= 0.45 + 0.75 * pow(facing, 1.6);')
     }
     const glass = new THREE.Mesh(glassGeometry(shape), glassOff); glass.castShadow = true; glass.renderOrder = 2; hang.add(glass)
     const inner = new THREE.Mesh(glass.geometry, new THREE.MeshPhysicalMaterial({ color: tint.clone().multiplyScalar(0.45), roughness: 0.05, transparent: true, opacity: 0.22, side: THREE.BackSide, clippingPlanes: clip, depthWrite: false })); inner.renderOrder = 1; hang.add(inner)
@@ -205,7 +205,7 @@ for (const [c, curve] of curves.entries()) {
 }
 
 function setLit(on) {
-  for (const b of bulbs) { b.glass.material = on ? b.glassOn : b.glassOff; b.lamp.material = on ? lampOnGlass : lampOff; b.coil.material = on ? filamentOn : filamentOff; b.light.intensity = on ? 500 : 0 }
+  for (const b of bulbs) { b.glass.material = on ? b.glassOn : b.glassOff; b.lamp.material = on ? lampOnGlass : lampOff; b.coil.material = on ? filamentOn : filamentOff; b.light.intensity = on ? 140 : 0 }
 }
 window.shoot = (pass) => {
   const front = pass.startsWith('front')
