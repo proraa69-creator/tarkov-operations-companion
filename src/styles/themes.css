@@ -549,15 +549,15 @@
   --bg: #12100e; --bg-elevated: #171513; --panel: #1a1917; --panel-2: #201e1c; --panel-3: #2a2825;
   --line: #2f2c29; --line-strong: #4a4640; --line-soft: #37332f;
   --text: #f0ebe1; --text-muted: #c9c1b4; --text-dim: #a1998c;
-  --brass: #6cc4c9; --brass-strong: #a4e3e6; --green: #8fbf9a; --green-soft: #1b2e27; --amber: #e0a55a; --blue: #7fb6c9;
+  --brass: #6f9be0; --brass-strong: #b4cdf2; --green: #8fbf9a; --green-soft: #1b2e27; --amber: #e0a55a; --blue: #6f9be0;
   --surf-0: #0e0d0c; --surf-1: #171513; --surf-2: #1f1d1a;
   --bone: #ece7da;
   --three-stripes: linear-gradient(90deg, var(--bone) 0 3px, transparent 3px 5px, var(--bone) 5px 8px, transparent 8px 10px, var(--bone) 10px 13px);
   --tel-band: repeating-linear-gradient(180deg, #1d3f78 0 3px, #e8ebee 3px 6px);
   /* dim veil behind the label: heavier where the text sits, thinner where the cloth shows */
   --knit-veil: linear-gradient(90deg, rgb(10 9 8 / 76%) 0%, rgb(10 9 8 / 64%) 45%, rgb(10 9 8 / 26%) 100%);
-  --teal-fill: linear-gradient(180deg, #7fd0d4, #4aa3aa);
-  --accent-fill: var(--teal-fill); --accent-ink: #081617; --focus: #a4e3e6;
+  --teal-fill: linear-gradient(180deg, #4f7fca, #24498a);
+  --accent-fill: var(--teal-fill); --accent-ink: #f4f6fa; --focus: #b4cdf2;
   --well: rgb(8 7 6 / 72%); --well-line: #000;
   --chrome: linear-gradient(rgb(16 15 14 / 60%), rgb(16 15 14 / 68%)), var(--tex) 23% 41% / var(--tex-size);
   --tip-bg: linear-gradient(rgb(24 22 20 / 94%), rgb(14 13 12 / 96%)), var(--tex) 0 0 / var(--tex-size);
@@ -575,13 +575,13 @@
     url("../assets/textures/telnyashka/gsk-junkyard.webp") 50% 100% / max(100%, 1280px, 180vh) auto no-repeat,
     radial-gradient(ellipse 30% 30% at 59% 76%, rgb(224 165 90 / 14%), transparent 72%),
     radial-gradient(ellipse 60% 40% at 50% 72%, rgb(150 110 80 / 26%), transparent 75%),
-    radial-gradient(ellipse 45% 70% at 104% 20%, rgb(86 168 176 / 22%), transparent 72%),
+    radial-gradient(ellipse 45% 70% at 104% 20%, rgb(79 127 202 / 22%), transparent 72%),
     linear-gradient(180deg, #0f171c 0%, #1b2429 38%, #3a2e26 64%, #1a1512 100%);
   background-attachment: fixed;
 }
 /* sidebar: tracksuit jacket with three white stripes down the seam */
 :root[data-theme="telnyashka"] .sidebar {
-  background: linear-gradient(90deg, rgb(10 9 8 / 30%), rgb(10 9 8 / 12%) 60%, rgb(86 168 176 / 6%)), var(--tex) 37% 13% / var(--tex-size);
+  background: linear-gradient(90deg, rgb(10 9 8 / 30%), rgb(10 9 8 / 12%) 60%, rgb(79 127 202 / 6%)), var(--tex) 37% 13% / var(--tex-size);
   border-right: 0; padding-right: 22px; box-shadow: 14px 0 34px rgb(0 0 0 / 60%);
 }
 :root[data-theme="telnyashka"] .sidebar::after {
@@ -609,7 +609,7 @@
 /* active: the jacket sleeve — three stripes along the edge and a teal rim light */
 :root[data-theme="telnyashka"] .nav-link.active {
   color: #fff; font-weight: 750; border-color: #000; padding-left: 26px;
-  background: var(--three-stripes) 6px 0 / 13px 100% no-repeat, linear-gradient(90deg, rgb(20 19 18 / 20%), rgb(108 196 201 / 22%)), var(--tex) 70% 30% / var(--tex-size);
+  background: var(--three-stripes) 6px 0 / 13px 100% no-repeat, linear-gradient(90deg, rgb(20 19 18 / 20%), rgb(111 155 224 / 22%)), var(--tex) 70% 30% / var(--tex-size);
   box-shadow: inset -2px 0 0 var(--brass), 0 3px 10px rgb(0 0 0 / 55%);
 }
 /* scattered instant photos, the table still life (TelnyashkaTable.tsx) and a tagline in the empty foot of the sidebar */
@@ -658,7 +658,7 @@
 :root[data-theme="telnyashka"] .icon-button:hover { background: radial-gradient(circle at 50% 50%, rgb(10 9 8 / 70%) 0 30%, rgb(10 9 8 / 30%) 75%), var(--knit-patch); }
 :root[data-theme="telnyashka"] .search-trigger kbd { background: #1d1b18; color: var(--brass); border-color: #4a4640; }
 :root[data-theme="telnyashka"] .eyebrow { color: var(--brass); text-shadow: 0 1px 2px #000; }
-:root[data-theme="telnyashka"] :is(.page-title, .raid-map-name) { color: #f5f1e8; text-shadow: 0 2px 0 #000, 0 0 26px rgb(108 196 201 / 16%), 0 6px 22px rgb(0 0 0 / 70%); }
+:root[data-theme="telnyashka"] :is(.page-title, .raid-map-name) { color: #f5f1e8; text-shadow: 0 2px 0 #000, 0 0 26px rgb(111 155 224 / 16%), 0 6px 22px rgb(0 0 0 / 70%); }
 :root[data-theme="telnyashka"] .panel-title { color: var(--bone); text-shadow: 0 1px 2px #000; }
 /* panels: tracksuit fabric with a telnyashka band sewn along the top */
 :root[data-theme="telnyashka"] .panel {
@@ -682,7 +682,7 @@
 :root[data-theme="telnyashka"] .stat-card:nth-child(2) { --cut-knit: var(--knit-c); --cut-pos: 64% 12%; --cut-size: 240px; }
 :root[data-theme="telnyashka"] .stat-card:nth-child(3) { --cut-knit: var(--knit-b); --cut-pos: 33% 71%; --cut-size: 340px; }
 :root[data-theme="telnyashka"] .stat-card:nth-child(4) { --cut-knit: var(--knit-d); --cut-pos: 88% 47%; --cut-size: 270px; }
-:root[data-theme="telnyashka"] .stat-card:hover { box-shadow: inset 0 0 0 1px rgb(108 196 201 / 22%), inset 0 -3px 8px rgb(0 0 0 / 45%), 0 14px 30px rgb(0 0 0 / 65%); }
+:root[data-theme="telnyashka"] .stat-card:hover { box-shadow: inset 0 0 0 1px rgb(111 155 224 / 22%), inset 0 -3px 8px rgb(0 0 0 / 45%), 0 14px 30px rgb(0 0 0 / 65%); }
 :root[data-theme="telnyashka"] .stat-label { color: #b8b0a3; }
 :root[data-theme="telnyashka"] .stat-value {
   display: inline-block; font-size: 46px; line-height: 1; margin-top: 8px; letter-spacing: .02em;
@@ -698,11 +698,24 @@
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 :root[data-theme="telnyashka"] .stat-meta { margin-top: 6px; }
+:root[data-theme="telnyashka"] .stat-card:hover .stat-value, :root[data-theme="telnyashka"] .stat-card:hover :is(.info-clock strong, .info-line strong) { animation: tel-cut-drift 6s ease-in-out infinite alternate; }
+/* «Время в Таркове» and the other info cards: the times and dates cut out of the same jersey as the cards' big numbers, not the theme's
+   teal (owner, 02.12.2026: «эти цифры… должны быть, как и справа в блоке, в расцветке тельняшки с текстурой… все синенькое везде») */
+:root[data-theme="telnyashka"] :is(.info-clock strong, .info-line:not(.is-late, .is-skeleton) strong, .info-restock-row.is-next strong, .info-raid-elapsed) {
+  background: linear-gradient(180deg, rgb(255 255 255 / 12%), transparent 50%, rgb(0 0 0 / 20%)), var(--cut-knit) var(--cut-pos) / var(--cut-size);
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+  filter: drop-shadow(0 0 .6px var(--bone)) drop-shadow(0 -1px 0 rgb(0 0 0 / 90%)) drop-shadow(0 2px 1px rgb(0 0 0 / 85%));
+}
+:root[data-theme="telnyashka"] .info-clock strong { letter-spacing: .02em; }
+/* their small icons: the jersey's own white and blue instead of the teal */
+:root[data-theme="telnyashka"] :is(.info-line svg, .info-card-head .stat-label svg) { color: var(--bone); }
+:root[data-theme="telnyashka"] .info-clock.is-night svg { color: #5b8fd6; }
+/* small words keep a plain colour: the jersey's blue (the theme's accent above), stripes would not read at that size */
 :root[data-theme="telnyashka"] .stat-card:hover .stat-value { animation: tel-cut-drift 6s ease-in-out infinite alternate; }
 @keyframes tel-cut-drift { from { background-position: 0 0, var(--cut-pos); } to { background-position: 0 0, 46% 58%; } }
 @media (prefers-reduced-motion: reduce) { :root[data-theme="telnyashka"] .stat-card:hover .stat-value { animation: none; } }
 :root[data-theme="telnyashka"] .raid-card { background: var(--tex) 50% 50% / var(--tex-size); }
-:root[data-theme="telnyashka"] .raid-card::after { background: linear-gradient(90deg, rgb(14 13 12 / 92%) 12%, rgb(14 13 12 / 58%) 55%, rgb(86 168 176 / 10%)), linear-gradient(0deg, rgb(14 13 12 / 95%), transparent 60%); }
+:root[data-theme="telnyashka"] .raid-card::after { background: linear-gradient(90deg, rgb(14 13 12 / 92%) 12%, rgb(14 13 12 / 58%) 55%, rgb(79 127 202 / 10%)), linear-gradient(0deg, rgb(14 13 12 / 95%), transparent 60%); }
 :root[data-theme="telnyashka"] .raid-facts { color: #d4ccbf; }
 :root[data-theme="telnyashka"] .tag { border-radius: 4px; border-color: #000; background: rgb(8 7 6 / 70%); }
 :root[data-theme="telnyashka"] :is(.price-up, .mono) { color: #9fdde0; }
@@ -711,7 +724,7 @@
   background: linear-gradient(rgb(12 11 10 / 25%), rgb(12 11 10 / 35%)), var(--tex) 63% 81% / var(--tex-size);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), inset 0 -2px 3px rgb(0 0 0 / 55%), 0 4px 10px rgb(0 0 0 / 60%);
 }
-:root[data-theme="telnyashka"] .button.primary { background: var(--teal-fill); color: #081617; border-color: #0c2b2d; text-shadow: 0 1px 0 rgb(255 255 255 / 30%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 4px 14px rgb(74 163 170 / 25%), 0 4px 10px rgb(0 0 0 / 60%); }
+:root[data-theme="telnyashka"] .button.primary { background: var(--teal-fill); color: #f4f6fa; border-color: #13284d; text-shadow: 0 1px 0 rgb(0 0 0 / 45%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 4px 14px rgb(36 73 138 / 25%), 0 4px 10px rgb(0 0 0 / 60%); }
 :root[data-theme="telnyashka"] :is(.button, .map-priority-tile, .kappa-cell, .catalog-card):hover {
   background: var(--knit-dim); color: #fff; border-color: #000; text-shadow: 0 1px 2px #000, 0 0 8px #000; translate: 0 -1px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), inset 0 -2px 3px rgb(0 0 0 / 50%), 0 8px 18px rgb(0 0 0 / 65%);
@@ -738,7 +751,7 @@
 /* the sidebar's last list (Settings) and topbar singles get their own cloth too */
 :root[data-theme="telnyashka"] .sidebar > .nav-list:last-of-type .nav-link { --knit-tex: var(--knit-d); --knit-pos: 83% 37%; }
 :root[data-theme="telnyashka"] .topbar .profile-chip { --knit-pos: 29% 51%; }
-:root[data-theme="telnyashka"] .button.primary:hover { background: linear-gradient(rgb(127 208 212 / 72%), rgb(74 163 170 / 78%)), var(--knit-patch); color: #061213; text-shadow: 0 0 6px rgb(220 250 250 / 80%); filter: none; }
+:root[data-theme="telnyashka"] .button.primary:hover { background: linear-gradient(rgb(79 127 202 / 58%), rgb(36 73 138 / 70%)), var(--knit-patch); color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 80%); filter: none; }
 
 /* =====================================================================================================
  * Quest detail block (Quests page, .quest-detail): the header takes each theme's own header surface, title face
