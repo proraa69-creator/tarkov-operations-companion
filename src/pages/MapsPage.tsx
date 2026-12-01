@@ -1530,7 +1530,7 @@ export function MapsPage() {
           <FriendQuestMarkers points={squadQuests.points} />
           {/* «Места устранения»: the kill quests' zones in the mines' dashes, orange for Scavs and any target, green for PMCs. */}
           {killZonesDrawn && <MapKillZones zones={killZoneList} focusedQuestId={selectedMarker?.questId ?? focusedQuestId} onOpen={openKillZoneQuest} onClear={() => { setKillFocus(null); clearQuestSelection() }} />}
-          {!questEditor.active && <MapSignalZones zones={signalZoneList} focusedQuestId={selectedMarker?.questId ?? focusedQuestId} />}
+          {!questEditor.active && <MapSignalZones zones={signalZoneList} focusedQuestId={selectedMarker?.questId ?? focusedQuestId} onOpen={(questId) => { const quest = data.quests.find((entry) => entry.id === questId); if (quest) showQuest(quest) }} />}
           {/* report №89: the sector of the stationary weapon pressed (owner: «нажал на какой-либо станочное оружие, там показывается радиус») */}
           <StationaryWeaponZone marker={selectedMarker && mapMarkers.some((marker) => marker.id === selectedMarker.id) ? selectedMarker : null} />
           {canvasMarkers && <MarkerCanvasLayer points={canvasPoints} hidden={canvasHidden} interactive={!toolActive}
