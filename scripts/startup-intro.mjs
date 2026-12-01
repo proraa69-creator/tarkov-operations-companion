@@ -154,7 +154,7 @@ const topo = await readFile('build/brand/intro-topo.webp')
 // The swinging is worked out here, once, as a damped chain moved by a soft wind of its own for each grenade, and written as keyframes:
 // the screen's compositor plays them while the app's code loads, nothing runs on the page for it. Drawn always, shown only in the
 // season (public/startup-intro.js data-startup-ny), so the markup stays one file.
-const HAT = '<svg class="si-hat" viewBox="0 0 100 90"><path d="M10 70 C20 30 50 6 78 14 C86 16 92 26 88 34 C80 26 70 30 64 44 C58 58 60 66 62 72Z" fill="#c62828"/><path d="M70 18 C78 18 84 24 86 32" stroke="#e53935" stroke-width="6" fill="none"/><rect x="4" y="64" width="64" height="18" rx="9" fill="#f5f5f0"/><circle cx="88" cy="36" r="9" fill="#f5f5f0"/></svg>'
+const HAT = '<svg class="si-hat" viewBox="0 0 170 112"><defs><radialGradient id="si-hat-red" cx="38%" cy="34%" r="78%"><stop offset="0" stop-color="#e8423c"/><stop offset=".55" stop-color="#b61d1f"/><stop offset="1" stop-color="#6e0d10"/></radialGradient><linearGradient id="si-hat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ecebe6"/><stop offset="1" stop-color="#bdbab2"/></linearGradient><radialGradient id="si-hat-pom" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e6e4de"/><stop offset="1" stop-color="#a9a69e"/></radialGradient><filter id="si-hat-fluff" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter><filter id="si-hat-soft"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M18 86C22 52 44 20 80 12C112 6 140 20 152 48C157 59 158 68 155 78C150 70 143 62 133 56C121 50 111 56 105 66C100 74 98 82 97 90Z" fill="url(#si-hat-red)"/><path d="M58 28C70 46 78 66 80 88" stroke="#5c0a0d" stroke-opacity=".45" stroke-width="5" fill="none" filter="url(#si-hat-soft)"/><path d="M118 20C130 30 138 44 140 58" stroke="#5c0a0d" stroke-opacity=".4" stroke-width="4" fill="none" filter="url(#si-hat-soft)"/><path d="M108 60C118 52 132 56 146 70" stroke="#4a0709" stroke-opacity=".5" stroke-width="3" fill="none" filter="url(#si-hat-soft)"/><path d="M36 44C50 30 66 22 84 18" stroke="#ff8a7a" stroke-opacity=".35" stroke-width="4" fill="none" filter="url(#si-hat-soft)"/><g filter="url(#si-hat-fluff)"><path d="M8 80C30 70 70 68 104 76C112 78 118 82 120 88C121 96 114 102 104 101C72 96 40 96 16 101C6 103 0 97 1 90C2 85 4 82 8 80Z" fill="url(#si-hat-fur)"/><circle cx="154" cy="86" r="13" fill="url(#si-hat-pom)"/></g><path d="M10 96C38 91 74 91 108 96" stroke="#9e9b93" stroke-opacity=".5" stroke-width="2" fill="none" filter="url(#si-hat-soft)"/></svg>'
 /** Each grenade: its picture, the top of its pin's ring in it (px of the 256 px high picture), where its thread hangs, how long it is. */
 const GRENADES = [
   { file: 'f1', ringX: 71, ringY: 20, x: 30, thread: 18, seed: 11 },
@@ -205,7 +205,8 @@ function swing(seed) {
   }
   // the swing within a few degrees: the thread barely, the ring and the grenade more
   const most = [0, 1, 2].map((i) => Math.max(...frames.map((frame) => Math.abs(frame[i]))) || 1)
-  const reach = [4, 11, 9]
+  // a little only (owner, 01.12.2026: «инерцию меньше, они прям чуть-чуть должны качаться»)
+  const reach = [1.5, 4, 3.5]
   return frames.map((frame) => frame.map((value, i) => +((value / most[i]) * reach[i]).toFixed(2)))
 }
 
