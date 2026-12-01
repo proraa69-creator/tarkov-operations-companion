@@ -1,5 +1,109 @@
 [
   {
+    "version": "0.6.0.360",
+    "date": "2026-12-01",
+    "items": [
+      {
+        "kind": "added",
+        "ru": "Клавиша «Переход в приложение»: нажали — вы в Raid OS, ещё раз — снова в игре. Можно на боковую кнопку мыши",
+        "en": "«Switch to the app» key: press it — you are in Raid OS, press again — back in the game. A mouse side button works too",
+        "de": "Taste «Zur App wechseln»: einmal drücken — Raid OS, noch einmal — zurück ins Spiel. Auch eine Maus-Seitentaste geht",
+        "ja": "「アプリへ切り替え」キー：押すとRaid OSへ、もう一度押すとゲームに戻ります。マウスのサイドボタンにも設定可",
+        "zh": "「切换到应用」按键：按一下进入 Raid OS，再按一下回到游戏。也可以设为鼠标侧键",
+        "pl": "Klawisz «Przejście do aplikacji»: naciśnij — jesteś w Raid OS, jeszcze raz — znów w grze. Też boczny przycisk myszy",
+        "es": "Tecla «Ir a la app»: púlsala y estás en Raid OS, otra vez y vuelves al juego. También sirve un botón lateral del ratón",
+        "pt": "Tecla «Ir para o app»: aperte e você está no Raid OS, de novo e volta ao jogo. Funciona também no botão lateral do mouse",
+        "fr": "Touche «Aller à l'appli» : une pression — Raid OS, une autre — retour au jeu. Un bouton latéral de souris marche aussi",
+        "ko": "「앱으로 전환」 키: 누르면 Raid OS로, 한 번 더 누르면 게임으로 돌아가요. 마우스 옆 버튼도 돼요",
+        "tr": "«Uygulamaya geç» tuşu: basın, Raid OS'tesiniz; tekrar basın, oyuna dönersiniz. Farenin yan tuşu da olur"
+      },
+      {
+        "kind": "added",
+        "ru": "Чтобы переход был мгновенным, поставьте в настройках игры режим экрана «Без рамки»",
+        "en": "For an instant switch, set the game's screen mode to «Borderless»",
+        "de": "Für einen sofortigen Wechsel stellen Sie im Spiel den Bildschirmmodus «Rahmenlos» ein",
+        "ja": "瞬時に切り替えるには、ゲームの画面モードを「ボーダーレス」にしてください",
+        "zh": "想要瞬间切换，请在游戏设置中把屏幕模式设为「无边框」",
+        "pl": "Aby przejście było natychmiastowe, ustaw w grze tryb ekranu «Bez ramki»",
+        "es": "Para que el cambio sea instantáneo, pon el juego en modo de pantalla «Sin bordes»",
+        "pt": "Para a troca ser instantânea, coloque o jogo no modo de tela «Sem bordas»",
+        "fr": "Pour un passage instantané, mettez le jeu en mode d'écran «Sans bordure»",
+        "ko": "즉시 전환하려면 게임 화면 모드를 「테두리 없음」으로 설정하세요",
+        "tr": "Anında geçiş için oyunda ekran modunu «Kenarlıksız» yapın"
+      },
+      {
+        "kind": "added",
+        "ru": "Тир-листы оружия и патронов: фильтр по калибру — остаётся только выбранный калибр",
+        "en": "Weapon and ammo tier lists: a caliber filter — only the chosen caliber stays",
+        "de": "Tierlisten für Waffen und Munition: Kaliberfilter — nur das gewählte Kaliber bleibt",
+        "ja": "武器と弾薬のティアリスト：口径フィルター — 選んだ口径だけが残ります",
+        "zh": "武器和弹药梯队榜：口径筛选 — 只留下所选口径",
+        "pl": "Tier-listy broni i amunicji: filtr kalibru — zostaje tylko wybrany kaliber",
+        "es": "Tier lists de armas y munición: filtro por calibre — solo queda el calibre elegido",
+        "pt": "Tier lists de armas e munição: filtro por calibre — só fica o calibre escolhido",
+        "fr": "Tier lists des armes et munitions : filtre par calibre — seul le calibre choisi reste",
+        "ko": "무기·탄약 티어 리스트: 구경 필터 — 고른 구경만 남아요",
+        "tr": "Silah ve mermi tier listeleri: kalibre filtresi — yalnızca seçilen kalibre kalır"
+      },
+      {
+        "kind": "added",
+        "ru": "Меню выполненного квеста: «У меня ещё нет этого квеста» — квест вернётся и дождётся своей очереди",
+        "en": "A completed quest's menu: «I don't have this quest yet» — the quest goes back and waits its turn",
+        "de": "Menü einer erledigten Quest: «Diese Quest habe ich noch nicht» — sie kehrt zurück und wartet, bis sie dran ist",
+        "ja": "完了したクエストのメニュー：「このクエストはまだない」 — クエストが戻り、順番を待ちます",
+        "zh": "已完成任务的菜单：「我还没有这个任务」 — 任务退回，等待轮到它",
+        "pl": "Menu wykonanego zadania: «Jeszcze nie mam tego zadania» — zadanie wróci i poczeka na swoją kolej",
+        "es": "Menú de una misión completada: «Aún no tengo esta misión» — vuelve y espera su turno",
+        "pt": "Menu de uma missão concluída: «Ainda não tenho esta missão» — ela volta e espera sua vez",
+        "fr": "Menu d'une quête terminée : «Je n'ai pas encore cette quête» — elle revient et attend son tour",
+        "ko": "완료한 퀘스트 메뉴: 「아직 이 퀘스트가 없어요」 — 퀘스트가 돌아가 차례를 기다려요",
+        "tr": "Tamamlanan görevin menüsü: «Bu görev henüz bende yok» — görev geri döner ve sırasını bekler"
+      },
+      {
+        "kind": "improved",
+        "ru": "Анимации плавные, даже если в Windows выключены эффекты; выключить их можно в «Настройки → Данные»",
+        "en": "Animations stay smooth even with Windows effects off; you can turn them off in Settings → Data",
+        "de": "Animationen bleiben flüssig, auch wenn Windows-Effekte aus sind; abschalten unter Einstellungen → Daten",
+        "ja": "Windowsの効果がオフでもアニメーションは滑らか。「設定 → データ」でオフにできます",
+        "zh": "即使关闭了 Windows 效果，动画依然流畅；可在「设置 → 数据」中关闭",
+        "pl": "Animacje są płynne nawet przy wyłączonych efektach Windows; wyłączysz je w Ustawienia → Dane",
+        "es": "Las animaciones son fluidas aunque Windows tenga los efectos apagados; se apagan en Ajustes → Datos",
+        "pt": "As animações ficam suaves mesmo com os efeitos do Windows desligados; desligue em Configurações → Dados",
+        "fr": "Les animations restent fluides même sans les effets de Windows ; désactivables dans Paramètres → Données",
+        "ko": "Windows 효과가 꺼져 있어도 애니메이션이 부드러워요. 「설정 → 데이터」에서 끌 수 있어요",
+        "tr": "Windows efektleri kapalıyken de animasyonlar akıcı; Ayarlar → Veriler'den kapatabilirsiniz"
+      },
+      {
+        "kind": "improved",
+        "ru": "Квесты: следующая часть цепочки больше не считается выполненной раньше предыдущей",
+        "en": "Quests: the next part of a chain is no longer counted as done before the previous one",
+        "de": "Quests: Der nächste Teil einer Kette gilt nicht mehr vor dem vorherigen als erledigt",
+        "ja": "クエスト：チェーンの次のパートが前のパートより先に完了扱いになりません",
+        "zh": "任务：任务链的下一部分不会再先于上一部分被算作完成",
+        "pl": "Zadania: kolejna część łańcucha nie jest już uznawana za wykonaną przed poprzednią",
+        "es": "Misiones: la siguiente parte de una cadena ya no cuenta como hecha antes que la anterior",
+        "pt": "Missões: a próxima parte de uma cadeia não conta mais como feita antes da anterior",
+        "fr": "Quêtes : la partie suivante d'une chaîne n'est plus comptée comme faite avant la précédente",
+        "ko": "퀘스트: 연계의 다음 파트가 이전 파트보다 먼저 완료로 처리되지 않아요",
+        "tr": "Görevler: zincirin sonraki parçası artık öncekinden önce yapılmış sayılmıyor"
+      },
+      {
+        "kind": "improved",
+        "ru": "«Обзор» → «Задания для Каппы»: четыре квеста в одинаковых ровных карточках",
+        "en": "Overview → «Kappa tasks»: the four quests in even cards of one size",
+        "de": "Übersicht → «Kappa-Aufgaben»: die vier Quests in gleich großen Karten",
+        "ja": "「概要」→「カッパ用タスク」：4つのクエストを同じ大きさのカードで表示",
+        "zh": "「总览」→「Kappa 任务」：四个任务显示为大小一致的卡片",
+        "pl": "«Przegląd» → «Zadania do Kappy»: cztery zadania w równych kartach tego samego rozmiaru",
+        "es": "«Resumen» → «Tareas para Kappa»: las cuatro misiones en tarjetas iguales",
+        "pt": "«Visão geral» → «Tarefas para Kappa»: as quatro missões em cartões do mesmo tamanho",
+        "fr": "«Aperçu» → «Tâches pour Kappa» : les quatre quêtes dans des cartes de même taille",
+        "ko": "「개요」 → 「카파 임무」: 네 퀘스트를 같은 크기의 카드로",
+        "tr": "«Genel bakış» → «Kappa görevleri»: dört görev aynı boyutta kartlarda"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.359",
     "date": "2026-12-01",
     "items": [
