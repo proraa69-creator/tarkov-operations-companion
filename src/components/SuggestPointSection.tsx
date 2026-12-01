@@ -105,7 +105,7 @@ function suggestions(draft: PointDraft, data: Data): Array<{ key: string; name: 
 const pinIcon = divIcon({ className: 'marker-icon', html: '<div class="quest-report-pin"><span></span></div>', iconSize: [24, 24], iconAnchor: [12, 12] })
 
 /** The map with the point where the screenshot was taken. */
-function PointPreview({ map, floor, at }: { map: GameMap; floor?: string; at: { x: number; z: number } }) {
+export function PointPreview({ map, floor, at }: { map: GameMap; floor?: string; at: { x: number; z: number } }) {
   const crs = useMemo(() => createMapCrs(map), [map])
   const level = floor || mainFloor(map)
   const plan = useMemo(() => planMapLayers(map, 'satellite', level), [map, level])

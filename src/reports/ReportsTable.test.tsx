@@ -85,30 +85,96 @@ describe('«Выдать дни» in the row itself (owner, 18.11.2026)', () => 
   })
 })
 
-describe('«Принять точку» (owner, 10.11.2026: «Добавить точку»)', () => {
+describe('«Добавить» a proposed point (owner, 10.11.2026: «Добавить точку»; «Принять точку» until 01.12.2026)', () => {
   const pointRow = (extra: Partial<ReportRow> = {}) => row({
     kind: 'idea', topic: 'Точка: Рубильник — У ворот', description: '', work: { status: 'review' },
     suggest: { icon: 'switch', name: 'У ворот', mapId: 'customs', x: -181.4, y: 3.3, z: -77.1 }, ...extra,
   })
 
-  it('shows the proposed point and accepts it with one press', async () => {
-    const onAccept = vi.fn(async () => undefined)
-    render(<ReportsTable page={page([pointRow()])} view="active" onView={() => {}} onAct={vi.fn(async () => undefined)} onAcceptPoint={onAccept} />)
+  it('shows the proposed point and puts it on the map with one press', async () => {
+    const onFix = vi.fn(async () => undefined)
+    render(<ReportsTable page={page([pointRow()])} view="active" onView={() => {}} onAct={vi.fn(async () => undefined)} onFix={onFix} />)
     expect(screen.getByText('Рубильник — У ворот')).toBeInTheDocument()
     expect(screen.getByText('customs · x -181, z -77')).toBeInTheDocument()
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Принять точку' })) })
-    expect(onAccept).toHaveBeenCalledWith(100)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Добавить' })) })
+    expect(onFix).toHaveBeenCalledWith(100, undefined)
   })
 
   it('an accepted point says so and has no button; the server refusal is shown on the row', async () => {
-    render(<ReportsTable page={page([pointRow({ id: 101, work: { status: 'implemented' }, suggest: { icon: 'switch', name: 'У ворот', mapId: 'customs', x: 1, z: 2, pointId: 'p1' } })])} view="closed" onView={() => {}} onAct={vi.fn(async () => undefined)} onAcceptPoint={vi.fn(async () => undefined)} />)
+    render(<ReportsTable page={page([pointRow({ id: 101, work: { status: 'implemented' }, suggest: { icon: 'switch', name: 'У ворот', mapId: 'customs', x: 1, z: 2, pointId: 'p1' } })])} view="closed" onView={() => {}} onAct={vi.fn(async () => undefined)} onFix={vi.fn(async () => undefined)} />)
     expect(screen.getByText('Точка принята')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Принять точку' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull()
     cleanup()
     const refused = vi.fn(async () => { throw new Error('Такая точка уже есть на карте') })
-    render(<ReportsTable page={page([pointRow()])} view="active" onView={() => {}} onAct={vi.fn(async () => undefined)} onAcceptPoint={refused} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Принять точку' })) })
+    render(<ReportsTable page={page([pointRow()])} view="active" onView={() => {}} onAct={vi.fn(async () => undefined)} onFix={refused} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Добавить' })) })
     expect(screen.getByRole('alert')).toHaveTextContent('Такая точка уже есть на карте')
+  })
+})
+
+// Owner, 01.12.2026: «приходит заявка, там будет три кнопки: Добавить, Скорректировать, Отменить».
+describe('«Добавить» / «Скорректировать» / «Отменить» on a player\'s quest correction', () => {
+  const ITEM = '5c0e530286f7747fa1419862'
+  const OTHER = '590c661e86f7741e566b646a'
+  const names = (title: string) => Array.from(screen.getByText(title).closest('tr')!.querySelectorAll('.rt-actions button')).map((button) => button.textContent)
+  const tools = {
+    item: (id: string) => (id === ITEM ? { id, name: 'Салева' } : id === OTHER ? { id, name: 'Аптечка АИ-2' } : undefined),
+    searchItems: (query: string) => (query.startsWith('апт') ? [{ id: OTHER, name: 'Аптечка АИ-2' }] : []),
+    quest: (id: string) => (id === 'q1' ? 'Посылка' : undefined),
+  }
+
+  it('the three buttons on what can go in by itself; a note alone keeps the usual buttons', async () => {
+    const onFix = vi.fn(async () => undefined)
+    const onAct = vi.fn(async () => undefined)
+    render(<ReportsTable page={page([
+      row({ id: 1, topic: 'Требования', work: { status: 'review' }, category: 'quest', quest: { questId: 'q1', issue: 'raid-items', itemId: ITEM, itemCount: 2 } }),
+      row({ id: 2, topic: 'Только заметка', work: { status: 'review' }, category: 'quest', quest: { questId: 'q1', issue: 'wrong-text', questNote: 'не так' } }),
+    ])} view="active" onView={() => {}} onAct={onAct} onFix={onFix} fixTools={tools} />)
+    expect(names('Требования')).toEqual(['Добавить', 'Скорректировать', 'Отменить'])
+    expect(names('Только заметка')).toEqual(['Взял в работу', 'Разъяснить', 'Отклонить'])
+    expect(screen.getByText('В требования рейда · Посылка')).toBeInTheDocument()
+    expect(screen.getByText('Салева ×2')).toBeInTheDocument()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Добавить' })) })
+    expect(onFix).toHaveBeenCalledWith(1, undefined)
+    // «Отменить» is «Отклонить»: the row stands as rejected at once, its buttons go.
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Отменить' })) })
+    expect(onAct).toHaveBeenCalledWith(1, 'reject')
+    expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull()
+  })
+
+  it('«Скорректировать» replaces the item and the count, then adds; only what changed goes', async () => {
+    const onFix = vi.fn(async () => undefined)
+    render(<ReportsTable page={page([row({ id: 1, topic: 'Требования', work: { status: 'review' }, quest: { questId: 'q1', issue: 'raid-items', itemId: ITEM, itemCount: 1 } })])} view="active" onView={() => {}} onAct={vi.fn()} onFix={onFix} fixTools={tools} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Скорректировать' }))
+    const dialog = screen.getByRole('dialog', { name: 'Скорректировать' })
+    expect(dialog).toHaveTextContent('Салева')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Заменить предмет' }), { target: { value: 'аптечка' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Аптечка АИ-2' }))
+    fireEvent.change(screen.getByDisplayValue('1'), { target: { value: '3' } })
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Добавить' }).at(-1)!) })
+    expect(onFix).toHaveBeenCalledWith(1, { itemId: OTHER, count: 3 })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('a point is moved by its numbers where there is no map (the site), the text is edited; added says «Добавлено»', async () => {
+    const onFix = vi.fn(async () => undefined)
+    render(<ReportsTable page={page([
+      row({ id: 1, topic: 'Точка', work: { status: 'review' }, quest: { questId: 'q1', issue: 'wrong-point', mapId: 'customs', markerId: 'm1', point: { x: 10, z: 20 } } }),
+      row({ id: 2, topic: 'Текст', work: { status: 'review' }, quest: { questId: 'q1', issue: 'wrong-text', objectiveId: 'o1', text: 'Найти бункер' } }),
+      row({ id: 3, topic: 'Добавленная', work: { status: 'implemented' }, quest: { questId: 'q1', issue: 'missing-point', mapId: 'woods', point: { x: 1, z: 2 } }, fix: { kind: 'quest-point', id: 'p1' } }),
+    ])} view="active" onView={() => {}} onAct={vi.fn()} onFix={onFix} />)
+    expect(screen.getByText('Перенести точку квеста')).toBeInTheDocument()
+    expect(screen.getByText('customs · x 10, z 20')).toBeInTheDocument()
+    expect(screen.getByText('Добавлено')).toBeInTheDocument()
+    expect(names('Добавленная')).toEqual(['Вернуть в активные'])
+    fireEvent.click(Array.from(screen.getByText('Точка').closest('tr')!.querySelectorAll('button')).find((button) => button.textContent === 'Скорректировать')!)
+    fireEvent.change(screen.getByDisplayValue('10'), { target: { value: '12.5' } })
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Добавить' }).at(-1)!) })
+    expect(onFix).toHaveBeenLastCalledWith(1, { point: { x: 12.5, z: 20 } })
+    fireEvent.click(Array.from(screen.getByText('Текст').closest('tr')!.querySelectorAll('button')).find((button) => button.textContent === 'Скорректировать')!)
+    fireEvent.change(screen.getByDisplayValue('Найти бункер'), { target: { value: 'Найти бункер под ангаром' } })
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Добавить' }).at(-1)!) })
+    expect(onFix).toHaveBeenLastCalledWith(2, { text: 'Найти бункер под ангаром' })
   })
 })
 

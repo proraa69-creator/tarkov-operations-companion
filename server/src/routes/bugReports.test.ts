@@ -632,3 +632,99 @@ test('«Принять точку»: the point goes on the map, the report close
     await t.close()
   }
 })
+
+// Owner, 01.12.2026: «приходит заявка, там будет три кнопки: Добавить, Скорректировать, Отменить».
+type FixReport = { id: number; rewardDays: number; work: { status: string }; fix?: { kind: string; id: string }; quest?: Record<string, unknown>; suggest?: { pointId?: string } }
+const ITEM = '5c0e530286f7747fa1419862'
+const OTHER_ITEM = '590c661e86f7741e566b646a'
+
+test('«Добавить»: each correction goes in once — quest point, moved point, raid item, text, item point; «Скорректировать» changes it first', async () => {
+  const t = await setup({ perAccount: 50, perIp: 50 })
+  try {
+    const owner = await t.login('owner@example.com')
+    const player = await t.register('fix@example.com')
+    const send = async (body: Record<string, unknown>) => {
+      const sent = await t.call<{ id: number; error?: string }>('POST', '/bug-reports', player, { topic: 'Квест', description: '', appVersion: '0.6.0', platform: 'Windows', ...body })
+      assert.equal(sent.status, 201, JSON.stringify(sent.json))
+      return sent.json.id
+    }
+    const fix = (id: number, adjust: Record<string, unknown> = {}, token = owner) => t.call<{ report: FixReport; days: number; error?: string }>('POST', `/accounts/me/admin/bug-reports/${id}/fix`, token, adjust)
+
+    // «Не хватает точки»: a new point of the quest, of its objective, with the player's note.
+    const missing = await send({ category: 'quest', quest: { questId: 'q1', issue: 'missing-point', mapId: 'customs', objectiveId: 'o1', point: { x: 10, z: -4 }, pointNote: 'За дверью' } })
+    assert.equal((await fix(missing, {}, player)).status, 404)
+    const added = await fix(missing)
+    assert.equal(added.status, 200, JSON.stringify(added.json))
+    assert.equal(added.json.report.work.status, 'implemented')
+    assert.equal(added.json.report.fix?.kind, 'quest-point')
+    assert.equal(added.json.days, 2)
+    assert.equal(added.json.report.rewardDays, 2)
+    assert.equal((await fix(missing)).status, 409)
+    const points = () => t.call<{ overrides: Array<Record<string, unknown>> }>('GET', '/quest-points').then((answer) => answer.json.overrides)
+    const point = (await points()).find((entry) => entry.id === added.json.report.fix?.id)
+    assert.deepEqual({ kind: point?.kind, questId: point?.questId, objectiveId: point?.objectiveId, mapId: point?.mapId, x: point?.x, z: point?.z, description: point?.description },
+      { kind: 'add', questId: 'q1', objectiveId: 'o1', mapId: 'customs', x: 10, z: -4, description: 'За дверью' })
+
+    // «Изменилось местоположение квеста»: the wrong point moves where the owner corrected it («Скорректировать»).
+    // A point named by its objective's words, as some points of the app are.
+    const marker = 'customs-quest-item-q1-Найти кейс в кабинете директора-0'
+    const moved = await send({ category: 'quest', quest: { questId: 'q1', issue: 'wrong-point', mapId: 'customs', markerId: marker, objectiveId: 'Найти кейс', point: { x: 1, z: 2 } } })
+    assert.equal((await t.call('POST', '/bug-reports', player, { topic: 'Квест', quest: { questId: 'q1', issue: 'wrong-point', markerId: 'a\u0000b' } })).status, 400)
+    const move = await fix(moved, { point: { x: 3.5, z: 4.5, floor: 'Подвал' } })
+    assert.equal(move.status, 200, JSON.stringify(move.json))
+    const shifted = (await points()).find((entry) => entry.markerId === marker)
+    assert.deepEqual({ kind: shifted?.kind, x: shifted?.x, z: shifted?.z, floor: shifted?.floor }, { kind: 'move', x: 3.5, z: 4.5, floor: 'Подвал' })
+
+    // «Изменились требования рейда»: the item into the quest's requirements; adjusted to another item and count.
+    const item = await send({ category: 'quest', quest: { questId: 'q2', issue: 'raid-items', itemId: ITEM, itemKind: 'key', itemCount: 1 } })
+    const read = (await t.call<{ report: FixReport }>('GET', `/accounts/me/admin/bug-reports/${item}`, owner)).json.report
+    assert.deepEqual({ itemId: read.quest?.itemId, itemKind: read.quest?.itemKind, itemCount: read.quest?.itemCount }, { itemId: ITEM, itemKind: 'key', itemCount: 1 })
+    assert.equal((await fix(item, { itemId: 'not-an-item' })).status, 400)
+    assert.equal((await fix(item, { itemId: OTHER_ITEM, count: 2 })).status, 200)
+    const requirements = (await t.call<{ overrides: Array<Record<string, unknown>> }>('GET', '/quest-requirements')).json.overrides
+    assert.deepEqual(requirements.map((entry) => ({ questId: entry.questId, op: entry.op, itemId: entry.itemId, kind: entry.kind, count: entry.count })),
+      [{ questId: 'q2', op: 'add', itemId: OTHER_ITEM, kind: 'key', count: 2 }])
+
+    // «Неверное описание»: the objective's text, in the player's language.
+    const text = await send({ category: 'quest', quest: { questId: 'q3', issue: 'wrong-text', objectiveId: 'o7', text: 'Find the bunker', textLang: 'en' } })
+    assert.equal((await fix(text)).status, 200)
+    const texts = (await t.call<{ overrides: Array<Record<string, unknown>> }>('GET', '/quest-texts')).json.overrides
+    assert.deepEqual(texts.map((entry) => ({ questId: entry.questId, field: entry.field, target: entry.target, lang: entry.lang, text: entry.text })),
+      [{ questId: 'q3', field: 'objective', target: 'o7', lang: 'en', text: 'Find the bunker' }])
+
+    // «Информация о предмете в рейде»: an item's point, its place from the screenshot's name, under its category.
+    const itemPoint = { icon: 'loot.medical', name: 'Салева', mapId: 'customs', itemId: ITEM, shot: GAME_SHOT }
+    const refused = await t.call<{ error?: string }>('POST', '/bug-reports', player, { category: 'item-info', topic: 'Предмет', description: '', suggest: { ...itemPoint, icon: 'extract.pmc' }, screenshots: [shot(PNG)] })
+    assert.equal(refused.status, 400)
+    assert.equal((await t.call('POST', '/bug-reports', player, { category: 'map', topic: 'Предмет', description: '', suggest: itemPoint, screenshots: [shot(PNG)] })).status, 400)
+    const found = await send({ category: 'item-info', topic: 'Предмет: Салева', suggest: itemPoint, screenshots: [shot(PNG)] })
+    const placed = await fix(found, { icon: 'loot.valuable' })
+    assert.equal(placed.status, 200, JSON.stringify(placed.json))
+    assert.equal(placed.json.report.fix?.kind, 'map-point')
+    assert.equal(placed.json.report.suggest?.pointId, placed.json.report.fix?.id)
+    const onMap = (await points()).find((entry) => entry.id === placed.json.report.fix?.id)
+    assert.deepEqual({ icon: onMap?.icon, itemIds: onMap?.itemIds, x: onMap?.x, z: onMap?.z }, { icon: 'loot.valuable', itemIds: [ITEM], x: -181.42, z: -77.07 })
+
+    // Nothing to add: a note alone; a closed report («Отменить» = «Отклонить»).
+    const note = await send({ category: 'quest', quest: { questId: 'q4', issue: 'wrong-text', questNote: 'Что-то не так' } })
+    assert.equal((await fix(note)).status, 409)
+    const rejected = await send({ category: 'quest', quest: { questId: 'q5', issue: 'missing-point', mapId: 'woods', point: { x: 0, z: 0 } } })
+    assert.equal((await t.call('POST', `/accounts/me/admin/bug-reports/${rejected}/work`, owner, { action: 'reject' })).status, 200)
+    assert.equal((await fix(rejected)).status, 409)
+    assert.equal((await points()).filter((entry) => entry.mapId === 'woods').length, 0)
+
+    const audit = t.accounts.database.prepare("SELECT action FROM owner_audit_log WHERE action IN ('bug.fix', 'bug.point') ORDER BY id").all() as Array<{ action: string }>
+    assert.deepEqual(audit.map((row) => row.action), ['bug.fix', 'bug.fix', 'bug.fix', 'bug.fix', 'bug.point'])
+  } finally {
+    await t.close()
+  }
+})
+
+test('«Добавить»: a report takes one correction only', () => {
+  const db = openDatabase(':memory:')
+  const store = new BugReportStore(db)
+  const created = store.create('a', undefined, { kind: 'bug', category: 'quest', quest: { questId: 'q', issue: 'missing-point', mapId: 'customs', point: { x: 1, z: 1 } }, topic: 'Квест', description: '', appVersion: '', platform: '', files: [] })
+  assert.ok(store.applyFix(created.id, { kind: 'quest-point', id: 'p1' }))
+  assert.throws(() => store.applyFix(created.id, { kind: 'quest-point', id: 'p2' }), (error: BugReportError) => error.status === 409)
+  assert.equal(store.get(created.id)?.fix?.id, 'p1')
+})

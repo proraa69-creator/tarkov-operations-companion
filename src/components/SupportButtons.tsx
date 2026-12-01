@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, ArrowLeft, Bug, ChevronRight, CheckCircle2, CircleHelp, CreditCard, Crosshair, Download, Gauge, Gift, House, ImagePlus, Info, Languages, Lightbulb, LoaderCircle, LogIn, Map as MapIcon, MapPin, MapPinned, MessageCircle, MessagesSquare, Package, RefreshCw, ScrollText, Send, ShoppingCart, Skull, Store, User, Users, Wrench, X, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Backpack, Bug, Eraser, ChevronRight, CheckCircle2, CircleHelp, CreditCard, Crosshair, Download, FileText, Gauge, Gift, House, ImagePlus, Info, Languages, Lightbulb, LoaderCircle, LogIn, Map as MapIcon, MapPin, MapPinned, MapPinPlus, MessageCircle, MessagesSquare, Move, Package, RefreshCw, ScrollText, Send, ShoppingCart, Skull, Store, User, Users, Wrench, X, type LucideIcon } from 'lucide-react'
 import { uiText } from '../i18n/renderText'
 import { useOptionalAppState } from '../state/AppState'
 import { useOptionalTarkovData } from '../data/DataProvider'
-import { QUEST_ISSUE_LABELS, REPORT_CATEGORY_GROUPS, REPORT_CATEGORY_LABELS, type ReportCategory, type ReportCategoryGroupId } from '../shared/reportCategories'
+import { QUEST_ISSUE_LABELS, QUEST_ISSUES_OFFERED, REPORT_CATEGORY_GROUPS, REPORT_CATEGORY_LABELS, type QuestIssue, type ReportCategory, type ReportCategoryGroupId } from '../shared/reportCategories'
 import { QuestReportSection, questReportHasContent, questReportPayload, type QuestReportDraft } from './QuestReportSection'
+import { ItemReportSection, itemReportState, type ItemReportDraft } from './ItemReportSection'
 import { canLoadGameData, useDataAccess } from '../account/dataAccess'
 import { useAppVersion } from '../app/appVersion'
 import { appEdition } from '../app/buildEdition'
@@ -22,6 +23,7 @@ import { SUPPORT_CHAT_OPEN_EVENT, useSupportUnread } from '../support/supportCha
 import { OwnerOnlineLine } from './OwnerOnlineLine'
 import { emptyPointDraft, pointDraftState, SuggestPointSection, type PointDraft } from './SuggestPointSection'
 import { shrinkScreenshot } from './shrinkScreenshot'
+import { clearReportDraft, draftHasContent, loadDraftShots, loadReportDraft, saveDraftShots, saveReportDraft, type ReportDraft } from '../support/reportDraft'
 import '../styles/support.css'
 
 interface Shot { id: number; name: string; type: string; size: number; dataUrl: string }
@@ -103,6 +105,9 @@ const GROUP_ICONS: Record<ReportCategoryGroupId, LucideIcon> = {
   'quests-map': MapIcon, 'items-trade': ShoppingCart, weapons: Crosshair, 'progress-squad': Users, account: User, app: Gauge, other: CircleHelp,
 }
 
+/** «Квест» shows as its problems among the topics of «Квесты и карта» (owner, 01.12.2026). */
+const QUEST_ISSUE_ICONS: Partial<Record<QuestIssue, LucideIcon>> = { 'wrong-point': Move, 'missing-point': MapPinPlus, 'wrong-text': FileText, 'raid-items': Backpack }
+
 const CATEGORY_ICONS: Record<ReportCategory, LucideIcon> = {
   quest: ScrollText, map: MapIcon, minimap: MapPinned, progress: RefreshCw, kappa: Package, 'item-info': Info, bosses: Skull,
   traders: Store, flea: ShoppingCart, hideout: House, gunsmith: Wrench, ballistics: Crosshair, squad: Users, account: User,
@@ -131,27 +136,38 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
   const raidMode = appState?.raidMode ?? 'pvp'
   const gameData = useOptionalTarkovData()?.data
   const quests = gameData?.quests
-  const [category, setCategory] = useState<ReportCategory | ''>(startQuest ? 'quest' : '')
+  // The draft (report 281): what the player left in this window last time, on this device. The report from the map's quest
+  // window opens on its own quest and keeps none.
+  const keepsDraft = !startQuest
+  const [saved] = useState(() => (keepsDraft ? loadReportDraft(kind) : null))
+  const [category, setCategory] = useState<ReportCategory | ''>(startQuest ? 'quest' : saved?.category ?? '')
   // «Где проблема?» in two steps: the group, then its topic; «Назад» goes back to the groups.
-  const [group, setGroup] = useState<ReportCategoryGroupId | ''>(startQuest ? 'quests-map' : '')
+  const [group, setGroup] = useState<ReportCategoryGroupId | ''>(startQuest ? 'quests-map' : saved?.group ?? '')
   const openGroup = group ? REPORT_CATEGORY_GROUPS.find((entry) => entry.id === group) : undefined
-  const [questDraft, setQuestDraft] = useState<QuestReportDraft | null>(startQuest ?? null)
+  const [questDraft, setQuestDraft] = useState<QuestReportDraft | null>(startQuest ?? saved?.quest ?? null)
+  // The quest's problem chosen as the topic («Изменилось местоположение квеста», «Не хватает точки», …).
+  const [questIssue, setQuestIssue] = useState<QuestIssue | ''>(startQuest?.issue ?? saved?.questIssue ?? '')
   // Without the quest search (no subscription) the window asks in words, as from anywhere else.
   const questsOpen = canLoadGameData(useDataAccess())
   const compact = Boolean(startQuest) && questsOpen
   // «Ваши предложения» → «Добавить точку» (owner, 10.11.2026). Needs the game data: the emblems' items, quests and maps.
   const pointsOpen = kind === 'idea' && questsOpen && Boolean(gameData?.maps.length)
-  const [point, setPoint] = useState<PointDraft | null>(null)
+  const [point, setPoint] = useState<PointDraft | null>(saved?.point ?? null)
+  // «Информация о предмете в рейде» (owner, 01.12.2026): the item, its map and the place from a game screenshot.
+  const itemsOpen = questsOpen && Boolean(gameData?.items?.length && gameData.maps?.length)
+  const freshItem = (): ItemReportDraft => ({ mapId: appState?.selectedMapId ?? gameData?.maps[0]?.id ?? 'customs' })
+  const [itemDraft, setItemDraft] = useState<ItemReportDraft>(() => saved?.item ?? freshItem())
   const questTopic = (draft: QuestReportDraft) => {
     const quest = quests?.find((entry) => entry.id === draft.questId)
-    return quest ? `${uiText('Квест')} «${uiText(quest.name)}»: ${uiText(QUEST_ISSUE_LABELS[draft.issue]).toLowerCase()}`.slice(0, BUG_REPORT_LIMITS.topic) : ''
+    const item = draft.issue === 'raid-items' && draft.itemId ? gameData?.items.find((entry) => entry.id === draft.itemId) : undefined
+    return quest ? `${uiText('Квест')} «${uiText(quest.name)}»: ${uiText(QUEST_ISSUE_LABELS[draft.issue]).toLowerCase()}${item ? ` — ${uiText(item.name)}` : ''}`.slice(0, BUG_REPORT_LIMITS.topic) : ''
   }
   /** The topic the window wrote itself for the chosen quest (a topic the player typed is never replaced). */
-  const [autoTopic, setAutoTopic] = useState(() => (startQuest ? questTopic(startQuest) : ''))
+  const [autoTopic, setAutoTopic] = useState(() => (startQuest ? questTopic(startQuest) : saved?.autoTopic ?? ''))
   const version = useAppVersion()
   const signedIn = Boolean(status?.signedIn)
-  const [topic, setTopic] = useState(autoTopic)
-  const [description, setDescription] = useState('')
+  const [topic, setTopic] = useState(() => saved?.topic ?? autoTopic)
+  const [description, setDescription] = useState(saved?.description ?? '')
   const [shots, setShots] = useState<Shot[]>([])
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -162,6 +178,37 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
   const fileInput = useRef<HTMLInputElement>(null)
   const shotsRef = useRef(shots)
   useEffect(() => { shotsRef.current = shots }, [shots])
+  // The draft's pictures come back from IndexedDB a moment after the window opens; until then nothing is written over them.
+  const [shotsRestored, setShotsRestored] = useState(!keepsDraft)
+  useEffect(() => {
+    if (!keepsDraft) return
+    let alive = true
+    void loadDraftShots(kind).then((stored) => {
+      if (!alive) return
+      // A picture already in the window (added meanwhile, or the same window drawn again) is not added twice.
+      if (stored.length) setShots((current) => [...stored.filter((shot) => !current.some((entry) => entry.dataUrl === shot.dataUrl && entry.name === shot.name)).map((shot) => ({ ...shot, id: nextShotId++ })), ...current].slice(0, BUG_REPORT_LIMITS.files))
+      setShotsRestored(true)
+    })
+    return () => { alive = false }
+  }, [keepsDraft, kind])
+  const draft: ReportDraft = { category, group, questIssue, quest: questDraft, item: itemDraft.itemId ? itemDraft : null, point, topic, autoTopic, description }
+  const draftText = JSON.stringify(draft)
+  // Every change is kept at once: the window may be closed by the cross at any moment. A sent report keeps nothing.
+  useEffect(() => {
+    if (!keepsDraft || sent) return
+    saveReportDraft(kind, JSON.parse(draftText) as ReportDraft)
+  }, [keepsDraft, sent, kind, draftText])
+  useEffect(() => {
+    if (!keepsDraft || sent || !shotsRestored) return
+    void saveDraftShots(kind, shots)
+  }, [keepsDraft, sent, shotsRestored, kind, shots])
+  const hasDraft = keepsDraft && draftHasContent(draft, shots.length)
+  /** «Очистить»: the window as it opens the first time, and no draft left. */
+  const clearDraft = () => {
+    clearReportDraft(kind)
+    setCategory(''); setGroup(''); setQuestIssue(''); setQuestDraft(null); setPoint(null); setItemDraft(freshItem())
+    setTopic(''); setAutoTopic(''); setDescription(''); setShots([]); setError('')
+  }
   const appVersion = `${version} · ${editionLabel()}`
   // The game runs on the PC only: the phone has no Tarkov to tell.
   const edition = useTarkovEdition(savedLogsFolder)
@@ -217,17 +264,33 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
   const isBug = kind === 'bug'
   const questReport = isBug && category === 'quest' && questDraft ? questDraft : null
   const pointState = point && gameData ? pointDraftState(point, shots, gameData, raidMode) : null
+  const itemReport = isBug && category === 'item-info' && itemsOpen && gameData ? itemReportState(itemDraft, shots, gameData, raidMode) : null
   // A quest correction (a place, a wrong point or a note) is a report on its own; anything else needs a description.
-  // A proposed point is one too: its topic writes itself.
-  const needsDescription = !point && !questReportHasContent(questReport)
+  // A proposed point is one too: its topic writes itself. So is an item's place read from a screenshot.
+  const needsDescription = !point && !questReportHasContent(questReport) && !itemReport?.payload
   const ready = point ? Boolean(pointState?.payload) : Boolean(topic.trim()) && (!needsDescription || Boolean(description.trim())) && (!isBug || Boolean(category))
   const title = compact ? 'Отправить отчёт об ошибке' : point ? 'Добавить точку' : words.title
-  const changeQuest = (draft: QuestReportDraft | null) => {
-    setQuestDraft(draft)
-    const next = draft ? questTopic(draft) : ''
+  /** The topic the window writes itself; one the player typed is never replaced. */
+  const autoTitle = (next: string) => {
     if (!next || (topic.trim() && topic !== autoTopic)) return
     setTopic(next)
     setAutoTopic(next)
+  }
+  const changeQuest = (draft: QuestReportDraft | null) => {
+    setQuestDraft(draft)
+    autoTitle(draft ? questTopic(draft) : '')
+  }
+  const changeItem = (draft: ItemReportDraft) => {
+    setItemDraft(draft)
+    const item = draft.itemId ? gameData?.items.find((entry) => entry.id === draft.itemId) : undefined
+    autoTitle(item ? `${uiText('Предмет')}: ${uiText(item.name)}`.slice(0, BUG_REPORT_LIMITS.topic) : '')
+  }
+  /** One of the quest's problems as the topic: the form below is that problem's. */
+  const pickQuestIssue = (issue: QuestIssue) => {
+    setCategory('quest')
+    setQuestIssue(issue)
+    setError('')
+    if (questDraft && questDraft.issue !== issue) changeQuest({ ...questDraft, issue, markerId: undefined, point: undefined, itemId: undefined, itemKind: undefined, itemCount: undefined, text: undefined })
   }
 
   const submit = async (event: FormEvent) => {
@@ -242,11 +305,12 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
     try {
       const answer = await request('POST', '/v1/bug-reports', {
         kind, ...(isBug && category ? { category } : {}), ...(questReport ? { quest: questReportPayload(questReport, raidMode) } : {}),
-        ...(point && pointState?.payload ? { suggest: pointState.payload } : {}),
+        ...(point && pointState?.payload ? { suggest: pointState.payload } : itemReport?.payload ? { suggest: itemReport.payload } : {}),
         topic: point && pointState ? pointState.topic : topic.trim(), description: description.trim(), appVersion, platform, screenshots: shots.map((shot) => ({ data: shot.dataUrl })),
       })
       if (!answer) { setError(uiText(words.signInFirst)); return }
       setSent(true)
+      if (keepsDraft) clearReportDraft(kind)
     } catch (reason) {
       setError(uiText(cleanIpcError(reason)))
     } finally {
@@ -256,7 +320,7 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
 
   // Rendered into <body>: the sidebar it is opened from clips and positions fixed children (it was drawn inside it).
   return createPortal(<div className="registration-overlay support-overlay" role="dialog" aria-modal="true" aria-label={uiText(title)} onMouseDown={(event) => { if (event.target === event.currentTarget && !sending) onClose() }}>
-    <section className={`panel registration-dialog bug-report-dialog${(category === 'quest' || point) && !sent ? ' is-wide' : ''}${compact ? ' is-compact' : ''}`} ref={dialogBox} onMouseDown={(event) => event.stopPropagation()}>
+    <section className={`panel registration-dialog bug-report-dialog${(category === 'quest' || (category === 'item-info' && itemsOpen) || point) && !sent ? ' is-wide' : ''}${compact ? ' is-compact' : ''}`} ref={dialogBox} onMouseDown={(event) => event.stopPropagation()}>
       <button type="button" className="registration-close" onClick={onClose} disabled={sending} aria-label={uiText('Закрыть')}><X size={18} /></button>
       {!compact && <div className={`registration-icon${kind === 'idea' ? ' idea-icon' : ''}`}>{kind === 'idea' ? <Lightbulb size={26} /> : <Bug size={26} />}</div>}
       <h2>{uiText(title)}</h2>
@@ -304,15 +368,26 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
               </div>
             ) : (
               <div className="bug-report-topics">
-                <button type="button" className="button small ghost bug-report-back" onClick={() => { setGroup(''); setCategory(''); setError('') }}><ArrowLeft size={14} />{uiText('Назад')}</button>
+                <button type="button" className="button small ghost bug-report-back" onClick={() => { setGroup(''); setCategory(''); setQuestIssue(''); setError('') }}><ArrowLeft size={14} />{uiText('Назад')}</button>
                 {openGroup.categories.length > 1 && <div className="bug-report-category-grid" role="radiogroup" aria-label={uiText(openGroup.title)}>
-                  {openGroup.categories.map((entry) => {
+                  {openGroup.categories.flatMap((entry) => {
+                    if (entry === 'quest') {
+                      return QUEST_ISSUES_OFFERED.map((issue) => {
+                        const Icon = QUEST_ISSUE_ICONS[issue] ?? ScrollText
+                        const active = category === 'quest' && questIssue === issue
+                        return (
+                          <button key={issue} type="button" role="radio" aria-checked={active} className={`bug-report-chip${active ? ' active' : ''}`} onClick={() => pickQuestIssue(issue)}>
+                            <Icon size={14} aria-hidden="true" />{uiText(QUEST_ISSUE_LABELS[issue])}
+                          </button>
+                        )
+                      })
+                    }
                     const Icon = CATEGORY_ICONS[entry]
-                    return (
-                      <button key={entry} type="button" role="radio" aria-checked={category === entry} className={`bug-report-chip${category === entry ? ' active' : ''}`} onClick={() => { setCategory(entry); setError('') }}>
+                    return [
+                      <button key={entry} type="button" role="radio" aria-checked={category === entry} className={`bug-report-chip${category === entry ? ' active' : ''}`} onClick={() => { setCategory(entry); setQuestIssue(''); setError('') }}>
                         <Icon size={14} aria-hidden="true" />{uiText(REPORT_CATEGORY_LABELS[entry])}
-                      </button>
-                    )
+                      </button>,
+                    ]
                   })}
                 </div>}
               </div>
@@ -321,7 +396,8 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
         )}
         <div className={`bug-report-expand${!isBug || category ? ' is-open' : ''}`} inert={isBug && !category}>
         <div className="bug-report-expand-body">
-        {category === 'quest' && <QuestReportSection value={questDraft} onChange={changeQuest} disabled={sending} compact={compact} />}
+        {category === 'quest' && <QuestReportSection value={questDraft} onChange={changeQuest} disabled={sending} compact={compact} issue={compact ? undefined : questIssue || undefined} shots={shots} />}
+        {category === 'item-info' && itemsOpen && gameData && <ItemReportSection value={itemDraft} onChange={changeItem} shots={shots} data={gameData} mode={raidMode} disabled={sending} onPickFiles={() => fileInput.current?.click()} />}
         {point && gameData && <>
           <button type="button" className="button small ghost suggest-point-back" disabled={sending} onClick={() => { setPoint(null); setError('') }}><ArrowLeft size={14} />{uiText('К предложению')}</button>
           <SuggestPointSection value={point} onChange={(next) => { setPoint(next); setError('') }} shots={shots} data={gameData} mode={raidMode} disabled={sending} onPickFiles={() => fileInput.current?.click()} />
@@ -330,7 +406,7 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
           <input className="input" value={topic} maxLength={BUG_REPORT_LIMITS.topic} required disabled={sending} onChange={(event) => setTopic(event.target.value)} placeholder={uiText(words.topic)} />
         </label>}
         {!compact && <label className="field-label">{uiText('Описание')}
-          <textarea className="input bug-report-text" value={description} maxLength={BUG_REPORT_LIMITS.description} required={needsDescription} disabled={sending} rows={category === 'quest' || point ? 3 : 6} onChange={(event) => setDescription(event.target.value)} placeholder={uiText((category === 'quest' || point) && !needsDescription ? 'Можно добавить подробности (необязательно)' : words.description)} />
+          <textarea className="input bug-report-text" value={description} maxLength={BUG_REPORT_LIMITS.description} required={needsDescription} disabled={sending} rows={category === 'quest' || category === 'item-info' || point ? 3 : 6} onChange={(event) => setDescription(event.target.value)} placeholder={uiText((category === 'quest' || category === 'item-info' || point) && !needsDescription ? 'Можно добавить подробности (необязательно)' : words.description)} />
           <small className="bug-report-count">{description.length} / {BUG_REPORT_LIMITS.description}</small>
         </label>}
         <div
@@ -360,6 +436,10 @@ export function ReportDialog({ kind, onClose, quest: startQuest }: { kind: Repor
         </div>
         {point && !error && pointState?.problem && <small className="dim suggest-point-todo">{uiText(pointState.problem)}</small>}
         {error && <div className="import-warning" role="alert"><AlertTriangle size={17} /><span>{error}</span></div>}
+        {hasDraft && <div className="bug-report-draft">
+          <small className="dim">{uiText('Черновик сохранён')}</small>
+          <button type="button" className="button small ghost bug-report-clear" disabled={sending} onClick={clearDraft} title={uiText('Стереть черновик и начать заново')}><Eraser size={14} />{uiText('Очистить')}</button>
+        </div>}
         <div className="bug-report-actions">
           <button type="button" className="button ghost" onClick={() => setChat(true)}><MessagesSquare size={15} />{uiText('Чат с поддержкой')}</button>
           <button type="submit" className="button primary" disabled={sending || !ready}>

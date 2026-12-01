@@ -94,7 +94,7 @@ export function AdminBugReports() {
         }}
         onAct={act}
         onReward={async (id, days) => { if (!token) return; await bugReportsApi.reward(token, id, days); await reload() }}
-        onAcceptPoint={async (id) => { if (!token) return; await bugReportsApi.point(token, id); await reload() }}
+        onFix={async (id, adjust) => { if (!token) return; await bugReportsApi.fix(token, id, adjust); await reload() }}
         onExplain={setAnswering}
         loadImage={loadImage}
         error={list.error?.message}

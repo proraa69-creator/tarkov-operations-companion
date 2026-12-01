@@ -422,7 +422,7 @@ export function AdminMobilePage() {
               focusId={focusReport}
               onAct={async (id, action) => { await adminApi.reportWork(id, action); reportsChanged() }}
               onReward={async (id, days) => { await adminApi.rewardReport(id, days); reportsChanged() }}
-              onAcceptPoint={async (id) => { await adminApi.acceptPoint(id); reportsChanged() }}
+              onFix={async (id, adjust) => { await adminApi.fixReport(id, adjust); reportsChanged() }}
               onExplain={(row) => { if (row.accountId) openChat(row.accountId, { id: row.id, title: row.topic }) }}
               loadImage={(row, index) => adminApi.bugReportImage(row.id, index)}
               onOpen={(row) => void openReport(row.id)}

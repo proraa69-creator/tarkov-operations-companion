@@ -2,17 +2,22 @@
 import { useMemo, useState } from 'react'
 import { divIcon, type LeafletMouseEvent } from 'leaflet'
 import { CircleMarker, MapContainer, Marker, Tooltip, useMapEvents } from 'react-leaflet'
-import { MapPin, Search, X } from 'lucide-react'
-import { uiText } from '../i18n/renderText'
+import { Camera, MapPin, Package, Search, X } from 'lucide-react'
+import { renderLanguage, uiText } from '../i18n/renderText'
 import { useOptionalTarkovData } from '../data/DataProvider'
 import { canLoadGameData, useDataAccess } from '../account/dataAccess'
-import { mainFloor } from '../data/mapProjection'
+import { mainFloor, markerFloor } from '../data/mapProjection'
 import { planMapLayers } from '../data/mapView'
+import { isKeyItem } from '../data/keyDoors'
+import { withinBounds } from '../overlay/positionMap'
+import { parseScreenshotPosition } from '../overlay/screenshotPosition'
 import { QUEST_ISSUE_LABELS, QUEST_ISSUES_OFFERED, type QuestIssue, type ReportMode } from '../shared/reportCategories'
-import type { GameMap, MapMarker, Quest } from '../domain/types'
+import { REPORT_FIX_TEXT_MAX, REPORT_ITEM_COUNT_MAX, type ReportItemKind } from '../shared/reportFix'
+import type { GameMap, Item, MapMarker, Quest } from '../domain/types'
 import { createMapCrs, toLeafletBounds } from './mapCrs'
 import { MapFloorLayers } from './MapFloorLayers'
 import { questGoals, searchQuests } from './QuestPointEditor'
+import { searchCatalogItems } from './QuestRequirementsEditor'
 import { hidesPayments } from '../platform'
 
 /** What the player proposes for a quest (the «Квест» category of «Сообщить об ошибке»). */
@@ -30,6 +35,12 @@ export interface QuestReportDraft {
   floor?: string
   pointNote: string
   questNote: string
+  /** «Изменились требования рейда»: the item missing from the raid's requirements, as a key or to bring, and how many. */
+  itemId?: string
+  itemKind?: ReportItemKind
+  itemCount?: number
+  /** «Неверное описание»: how the objective (or the quest) should read. */
+  text?: string
 }
 
 /** Issues that are about a place on the map: the map picker is shown for them. */
@@ -54,13 +65,28 @@ export function questReportPayload(draft: QuestReportDraft, mode: ReportMode) {
     ...(pointIssue && draft.point && draft.mapId ? { point: { x: round(draft.point.x), z: round(draft.point.z), ...(draft.point.floor ? { floor: draft.point.floor } : {}) } } : {}),
     ...(pointIssue && draft.pointNote.trim() ? { pointNote: draft.pointNote.trim().slice(0, 300) } : {}),
     ...(draft.questNote.trim() ? { questNote: draft.questNote.trim().slice(0, 1000) } : {}),
+    ...(draft.issue === 'raid-items' && draft.itemId ? { itemId: draft.itemId, itemKind: draft.itemKind ?? 'bring', itemCount: draft.itemCount ?? 1 } : {}),
+    ...(draft.issue === 'wrong-text' && draft.text?.trim() ? { text: draft.text.trim().slice(0, REPORT_FIX_TEXT_MAX), textLang: renderLanguage() } : {}),
   }
 }
 
 /** Whether the draft says enough to be sent without a description: a place, a wrong point or a note. */
 export function questReportHasContent(draft: QuestReportDraft | null) {
   if (!draft) return false
-  return Boolean(draft.questNote.trim() || (POINT_ISSUES.includes(draft.issue) && (draft.point || draft.markerId || draft.pointNote.trim())))
+  return Boolean(draft.questNote.trim() || (POINT_ISSUES.includes(draft.issue) && (draft.point || draft.markerId || draft.pointNote.trim()))
+    || (draft.issue === 'raid-items' && draft.itemId) || (draft.issue === 'wrong-text' && draft.text?.trim()))
+}
+
+/** The place the game wrote into the name of an attached screenshot, on this map (and its floor), or undefined. */
+export function screenshotPlace(shots: ReadonlyArray<{ name: string }>, map: GameMap | undefined) {
+  if (!map) return undefined
+  for (const shot of shots) {
+    const at = parseScreenshotPosition(shot.name, 0)
+    if (!at || (map.bounds && !withinBounds(at, map.bounds))) continue
+    const level = markerFloor(map, undefined, [at.z, at.x], at.y)
+    return { x: Math.round(at.x * 10) / 10, z: Math.round(at.z * 10) / 10, ...(level && level !== mainFloor(map) ? { floor: level } : {}) }
+  }
+  return undefined
 }
 
 /**
@@ -81,7 +107,13 @@ export function questReportFromMap(questId: string, mapId: string, options: { fl
  * `compact` (owner, 04.11.2026, «Нашли неточность?» on the map's quest window): what the point means, the map, and one
  * description, kept as the note to the quest, which is what «Заявки» shows of it.
  */
-export function QuestReportSection({ value, onChange, disabled, compact }: { value: QuestReportDraft | null; onChange: (draft: QuestReportDraft | null) => void; disabled?: boolean; compact?: boolean }) {
+export function QuestReportSection({ value, onChange, disabled, compact, issue, shots = [] }: {
+  value: QuestReportDraft | null; onChange: (draft: QuestReportDraft | null) => void; disabled?: boolean; compact?: boolean
+  /** The problem chosen among the topics of «Квесты и карта» (owner, 01.12.2026): the form is that problem's alone. */
+  issue?: QuestIssue
+  /** The pictures attached to the report: a game screenshot's name gives the place of the point. */
+  shots?: ReadonlyArray<{ name: string }>
+}) {
   const data = useOptionalTarkovData()?.data
   const access = canLoadGameData(useDataAccess())
   const available = Boolean(data) && access
@@ -108,11 +140,11 @@ export function QuestReportSection({ value, onChange, disabled, compact }: { val
           <input className="input" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} placeholder={uiText('Найдите квест по названию…')} aria-label={uiText('Найти квест')} />
         </label>
         {query.trim().length >= 2 && !results.length && <small className="dim">{uiText('Квест не найден')}</small>}
-        {!results.length && query.trim().length < 2 && <small className="dim">{uiText('Выберите квест — затем можно выбрать карту и отметить точку.')}</small>}
+        {!results.length && query.trim().length < 2 && <small className="dim">{uiText(issue === 'raid-items' ? 'Выберите квест — затем найдите предмет, которого не хватает.' : issue === 'wrong-text' ? 'Выберите квест — затем цель и как она должна звучать.' : 'Выберите квест — затем можно выбрать карту и отметить точку.')}</small>}
         <ul className="quest-point-results">
           {results.map((entry) => (
             <li key={entry.id}>
-              <button type="button" disabled={disabled} onClick={() => { setQuery(''); onChange(startDraft(entry, counts)) }}>
+              <button type="button" disabled={disabled} onClick={() => { setQuery(''); onChange(startDraft(entry, counts, issue)) }}>
                 <strong>{uiText(entry.name)}</strong>
                 <small className="dim">{uiText(entry.trader)}</small>
               </button>
@@ -122,17 +154,20 @@ export function QuestReportSection({ value, onChange, disabled, compact }: { val
       </div>
     )
   }
-  return <QuestReportForm quest={quest} value={value} onChange={onChange} counts={counts} maps={data.maps} markers={data.markers} disabled={disabled} compact={compact} />
+  return <QuestReportForm quest={quest} value={value} onChange={onChange} counts={counts} maps={data.maps} markers={data.markers} items={data.items} disabled={disabled} compact={compact} fixed={Boolean(issue)} shots={shots} />
 }
 
-function startDraft(quest: Quest, counts: Map<string, Map<string, number>>): QuestReportDraft {
+function startDraft(quest: Quest, counts: Map<string, Map<string, number>>, issue: QuestIssue = 'wrong-point'): QuestReportDraft {
   const plotted = [...(counts.get(quest.id) ?? new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0]
-  return { questId: quest.id, issue: 'wrong-point', mapId: plotted ?? quest.mapId ?? quest.mapIds?.[0], goal: '', pointNote: '', questNote: '' }
+  return { questId: quest.id, issue, mapId: plotted ?? quest.mapId ?? quest.mapIds?.[0], goal: '', pointNote: '', questNote: '' }
 }
 
-function QuestReportForm({ quest, value, onChange, counts, maps, markers, disabled, compact }: {
+function QuestReportForm({ quest, value, onChange, counts, maps, markers, items, disabled, compact, fixed, shots }: {
   quest: Quest; value: QuestReportDraft; onChange: (draft: QuestReportDraft | null) => void
-  counts: Map<string, Map<string, number>>; maps: GameMap[]; markers: MapMarker[]; disabled?: boolean; compact?: boolean
+  counts: Map<string, Map<string, number>>; maps: GameMap[]; markers: MapMarker[]; items: Item[]; disabled?: boolean; compact?: boolean
+  /** The problem was chosen as the report's topic: no choice of it here, and the dialog's own description stands for the note. */
+  fixed?: boolean
+  shots: ReadonlyArray<{ name: string }>
 }) {
   const set = (patch: Partial<QuestReportDraft>) => onChange({ ...value, ...patch })
   const pointIssue = POINT_ISSUES.includes(value.issue)
@@ -151,23 +186,30 @@ function QuestReportForm({ quest, value, onChange, counts, maps, markers, disabl
   const [floor, setFloor] = useState(value.point?.floor ?? value.floor ?? '')
   const points = useMemo(() => (map ? markers.filter((marker) => marker.questId === quest.id && marker.mapId === map.id && isQuestPoint(marker)) : []), [markers, quest.id, map])
   const wrong = points.find((marker) => marker.id === value.markerId)
+  const placeFromShot = useMemo(() => (pointIssue ? screenshotPlace(shots, map) : undefined), [pointIssue, shots, map])
+  // «Неверное описание»: what the chosen objective (stage, or the quest) reads now.
+  const currentText = value.issue !== 'wrong-text' ? ''
+    : goalValue.startsWith('s:') ? quest.stages?.[Number(goalValue.slice(2))]?.description ?? ''
+      : goalValue.startsWith('o:') ? quest.objectiveDetails?.find((objective) => `o:${objective.id}` === goalValue)?.description ?? goals.find((entry) => entry.key === goalValue)?.label ?? ''
+        : quest.description
   return (
     <div className="quest-report">
       <div className="quest-point-head">
         <span><small className="dim">{uiText('Квест')}:</small> <strong>{uiText(quest.name)}</strong> <small className="dim">{uiText(quest.trader)}</small></span>
         <button type="button" className="icon-button" disabled={disabled} onClick={() => onChange(null)} aria-label={uiText('Другой квест')} title={uiText('Другой квест')}><X size={14} /></button>
       </div>
-      <div className="quest-report-issues" role="radiogroup" aria-label={uiText(compact ? 'Что с точкой' : 'Что не так')}>
+      {!fixed && <div className="quest-report-issues" role="radiogroup" aria-label={uiText(compact ? 'Что с точкой' : 'Что не так')}>
         {(compact ? MAP_REPORT_ISSUES : QUEST_ISSUES_OFFERED).map((issue) => (
           // Only «Точка изменилась» is about a point already on the map.
           <button key={issue} type="button" role="radio" aria-checked={value.issue === issue} className={`bug-report-chip${value.issue === issue ? ' active' : ''}`} disabled={disabled} onClick={() => set({ issue, ...(issue === 'wrong-point' ? {} : { markerId: undefined }) })}>
             {uiText(QUEST_ISSUE_LABELS[issue])}
           </button>
         ))}
-      </div>
-      {goals.length > 0 && (
+      </div>}
+      {value.issue === 'raid-items' && <RaidItemPicker value={value} onChange={onChange} items={items} quest={quest} disabled={disabled} />}
+      {goals.length > 0 && value.issue !== 'raid-items' && (
         <select className="input" value={goalValue} disabled={disabled} onChange={(event) => set({ goal: event.target.value })} aria-label={uiText('Цель / этап')}>
-          <option value="">{uiText('Все цели и этапы')}</option>
+          <option value="">{uiText(value.issue === 'wrong-text' ? 'Описание квеста' : 'Все цели и этапы')}</option>
           {goals.map((entry) => <option key={entry.key} value={entry.key}>{uiText(entry.label)}</option>)}
         </select>
       )}
@@ -189,6 +231,9 @@ function QuestReportForm({ quest, value, onChange, counts, maps, markers, disabl
               </select>
             )}
           </div>
+          {!value.point && placeFromShot && <button type="button" className="button small ghost quest-report-from-shot" disabled={disabled} onClick={() => set({ point: placeFromShot })}>
+            <Camera size={13} />{uiText('Поставить по скриншоту')}: x {Math.round(placeFromShot.x)}, z {Math.round(placeFromShot.z)}
+          </button>}
           <small className="dim">{uiText(value.issue === 'wrong-point'
             ? 'Нажмите на точку квеста, которая изменилась (жёлтые кружки), затем на место, где она теперь. Метку можно перетащить.'
             : 'Нажмите на карте место, где должна быть точка. Метку можно перетащить.')}</small>
@@ -209,8 +254,56 @@ function QuestReportForm({ quest, value, onChange, counts, maps, markers, disabl
           {!compact && <input className="input" value={value.pointNote} maxLength={300} disabled={disabled} onChange={(event) => set({ pointNote: event.target.value })} placeholder={uiText('Заметка к точке: например, «в подвале за красной дверью»')} aria-label={uiText('Заметка к точке')} />}
         </>
       )}
-      <textarea className="input" rows={3} value={value.questNote} maxLength={1000} disabled={disabled} onChange={(event) => set({ questNote: event.target.value })}
-        placeholder={uiText(compact ? 'Например: не хватает точки у двери на втором этаже' : 'Заметка к квесту: что изменилось или что написано неверно')} aria-label={uiText(compact ? 'Описание' : 'Заметка к квесту')} />
+      {value.issue === 'wrong-text' && <>
+        {currentText && <blockquote className="quest-report-current"><small className="dim">{uiText('Сейчас')}:</small> {uiText(currentText)}</blockquote>}
+        <textarea className="input" rows={3} value={value.text ?? ''} maxLength={REPORT_FIX_TEXT_MAX} disabled={disabled} onChange={(event) => set({ text: event.target.value })}
+          placeholder={uiText('Как должно быть: текст из игры')} aria-label={uiText('Как должно быть')} />
+      </>}
+      {!fixed && <textarea className="input" rows={3} value={value.questNote} maxLength={1000} disabled={disabled} onChange={(event) => set({ questNote: event.target.value })}
+        placeholder={uiText(compact ? 'Например: не хватает точки у двери на втором этаже' : 'Заметка к квесту: что изменилось или что написано неверно')} aria-label={uiText(compact ? 'Описание' : 'Заметка к квесту')} />}
+    </div>
+  )
+}
+
+/**
+ * «Изменились требования рейда» (owner, 01.12.2026: «есть строка поиска предмета… выходят предметы с картинкой и названием,
+ * и он выбирает и добавляет недостающий предмет»): the catalog search with pictures, the picked item and how many.
+ */
+function RaidItemPicker({ value, onChange, items, quest, disabled }: { value: QuestReportDraft; onChange: (draft: QuestReportDraft) => void; items: Item[]; quest: Quest; disabled?: boolean }) {
+  const [query, setQuery] = useState('')
+  const found = useMemo(() => searchCatalogItems(items, query, 'all', 8), [items, query])
+  const picked = value.itemId ? items.find((item) => item.id === value.itemId) : undefined
+  const needed = useMemo(() => new Set((quest.raidRequirements ?? []).map((entry) => entry.itemId)), [quest])
+  if (picked) {
+    return (
+      <div className="suggest-point-picked quest-report-item">
+        {picked.iconUrl ? <img src={picked.iconUrl} alt="" /> : <span className="quest-req-icon"><Package size={16} /></span>}
+        <span><strong>{uiText(picked.name)}</strong><small className="dim">{uiText(isKeyItem(picked) ? 'Нужен ключ' : 'Взять в рейд')}</small></span>
+        <label className="quest-report-count">{uiText('Сколько')}
+          <input className="input" inputMode="numeric" value={value.itemCount ?? 1} disabled={disabled} aria-label={uiText('Сколько')}
+            onChange={(event) => { const count = Number(event.target.value.replace(/\D/g, '').slice(0, 2)); onChange({ ...value, itemCount: Math.min(REPORT_ITEM_COUNT_MAX, Math.max(1, count || 1)) }) }} />
+        </label>
+        <button type="button" className="icon-button" disabled={disabled} onClick={() => onChange({ ...value, itemId: undefined, itemKind: undefined, itemCount: undefined })} aria-label={uiText('Выбрать другой предмет')} title={uiText('Выбрать другой предмет')}><X size={14} /></button>
+      </div>
+    )
+  }
+  return (
+    <div className="quest-report-items">
+      <label className="quest-point-search">
+        <Search size={13} />
+        <input className="input" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)} placeholder={uiText('Найдите предмет по названию…')} aria-label={uiText('Найти предмет')} />
+      </label>
+      {query.trim().length >= 2 && !found.length && <small className="dim">{uiText('Предмет не найден')}</small>}
+      {found.length > 0 && <ul className="suggest-point-results" aria-label={uiText('Найдено')}>
+        {found.map((item) => (
+          <li key={item.id}>
+            <button type="button" disabled={disabled} onClick={() => { setQuery(''); onChange({ ...value, itemId: item.id, itemKind: isKeyItem(item) ? 'key' : 'bring', itemCount: 1 }) }}>
+              {item.iconUrl ? <img src={item.iconUrl} alt="" loading="lazy" /> : <span className="quest-req-icon"><Package size={16} /></span>}
+              <span><strong>{uiText(item.name)}</strong><small>{uiText(needed.has(item.id) ? 'Уже в требованиях' : item.category)}</small></span>
+            </button>
+          </li>
+        ))}
+      </ul>}
     </div>
   )
 }

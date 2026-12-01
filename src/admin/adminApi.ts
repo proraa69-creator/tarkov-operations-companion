@@ -2,6 +2,7 @@ import type { EftCasesPage, EftCaseStatus, EftDisputeChoice } from '../reports/E
 import { watchReportEvents } from '../reports/reportEvents'
 import type { ReportPage, ReportRow } from '../reports/ReportsTable'
 import type { ReportTableView, ReportWorkAction, ReportWorkStatus } from '../shared/reportWork'
+import type { ReportFixAdjust } from '../shared/reportFix'
 import { isServerUnavailable, webServiceRequest } from '../sync/webAccount'
 import type { SupportImageUpload, SupportMessage, SupportSendExtra } from '../support/supportChatClient'
 import { ownerDayAgo } from '../shared/ownerTime'
@@ -478,6 +479,8 @@ export const adminApi = {
   rewardReport: (id: number, days: number) => request<{ report: BugReportDetail }>('POST', `/v1/accounts/me/admin/bug-reports/${id}/reward`, { days }),
   /** «Принять точку» (server/src/routes/bugReports.ts). */
   acceptPoint: (id: number) => request<{ report: BugReportDetail; days: number }>('POST', `/v1/accounts/me/admin/bug-reports/${id}/point`, {}),
+  /** «Добавить» / «Скорректировать» (server/src/routes/bugReports.ts, src/shared/reportFix.ts). */
+  fixReport: (id: number, adjust?: ReportFixAdjust) => request<{ report: BugReportDetail; days: number }>('POST', `/v1/accounts/me/admin/bug-reports/${id}/fix`, adjust ?? {}),
   supportThreads: (limit = 100, offset = 0) => request<AdminSupportThreads>(
     'GET', adminPaths.supportThreads(limit, offset), undefined, limit === 100 && offset === 0 ? keep : {},
   ),
