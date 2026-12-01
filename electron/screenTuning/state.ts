@@ -10,6 +10,11 @@ export interface ScreenTuningSettings {
   activeId: string
   enabled: boolean
   /**
+   * The preset comes back on by itself when the app starts (owner, 02.12.2026: «по умолчанию пресеты не должны включаться сами…
+   * Сделай настройку автовключения»). Off by default: each start begins with the preset off, as the player switches it on.
+   */
+  autoOn: boolean
+  /**
    * The monitor the preset goes on («\\.\DISPLAY2»); '' — the one the game is on. Either way only while the game is on
    * that monitor and not covered (owner, 27.10.2026: «рабочий стол не должен применять этот пресет… только в игру»).
    */
@@ -38,7 +43,7 @@ export interface BuiltInChange {
   profile?: ScreenProfile
 }
 
-export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, display: '', hotkey: '', cycleKey: '', builtIns: {}, order: [] }
+export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', builtIns: {}, order: [] }
 
 /** Modifiers and one key: «F8», «Ctrl+Shift+L», «Alt+Num5»… (what the page records, in Electron's accelerator spelling). */
 const HOTKEY = /^(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-9]|2[0-4])|[A-Z0-9]|num[0-9]|Insert|Delete|Home|End|PageUp|PageDown)$/
@@ -107,7 +112,7 @@ export function cleanSettings(value: unknown): ScreenTuningSettings {
   const cycleKey = key(raw.cycleKey) === hotkey ? '' : key(raw.cycleKey)
   const known = new Set([...BUILT_IN_PRESETS.map((preset) => preset.id), ...presets.map((preset) => preset.id)])
   const order = cleanOrder(raw.order, known)
-  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, display, hotkey, cycleKey, builtIns, order }
+  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, builtIns, order }
   const ids = new Set(allPresets(result).map((preset) => preset.id))
   const fallback = allPresets(result)[0]?.id ?? BUILT_IN_PRESETS[0]!.id
   result.activeId = typeof raw.activeId === 'string' && ids.has(raw.activeId) ? raw.activeId : ids.has(DEFAULT_SETTINGS.activeId) ? DEFAULT_SETTINGS.activeId : fallback

@@ -34,6 +34,7 @@ export const SCREEN_PHRASES: Array<[string, string]> = [
   ['Кривая: щёлкните, чтобы добавить точку, тяните её, двойной щелчок — убрать. Выбранную точку можно задать числами или двигать стрелками (Shift — быстрее). Пока вы настраиваете, игра на экране меняется сразу.', 'Curve: click to add a point, drag it, double-click to remove. The chosen point can be typed in or moved with the arrow keys (Shift — faster). While you tune, the game on the screen changes at once.'],
   ['Оптимизировать компьютер', 'Optimize the PC'],
   ['Включить в игре', 'Turn on in the game'],
+  ['Включать при запуске', 'Turn on at start'],
   ['Windows не даёт менять гамму монитора на этом компьютере.', 'Windows does not allow changing the monitor gamma on this PC.'],
   ['Снимок из игры', 'Frame from the game'],
   ['Окно игры не видно: откройте игру на экране или вставьте её скриншот (Ctrl+V).', 'The game window is not visible: bring the game on screen or paste its screenshot (Ctrl+V).'],

@@ -334,6 +334,8 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
   if (timer) return
   if (options.inRaid) inRaid = options.inRaid
   settings = cleanSettings(readJson(settingsFile()))
+  // off at each start unless the player asked for it to come back on by itself
+  if (!settings.autoOn) settings = { ...settings, enabled: false }
   optimizeBackup = parseOptimizeBackup(readJson(optimizeFile()))
   if (process.platform === 'win32') {
     restoreLeftovers()
@@ -348,6 +350,7 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
       ...settings,
       ...('activeId' in raw ? { activeId: String(raw.activeId ?? '') } : {}),
       ...('enabled' in raw ? { enabled: raw.enabled === true } : {}),
+      ...('autoOn' in raw ? { autoOn: raw.autoOn === true } : {}),
       ...('display' in raw ? { display: String(raw.display ?? '') } : {}),
       ...('cycleKey' in raw ? { cycleKey: String(raw.cycleKey ?? '') } : {}),
       ...('hotkey' in raw ? { hotkey: String(raw.hotkey ?? '') } : {}),

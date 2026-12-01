@@ -160,6 +160,10 @@ export const SETTING_HELP = {
     ru: 'Включает выбранный пресет. Он работает только в рейде, пока окно игры на экране. В меню игры и на рабочем столе картинка обычная.',
     en: 'Turns on the chosen preset. It works only in a raid, while the game window is on screen. The game menus and the desktop stay as they are.',
   },
+  screenAutoOn: {
+    ru: 'Пресет сам включается при каждом запуске приложения, если был включён. Без этой галочки каждый запуск начинается с выключенного пресета.',
+    en: 'The preset comes back on by itself each time the app starts, if it was on. Without it every start begins with the preset off.',
+  },
   screenMonitor: {
     ru: 'На каком мониторе менять картинку. «Тот, где игра» находит его сам. Другой выбирайте, если монитор определился неверно.',
     en: 'Which monitor\'s picture changes. «The one with the game» finds it by itself. Pick another if it finds the wrong one.',

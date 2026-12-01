@@ -243,6 +243,13 @@ export function ScreenTuningPage() {
             </label>
             <SettingHelp id="screenEnable" />
           </span>
+          <span className="setting-help-with">
+            <label className="screen-switch">
+              <input type="checkbox" checked={Boolean(view?.settings.autoOn)} disabled={!view || !status?.available} onChange={(event) => void update({ autoOn: event.target.checked })} />
+              <span>{uiText('Включать при запуске')}</span>
+            </label>
+            <SettingHelp id="screenAutoOn" />
+          </span>
           <span className="screen-monitor">
             <label htmlFor={monitorId}>{uiText('Монитор')}</label>
             <SettingHelp id="screenMonitor" />

@@ -218,3 +218,12 @@ describe('report 227: the game is copied and the gamma written only when it is n
     expect(sameRamp(ours, ours.subarray(0, 256))).toBe(false)
   })
 })
+
+describe('«Включать при запуске» (owner, 02.12.2026: the preset does not come on by itself unless asked)', () => {
+  it('is off by default and kept only when the player sets it', () => {
+    expect(DEFAULT_SETTINGS.autoOn).toBe(false)
+    expect(cleanSettings({ enabled: true }).autoOn).toBe(false)
+    expect(cleanSettings({ enabled: true, autoOn: true }).autoOn).toBe(true)
+    expect(cleanSettings({ autoOn: 'yes' }).autoOn).toBe(false)
+  })
+})
