@@ -125,7 +125,7 @@ export function QuestSheetObjectives({ questId, sheet, trader, onEditPoint, onTo
                         </span>
                         {objective.target && onCount ? <ObjectiveCounter text={uiText(objective.item ?? objective.text)} current={objective.current ?? 0} target={objective.target} onCount={(value) => onCount(objective.id, value)} />
                           : objective.target && objective.current ? <span className="sheet-objective-counter is-read"><strong>{objective.current}/{objective.target}</strong></span> : null}
-                        {own.length > 0 && <button type="button" className="sheet-objective-photos" data-testid="sheet-objective-photos" title={uiText('Фото места')} aria-label={`${uiText('Фото места')}: ${own.length}`} onClick={() => photos.view(own)}><Camera size={10} aria-hidden="true" />{own.length}</button>}
+                        {own.length > 0 && <button type="button" className="sheet-objective-photos" data-testid="sheet-objective-photos" title={uiText('Фото места')} aria-label={`${uiText('Фото места')}: ${own.length}`} onClick={() => photos.view(own)}><Camera size={16} aria-hidden="true" />{own.length}</button>}
                       </span>
                       {objective.hints?.map((hint) => <PointHintLine key={hint.markerId} hint={hint} onEdit={onEditPoint ? () => onEditPoint(hint.markerId) : undefined} />)}
                     </span>

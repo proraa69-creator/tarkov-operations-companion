@@ -9,6 +9,10 @@
 .quest-guide-photo span { padding: 0 8px 7px; font-size: 11.5px; line-height: 1.35; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 /* The camera on a line with its own photos opens them full size. */
 .sheet-objective-photos { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 4px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--brass); font: inherit; font-size: 10.5px; line-height: 1.5; vertical-align: 1px; cursor: pointer; }
+/* As big as the tick and the pin beside it (report 278, owner 01.12.2026: «маленькая кнопочка справа… в 2 раза больше… как галочка… и
+   кнопка местоположения»): 30 px high, the camera as big as the pin. */
+.sheet-objective-photos { gap: 5px; height: 30px; padding: 0 9px; border-color: color-mix(in srgb, var(--brass) 55%, var(--line-strong)); border-radius: 7px; font-size: 13px; font-weight: 700; line-height: 1; vertical-align: middle; }
+.sheet-objective-photos:hover, .sheet-objective-photos:focus-visible { border-color: var(--brass); background: rgb(255 255 255 / 6%); }
 :root[data-layout="mobile"] .quest-guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* The place's photo in its point's card on the map, small (MarkerPlacePhoto; report 167). */
 /* Small (owner, 15.11.2026: «чуть-чуть меньше», then «ещё меньше, почти в 2 раза»): 110 × 62. */
