@@ -44,7 +44,7 @@ html { background: #0d1110 }
    season (public/startup-intro.js sets data-startup-ny in December and up to 14 January). */
 .si-hat, .si-grenades { display: none }
 /* worn: the fur lies on the patch's top edge, the hat a little to the side and wide (owner, 01.12.2026: «пореалистичнее одета… на бок, только более широкую») */
-[data-startup-ny] .si-hat { display: block; position: absolute; left: -10%; top: -64%; width: 128%; z-index: 3; overflow: visible; transform: rotate(9deg); transform-origin: 40% 85%; animation: si-hat .5s var(--si-out) 1.2s both }
+[data-startup-ny] .si-hat { display: block; position: absolute; left: -16%; top: -86%; width: 122%; max-width: none; z-index: 3; transform: rotate(6deg); transform-origin: 40% 85%; animation: si-hat .5s var(--si-out) 1.2s both }
 /* 1em is a unit of the box over the name (240 units wide, 1 px on the PC) */
 [data-startup-ny] .si-grenades { display: block; position: absolute; left: 4%; top: -455%; width: 146%; height: 455%; font-size: calc(var(--si-nh) * .03023); animation: si-drop .7s var(--si-out) 1.35s both }
 .si-g { position: absolute; top: 0 }
@@ -53,8 +53,12 @@ html { background: #0d1110 }
 .si-link { position: absolute; left: -6em; top: -1em; width: 12em; height: 16em; overflow: visible }
 /* the grenades a little brighter than the game's dark pictures; no glow round them (owner, 01.12.2026) */
 .si-grenade { position: absolute; display: block; max-width: none; filter: brightness(1.15) }
+/* the sun's glint, cut to the grenade's own shape, sliding as it swings */
+.si-glint { position: absolute; display: block; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; mix-blend-mode: screen }
+.si-glint > i { position: absolute; display: block; width: 95%; aspect-ratio: 1; margin: -47.5% 0 0 -47.5%;
+  background: radial-gradient(circle, #fffdf4 0 4%, rgb(255 246 222 / 80%) 9%, rgb(255 240 210 / 34%) 20%, rgb(255 238 205 / 10%) 34%, rgb(255 238 205 / 0) 48%) }
 [data-startup-ny] .si-l.si-os path { fill: #e0a43c }
-@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(-6deg) } to { opacity: 1; transform: rotate(9deg) } }
+@keyframes si-hat { from { opacity: 0; transform: translateY(-40%) rotate(-6deg) } to { opacity: 1; transform: rotate(6deg) } }
 @keyframes si-drop { from { opacity: 0; transform: translateY(-30%) } to { opacity: 1; transform: none } }
 .si-mk { position: relative; flex: none; width: var(--si-t); height: var(--si-t); animation: si-thud .36s var(--si-out) .98s both }
 .si-tile { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: si-tile .38s var(--si-out) .5s both }

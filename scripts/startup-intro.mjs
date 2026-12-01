@@ -154,12 +154,15 @@ const topo = await readFile('build/brand/intro-topo.webp')
 // The swinging is worked out here, once, as a damped chain moved by a soft wind of its own for each grenade, and written as keyframes:
 // the screen's compositor plays them while the app's code loads, nothing runs on the page for it. Drawn always, shown only in the
 // season (public/startup-intro.js data-startup-ny), so the markup stays one file.
-const HAT = '<svg class="si-hat" viewBox="0 0 170 112"><defs><radialGradient id="si-hat-red" cx="38%" cy="34%" r="78%"><stop offset="0" stop-color="#e8423c"/><stop offset=".55" stop-color="#b61d1f"/><stop offset="1" stop-color="#6e0d10"/></radialGradient><linearGradient id="si-hat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ecebe6"/><stop offset="1" stop-color="#bdbab2"/></linearGradient><radialGradient id="si-hat-pom" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e6e4de"/><stop offset="1" stop-color="#a9a69e"/></radialGradient><filter id="si-hat-fluff" x="-10%" y="-20%" width="120%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter><filter id="si-hat-soft"><feGaussianBlur stdDeviation="1.4"/></filter></defs><path d="M18 86C22 52 44 20 80 12C112 6 140 20 152 48C157 59 158 68 155 78C150 70 143 62 133 56C121 50 111 56 105 66C100 74 98 82 97 90Z" fill="url(#si-hat-red)"/><path d="M58 28C70 46 78 66 80 88" stroke="#5c0a0d" stroke-opacity=".45" stroke-width="5" fill="none" filter="url(#si-hat-soft)"/><path d="M118 20C130 30 138 44 140 58" stroke="#5c0a0d" stroke-opacity=".4" stroke-width="4" fill="none" filter="url(#si-hat-soft)"/><path d="M108 60C118 52 132 56 146 70" stroke="#4a0709" stroke-opacity=".5" stroke-width="3" fill="none" filter="url(#si-hat-soft)"/><path d="M36 44C50 30 66 22 84 18" stroke="#ff8a7a" stroke-opacity=".35" stroke-width="4" fill="none" filter="url(#si-hat-soft)"/><g filter="url(#si-hat-fluff)"><path d="M8 80C30 70 70 68 104 76C112 78 118 82 120 88C121 96 114 102 104 101C72 96 40 96 16 101C6 103 0 97 1 90C2 85 4 82 8 80Z" fill="url(#si-hat-fur)"/><circle cx="154" cy="86" r="13" fill="url(#si-hat-pom)"/></g><path d="M10 96C38 91 74 91 108 96" stroke="#9e9b93" stroke-opacity=".5" stroke-width="2" fill="none" filter="url(#si-hat-soft)"/></svg>'
+// The hat: a 3D model rendered once (scripts/textures/intro-hat.html: velvet with its sheen, fur by shells; owner, 01.12.2026: «шапку
+// сделай еще реалистичнее… HD… гиперреализм»).
+const hatPicture = await readFile('build/brand/intro-hat.webp')
+const HAT = `<img class="si-hat" src="data:image/webp;base64,${hatPicture.toString('base64')}" alt="" draggable="false" decoding="sync">`
 /** Each grenade: its picture, the top of its pin's ring in it (px of the 256 px high picture), where its thread hangs, how long it is. */
 const GRENADES = [
-  { file: 'f1', ringX: 71, ringY: 20, x: 30, thread: 18, seed: 11 },
-  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 118, thread: 40, seed: 29 },
-  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: 200, thread: 6, seed: 47 },
+  { file: 'f1', ringX: 71, ringY: 20, x: 30, thread: 18, seed: 11, glint: [40, 60] },
+  { file: 'rgn', ringX: 58.2, ringY: 4.9, x: 118, thread: 40, seed: 29, glint: [42, 70] },
+  { file: 'rgo', ringX: 64.3, ringY: 4.3, x: 200, thread: 6, seed: 47, glint: [42, 72] },
 ]
 /** In the units of the box over the name (240 wide; on the PC 1 unit is 1 px): the grenade's height and the steel ring's. */
 const GRENADE_H = 72
@@ -224,11 +227,16 @@ const grenadeParts = await Promise.all(GRENADES.map(async (grenade, i) => {
     keyframes(`si-g1-${i}`, frames.map((frame) => frame[1]), (deg) => `rotate(${deg}deg)`),
     keyframes(`si-g2-${i}`, frames.map((frame) => frame[2]), (deg) => `rotate(${deg}deg)`),
     keyframes(`si-lt-${i}`, turn, (x) => `scaleX(${x})`),
+    // the sun stays where it is while the grenade swings: its glint slides the other way over the round body (owner, 01.12.2026:
+    // «поверхность должна отсвечивать… чтобы был виден объем гранаты… блики от солнца»)
+    keyframes(`si-gl-${i}`, frames.map((frame) => frame[0] + frame[1] + frame[2]), (deg) => `translate(${(-2.4 * deg).toFixed(2)}%,${(0.6 * deg).toFixed(2)}%)`),
   ].join('')
   const run = (name) => `animation:${name} ${SWING_S}s linear infinite`
+  const box = `left:-${+(grenade.ringX * scale).toFixed(2)}em;top:-${+(grenade.ringY * scale).toFixed(2)}em;width:${+(width * scale).toFixed(2)}em;height:${GRENADE_H}em`
   const markup = `<div class="si-g" style="left:${grenade.x}em"><div class="si-g0 si-swing" style="${run(`si-g0-${i}`)}"><i class="si-thread" style="height:${grenade.thread}em"></i>`
     + `<div class="si-g1 si-swing" style="top:${grenade.thread}em;${run(`si-g1-${i}`)}"><svg class="si-link si-swing" style="${run(`si-lt-${i}`)}" viewBox="-6 -1 12 16"><defs><linearGradient id="si-steel-${i}" x1="0" x2="1"><stop offset="0" stop-color="#8b9196"/><stop offset=".45" stop-color="#eef2f4"/><stop offset="1" stop-color="#5d6367"/></linearGradient></defs><ellipse cx="0" cy="6.8" rx="4.4" ry="6.8" fill="none" stroke="url(#si-steel-${i})" stroke-width="1.5"/></svg>`
-    + `<div class="si-g2 si-swing" style="top:${LINK_H}em;${run(`si-g2-${i}`)}"><img class="si-grenade" src="data:image/webp;base64,${picture.toString('base64')}" alt="" draggable="false" decoding="sync" style="left:-${+(grenade.ringX * scale).toFixed(2)}em;top:-${+(grenade.ringY * scale).toFixed(2)}em;width:${+(width * scale).toFixed(2)}em;height:${GRENADE_H}em"></div></div></div></div>`
+    + `<div class="si-g2 si-swing" style="top:${LINK_H}em;${run(`si-g2-${i}`)}"><img class="si-grenade" src="data:image/webp;base64,${picture.toString('base64')}" alt="" draggable="false" decoding="sync" style="${box}">`
+    + `<i class="si-glint" style="${box};-webkit-mask-image:url(data:image/webp;base64,${picture.toString('base64')});mask-image:url(data:image/webp;base64,${picture.toString('base64')})"><i class="si-swing" style="left:${grenade.glint[0]}%;top:${grenade.glint[1]}%;${run(`si-gl-${i}`)}"></i></i></div></div></div></div>`
   return { style, markup }
 }))
 const GRENADES_HTML = `<div class="si-grenades"><style>${grenadeParts.map((part) => part.style).join('')}</style>${grenadeParts.map((part) => part.markup).join('')}</div>`
