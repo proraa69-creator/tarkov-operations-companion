@@ -1703,3 +1703,5 @@ a.quest-stage:hover { color: var(--text); }
 .map-locked-key .map-locked-chevron { margin-left: auto; color: var(--text-dim); transition: rotate .2s ease; }
 .map-locked-key[aria-expanded="true"] .map-locked-chevron { rotate: 180deg; }
 .map-locked-tier { position: static !important; flex: none; }
+/* «Драгоценности» point: what may lie there, with prices (src/maps/SpotLoot.tsx). */
+.spot-loot-price { color: #d8c48a; font-size: 10px; font-weight: 700; white-space: nowrap; }
