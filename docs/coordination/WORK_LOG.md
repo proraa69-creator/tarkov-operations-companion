@@ -13059,3 +13059,19 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Тесты: gameShotArea 3/3, extractsReader + StoryScreenScanner 31/31, typecheck чисто. Падения `npx vitest run electron` —
   только окружение (нет зависимостей server/, путь /tmp в тестах обновлений), файлы не связаны с правкой.
 - Риск: не доказано, что у игрока два монитора; ответ игроку с вопросом и обходом — у владельца.
+
+## 2026-12-02 — Claude: 0.6.0.363 собран целиком (владелец: «выпускай все вместе»)
+
+- В ветку `claude/intro-quality` влиты: `claude/map-valuable-icons` (значки ценностей, 45d5db3e), `claude/client-support-quests`
+  (сканер квестов снимает окно игры, f524d9dd), `claude/story-fix` (0bfa0828: «Борей» — вышка одним этапом с набором
+  инструментов, пересчёт сохранённого прогресса src/data/storyStageRemap.ts, схема профиля 6→7, id `story-boreas-N#1`;
+  ключ от времянки Решалы; зелёная ракета из целей этапа), карточки контейнеров (src/maps/ContainerLoot.tsx,
+  scripts/spt/container-loot.mjs → src/data/containerLoot.json, ключ схрона Штурмана), пресеты экрана не включаются сами
+  («Включать при запуске», electron/screenTuning), QR-код «Орбиты» на чёрном с хаки (src/components/QrCode.tsx; сайт —
+  тот же QR вместо LoginQr), «Сезон» на телефоне в рамке (mobile.css).
+- Новости — в редакции владельца (6 пунктов, 11 языков); история — 4 строки.
+- Тесты: интерфейс/данные/сайт 2511/2512 (SupportButtons прошёл отдельно), typecheck приложения и сайта чисто. Полный
+  прогон на Windows: таймауты под нагрузкой и оконные (appVersion, AdminPanelPage читает исходник с CRLF) — шлюз на Linux.
+- Риски: `quest-mirror` и серверные `questPointOverrides`/`questTextOverrides` по номеру этапа «Борея» не пересчитываются;
+  старые версии прочтут `story-boreas-N#1` как неизвестный этап. QR сайта в dev-сервере вне корня проекта не видел
+  картинок (fs.allow) — в сборке они в бандле.
