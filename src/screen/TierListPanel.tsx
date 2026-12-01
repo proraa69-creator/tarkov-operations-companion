@@ -29,7 +29,7 @@ import { itemBarterUses, itemQuestUses } from './itemUses'
 import { ItemNeedsList } from './ItemNeedsList'
 import { formatPrice, timeAgo } from '../shared/format'
 import {
-  ammoTierRows, BACKPACK_STEPS, GEAR_GROUPS, BY_WHOLE_PRICE, LEVEL_GROUPS, gearTierRows, HEADSET_STEPS, helmetsBlocking, helmetWorn, isFigurine,
+  ammoTierRows, BACKPACK_STEPS, caliberOptions, GEAR_GROUPS, BY_WHOLE_PRICE, LEVEL_GROUPS, gearTierRows, HEADSET_STEPS, helmetsBlocking, helmetWorn, isFigurine,
   foodTierRows, mobilityPenalty, ricochetLevel, slotTierRows, tilePictures, TIERS, type FoodStats,
   type PriceCategory, type TierRow, type VisorPosition,
 } from './tierLists'
@@ -227,6 +227,9 @@ export function TierListPanel() {
   // Owner, 05.11.2026: «не нужно писать цену за слот… за какую цену сколько энергии получает человек и воды то же самое».
   const [foodBasis, setFoodBasis] = useState<FoodBasis>('energy')
   const [query, setQuery] = useState('')
+  // Report 272 (owner, 01.12.2026): «кнопка фильтр по калибру… выбираешь калибр, и у тебя показывает тир-лист именно этого
+  // калибра… По умолчанию включены все калибры». Weapons and ammo only; '' is «Все калибры».
+  const [caliber, setCaliber] = useState('')
   const [expanded, setExpanded] = useState<string[]>([])
   const [missing, setMissing] = useState<ReadonlySet<string>>(() => new Set())
   // Helmets whose visor the player raised (helmetVisors.ts); the rest have it down, as the list ranks them.
@@ -271,8 +274,16 @@ export function TierListPanel() {
     : byStats && group ? gearTierRows(pictured, raidMode, group, gearIndex) : slotTierRows(pictured, raidMode, category),
   [byFood, byStats, category, foodBasis, foodIndex, gearIndex, group, isAmmo, missing, pictured, raidMode, rounds])
   const helmets = useMemo(() => byStats && group === 'headphones' ? gearTierRows(items, raidMode, 'helmet', gearIndex) : [], [byStats, group, items, gearIndex, raidMode])
+  const byCaliber = isAmmo || category === 'weapons'
+  // A weapon's caliber from «Сборка оружия»'s catalogue (the same ids), else the item's own.
+  const gunCalibers = useMemo(() => new Map((guns.data?.weapons ?? []).map((weapon) => [weapon.id, weapon.caliber])), [guns.data])
+  const caliberOf = useCallback((row: TierRow) => (row.ammo ? row.ammo.caliber : gunCalibers.get(row.item.id) ?? row.item.caliber) || '', [gunCalibers])
+  const calibers = useMemo(() => byCaliber ? caliberOptions(rows.map(caliberOf)) : [], [byCaliber, caliberOf, rows])
+  // A caliber picked on the other list that this one has not: all of them.
+  const pickedCaliber = byCaliber && calibers.includes(caliber) ? caliber : ''
   const terms = searchTerms(query)
-  const shown = terms.length ? rows.filter(({ item }) => matchesSearchTerms(terms, uiText(item.name), item.name, item.shortName)) : rows
+  const ofCaliber = pickedCaliber ? rows.filter((row) => caliberOf(row) === pickedCaliber) : rows
+  const shown = terms.length ? ofCaliber.filter(({ item }) => matchesSearchTerms(terms, uiText(item.name), item.name, item.shortName)) : ofCaliber
   const loading = ((byStats && !catalogHasGear) || byFood) && !extras && !failed
   const pricesAt = live?.updatedAt ?? updatedAt
 
@@ -434,6 +445,10 @@ export function TierListPanel() {
           <button type="button" className={basis === 'stats' ? 'active' : ''} onClick={() => setBasis('stats')}>{uiText('По характеристикам')}</button>
           <button type="button" className={basis === 'price' ? 'active' : ''} onClick={() => setBasis('price')}>{uiText('По цене за слот')}</button>
         </div>}
+        {byCaliber && calibers.length > 1 && <select className="select tier-caliber" aria-label={uiText('Калибр')} value={pickedCaliber} onChange={(event) => setCaliber(event.target.value)}>
+          <option value="">{uiText('Все калибры')}</option>
+          {calibers.map((entry) => <option key={entry} value={entry}>{caliberLabel(entry)}</option>)}
+        </select>}
         <label className="tier-search"><Search aria-hidden="true" /><input className="input" value={query} placeholder={uiText('Найти предмет…')} onChange={(event) => setQuery(event.target.value)} /></label>
       </div>
       {loading && <p className="tier-note">{uiText('Загружаем свойства предметов…')}</p>}
@@ -441,7 +456,7 @@ export function TierListPanel() {
       <div className="tier-board">
         {TIERS.map((tier, index) => {
           const inTier = shown.filter((row) => row.tier === tier)
-          const key = `${category}-${byStats ? 'stats' : 'price'}-${tier}`
+          const key = `${category}-${byStats ? 'stats' : 'price'}-${pickedCaliber}-${tier}`
           const open = expanded.includes(key)
           const tiles = open ? inTier : inTier.slice(0, TIER_LIMIT)
           return (

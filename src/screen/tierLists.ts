@@ -1,6 +1,6 @@
 import type { GearStats, Item, RaidMode } from '../domain/types'
 import { displayPrice } from '../domain/itemPrices'
-import type { AmmoStats } from '../arsenal/ammoSource'
+import { caliberLabel, type AmmoStats } from '../arsenal/ammoSource'
 import { usesDataGateway } from '../data/tarkovApi'
 
 /**
@@ -381,4 +381,10 @@ export function gearTierRows(items: readonly Item[], mode: RaidMode, group: Gear
 export function helmetsBlocking(headset: GearStats, helmets: readonly TierRow[]): number {
   const conflicts = new Set(headset.conflictingIds ?? [])
   return helmets.filter((row) => conflicts.has(row.item.id) || row.gear?.blocksHeadset).length
+}
+/** The calibers of a list for its «Калибр» filter: the most common first, then by name; none for an item without one. */
+export function caliberOptions(calibers: readonly string[]) {
+  const counts = new Map<string, number>()
+  for (const caliber of calibers) if (caliber) counts.set(caliber, (counts.get(caliber) ?? 0) + 1)
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || caliberLabel(a[0]).localeCompare(caliberLabel(b[0]))).map(([caliber]) => caliber)
 }

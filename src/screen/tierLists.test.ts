@@ -3,7 +3,7 @@ import type { GearStats, Item, RaidMode } from '../domain/types'
 import { gearStatsIndex, gearStatsOf, stackSizeIndex } from '../data/gearStats'
 import { setDataRouteForTests } from '../data/tarkovApi'
 import type { AmmoStats } from '../arsenal/ammoSource'
-import { itemTier, ammoTierRows, armorScore, ARMOR_STEPS, gearTierRows, headsetScore, helmetsBlocking, helmetWorn, isFigurine, marketPrice, pricePerSlot, protectionLevel, ricochetLevel, shareTiers, slotTierRows, tierOf, tilePictures, foodStatsIndex, foodTierRows } from './tierLists'
+import { caliberOptions, itemTier, ammoTierRows, armorScore, ARMOR_STEPS, gearTierRows, headsetScore, helmetsBlocking, helmetWorn, isFigurine, marketPrice, pricePerSlot, protectionLevel, ricochetLevel, shareTiers, slotTierRows, tierOf, tilePictures, foodStatsIndex, foodTierRows } from './tierLists'
 
 const MATERIALS = { Aramid: { destructibility: 0.1875 }, Ceramic: { destructibility: 0.6 } }
 
@@ -325,5 +325,14 @@ describe('report 260: the card ranks an item as the list it stands in', () => {
     expect(itemTier([tin], 'pvp', 'tin', { food: new Map([['tin', { energy: 50, hydration: 0 }]]) })).toBe('S')
     const round = item('m995', { types: ['ammo'], iconUrl: 'https://x/m995.webp', flea: { pvp: 900 } })
     expect(itemTier([round], 'pvp', 'm995')).toBeUndefined()
+  })
+})
+
+// Report 272 (owner, 01.12.2026): the tier list of weapons and ammo of one caliber
+describe('caliberOptions', () => {
+  it('lists each caliber once, the most common first, then by name, without the items that have none', () => {
+    expect(caliberOptions(['Caliber762x39', 'Caliber556x45NATO', '', 'Caliber762x39', 'Caliber545x39', 'Caliber556x45NATO', 'Caliber762x39']))
+      .toEqual(['Caliber762x39', 'Caliber556x45NATO', 'Caliber545x39'])
+    expect(caliberOptions(['', ''])).toEqual([])
   })
 })
