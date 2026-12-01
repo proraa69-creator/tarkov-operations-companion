@@ -29,6 +29,7 @@ const NEED_ITEMS: Record<string, Array<{ ids: string[]; purpose: RaidRequirement
     { ids: ['5780cf7f2459777de4559322', '63a3a93f8a56922e82001f5d', '5d80c60f86f77440373c4ece', '5ede7a8229445733cb4c18e2', '5d80c62a86f7744036212b3f'], purpose: 'key' },
   ],
   'Toolset': [{ ids: ['590c2e1186f77425357b6124'], purpose: 'use' }],
+  'Reshala\'s bunkhouse key': [{ ids: ['68e95f4fa4a577e907015787'], purpose: 'key' }],
   'Secure Flash drive': [{ ids: ['590c621186f774138d11ea29'], purpose: 'place' }],
   'Dorm room 110 key': [{ ids: ['59136e1e86f774432f15d133'], purpose: 'key' }],
   'Zmeisky 3 apartment key': [{ ids: ['68e960db934bf7b02d005dab'], purpose: 'key' }],
@@ -79,8 +80,11 @@ export function storyStageRaidNeeds(quest: Quest, stageIndex: number, catalog: R
   if (seed?.needs) {
     for (const need of NEED_ITEMS[seed.needs] ?? []) for (const id of need.ids) add(id, need.purpose, stageMaps, 1, need.ids.length)
   }
-  const colour = seed ? /\b(yellow|green|red)\b[^.]*signal flare/i.exec(seed.en)?.[1]?.toLowerCase() : undefined
-  if (colour) for (const id of FLARES[colour]!) add(id, 'signal', stageMaps, 1, 2)
+  // A flare the stage names, or one of its goals («Bring a green RSP signal flare» of «Борей»'s hovercraft and icebreaker
+  // stages): optional with an optional goal.
+  const flareOf = (text: string) => /\b(yellow|green|red)\b[^.]*signal flare/i.exec(text)?.[1]?.toLowerCase()
+  const flares = seed ? [{ colour: flareOf(seed.en), optional: false }, ...(seed.steps ?? []).filter((step) => !step.shown).map((step) => ({ colour: flareOf(step.en), optional: Boolean(step.optional) }))] : []
+  for (const { colour, optional } of flares) if (colour) for (const id of FLARES[colour]!) add(id, 'signal', stageMaps, 1, 2, optional || undefined)
   return { requirements, items }
 }
 

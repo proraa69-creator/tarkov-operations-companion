@@ -27,6 +27,7 @@ import { latestTime, type ManualMark, type QuestObservation } from '../quests/qu
 import { announceLogEpochChange } from './logEpoch'
 import { afterModeReset, type ModeResetReason } from './modeReset'
 import type { StoryProgressRecord } from '../sync/storyRecords'
+import { newStoryManualChapter } from '../data/storyStageRemap'
 import type { ParsedTaskEvent } from '../import/logParser'
 import { applyScreenScanProgress, type ScreenScanMatch } from '../import/screenScanSync'
 import { clearAllFoundDocuments } from '../progression/foundDocuments'
@@ -301,7 +302,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       const record = { taskId: questId, status: change.status, source: 'screen-scan' as const, updatedAt: at, currentStageIndex: change.stageIndex }
       const next = withLayer(current, selectedMode, 'story', { ...layers.story, [questId]: record })
       const manual = current.storyManual ?? { chapters: {}, choices: {} }
-      const chapter = manual.chapters[questId] ?? { marks: {} }
+      const chapter = manual.chapters[questId] ?? newStoryManualChapter(questId)
       // A stage the player went back from is not done any more (owner, 06.11.2026: «Они должны сбрасываться»): nothing stays
       // ticked beyond the stage he stands on. The one he came back to keeps its own ticks, for him to correct.
       const marks = change.status === 'active'
@@ -313,9 +314,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setStoryMark: (selectedMode, questId, stageIndex, goal, value) => updateActive((profile) => {
       const current = profile.modes[selectedMode]
       const manual = current.storyManual ?? { chapters: {}, choices: {} }
-      const chapter = manual.chapters[questId] ?? { marks: {} }
+      const chapter = manual.chapters[questId] ?? newStoryManualChapter(questId)
       const stage = String(stageIndex)
-      const storyManual = { ...manual, chapters: { ...manual.chapters, [questId]: { marks: { ...chapter.marks, [stage]: { ...chapter.marks[stage], [goal]: value } } } } }
+      const storyManual = { ...manual, chapters: { ...manual.chapters, [questId]: { ...chapter, marks: { ...chapter.marks, [stage]: { ...chapter.marks[stage], [goal]: value } } } } }
       return { ...profile, updatedAt: new Date().toISOString(), modes: { ...profile.modes, [selectedMode]: { ...current, storyManual } } }
     }),
     setStoryChoice: (selectedMode, question, option) => updateActive((profile) => {

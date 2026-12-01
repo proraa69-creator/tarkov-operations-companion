@@ -105,7 +105,7 @@ describe('story chapter data (seeds + the full guide)', () => {
     expect(ticket.stages[46]).toMatchObject({ en: 'Agree to find dirt on TerraGroup for Mr. Kerman', branch: 'If you accept Mr. Kerman\'s offer and agree to find evidence on TerraGroup' })
     expect(ticket.stages[84]).toMatchObject({ en: 'Ask the traders how to leave Tarkov', branch: 'If you accept Mr. Kerman\'s offer and refuse to find evidence on TerraGroup' })
     const boreas = STORY_CHAPTER_SEEDS.find((chapter) => chapter.id === 'boreas')!
-    expect(boreas.stages[29]).toMatchObject({ en: 'Arrive at the icebreaker' })
-    expect(boreas.stages[29].branch).toBeUndefined()
+    expect(boreas.stages[28]).toMatchObject({ en: 'Arrive at the icebreaker' })
+    expect(boreas.stages[28].branch).toBeUndefined()
   })
 })

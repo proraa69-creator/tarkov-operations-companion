@@ -47,7 +47,8 @@ export interface TaskRequirement {
  * no reading has: chapter → stage → goal → its mark (data/storyRoutes.ts, progression/storyStageGoals.ts), and the answers that choose a route.
  */
 export interface StoryManual {
-  chapters: Record<string, { marks: Record<string, Record<string, number>> }>
+  /** `layout`: the chapter's stage layout the marks were made in (src/data/storyStageRemap.ts); none: the first one. */
+  chapters: Record<string, { marks: Record<string, Record<string, number>>; layout?: number }>
   choices: Record<string, string>
 }
 
@@ -278,7 +279,7 @@ export interface TableSyncState {
 }
 
 export interface LocalProfile {
-  schemaVersion: 6
+  schemaVersion: 7
   id: string
   displayName: string
   createdAt: string

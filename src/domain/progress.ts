@@ -3,6 +3,7 @@ import { MAX_LOCAL_EVENTS, normalizeObjective } from '../progression/objectivePr
 import { levelReachable } from '../profile/levelExperience'
 import { commitQuestInputs, inputsFromRecords, inputsOf, renameInputKeys, STORY_IDS } from '../quests/questInputs'
 import { emptyQuestInputs, isStoryRecord, type QuestInputLayers } from '../quests/questEngine'
+import { remapStoryManual, remapStoryRecords } from '../data/storyStageRemap'
 
 /**
  * A Tasks-table reading of a trader quest (owner, 15.10.2026: «сканирование экрана только для пве режима и для сюжетных
@@ -12,8 +13,12 @@ export function isTasksTableRecord(record: TaskProgressRecord) {
   return record.source === 'screen-scan' && !isStoryRecord(record, STORY_IDS)
 }
 
-/** v6 adds objective progress, progress events and objective conflicts per mode (v5 data is kept as is). */
-export const PROFILE_SCHEMA_VERSION = 6 as const
+/**
+ * v6 adds objective progress, progress events and objective conflicts per mode (v5 data is kept as is).
+ * v7: story stages saved in a chapter's old stage layout are moved to the current one (src/data/storyStageRemap.ts: «Борей»'s
+ * two stages at the cellular tower became one, 02.12.2026).
+ */
+export const PROFILE_SCHEMA_VERSION = 7 as const
 
 export function createModeProgress(): ModeProgress {
   return {
@@ -303,9 +308,11 @@ export function migrateProfile(input: unknown): LocalProfile | null {
   // v4 and older filled quests from screen OCR and from a log parser that could mix modes;
   // v5 rebuilds every mode from the per-mode log timeline, keeping only manual edits.
   const dropUntrusted = (candidate.schemaVersion ?? 0) < 5
+  // Before v7 the story stages were saved in the chapters' old stage layouts.
+  const oldStoryLayout = (candidate.schemaVersion ?? 0) < 7
   const normalizeMode = (mode: RaidMode): ModeProgress => {
     const saved = candidate.modes?.[mode]
-    const taskProgress = { ...(saved?.taskProgress ?? {}) }
+    const taskProgress = { ...(oldStoryLayout ? remapStoryRecords(saved?.taskProgress ?? {}) : saved?.taskProgress ?? {}) }
     for (const [taskId, record] of Object.entries(taskProgress)) {
       if (dropUntrusted && ['screen-scan', 'inferred', 'eft-log'].includes(record.source)) delete taskProgress[taskId]
       // Confirmed trader-task scans survive restart; inferred chains remain untrusted.
@@ -329,6 +336,8 @@ export function migrateProfile(input: unknown): LocalProfile | null {
       progressEvents: sanitizeEvents(saved?.progressEvents, mode),
       objectiveConflicts: sanitizeConflicts(saved?.objectiveConflicts),
     }
+    // Hand marks carry their own layout: moved whatever the profile's version (a no-op once they are in the current one).
+    if (saved?.storyManual) migrated.storyManual = remapStoryManual(saved.storyManual)
     delete migrated.questInputs
     // 0.6.0.40/41's floor at a reset press: a pending marker now, and the floors the press wrote go — the logs before it
     // count again until the game's own reset shows in them (owner, 15.10.2026).
@@ -342,7 +351,8 @@ export function migrateProfile(input: unknown): LocalProfile | null {
     }
     // The quest-state engine (src/quests/questEngine.ts): its layers, built once from the records of an older profile;
     // the Tasks table counts in every mode. `taskProgress` becomes the engine's output.
-    const layers = sanitizeInputs(saved?.questInputs) ?? inputsFromRecords(taskProgress, mode)
+    const savedLayers = sanitizeInputs(saved?.questInputs)
+    const layers = savedLayers ? (oldStoryLayout ? remapStoryLayers(savedLayers) : savedLayers) : inputsFromRecords(taskProgress, mode)
     return commitQuestInputs(migrated, mode, layers)
   }
   return {
@@ -361,6 +371,17 @@ function updateMode(profile: LocalProfile, mode: RaidMode, patch: Partial<ModePr
     ...profile,
     updatedAt,
     modes: { ...profile.modes, [mode]: { ...profile.modes[mode], ...patch } },
+  }
+}
+
+/** The engine's layers that hold story stages, in the chapters' current stage layouts. */
+function remapStoryLayers(layers: QuestInputLayers): QuestInputLayers {
+  return {
+    ...layers,
+    table: remapStoryRecords(layers.table),
+    story: remapStoryRecords(layers.story),
+    legacy: remapStoryRecords(layers.legacy),
+    ...(layers.mirror ? { mirror: remapStoryRecords(layers.mirror) } : {}),
   }
 }
 
