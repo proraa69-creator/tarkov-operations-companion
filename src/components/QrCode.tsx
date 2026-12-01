@@ -18,9 +18,12 @@ const LOADING_MS = 1300
  * - `orbit`: «крутятся все хаотично… вокруг эмблемы… с разной скоростью… с разным радиусом… как космический мусор», then each flies
  *   to its place and becomes a dot;
  * - `vortex`: the items spiral into the emblem; then it bursts them out, each to its dot;
- * - `radar`: a beam sweeps round the plate, items blip where it passed; the code comes in behind the beam.
+ * - `radar`: a beam sweeps round the plate, items blip where it passed; the code comes in behind the beam;
+ * - `galaxy`: the items on the arms of a slowly turning spiral round the emblem, then spread to their places;
+ * - `inflow`: items keep flying in from every side to the emblem; then they come in from the rim, each to its place;
+ * - `bounce`: items bouncing about the plate like billiard balls, then each goes to its place.
  */
-export type QrMotion = 'rain' | 'orbit' | 'vortex' | 'radar'
+export type QrMotion = 'rain' | 'orbit' | 'vortex' | 'radar' | 'galaxy' | 'inflow' | 'bounce'
 
 const pct = (value: number, side: number) => `${+(value / side * 100).toFixed(3)}%`
 /** One item of the sprite as a box's background. */
@@ -67,12 +70,27 @@ export function QrCode({ value, size = 216, label, palette = 'sand', motion = 'r
       return { item, delay: Math.round(chance(index, seed, 3) * 420 + distance * 9), from: [(centre + Math.cos(angle) * radius - d.x - 0.5) / 1.7, (centre + Math.sin(angle) * radius - d.y - 0.5) / 1.7], spin: Math.round((chance(index, seed, 4) - 0.5) * 540) }
     }
     if (motion === 'vortex') return { item, delay: Math.round(distance * 16), from: [-dx / 1.7, -dy / 1.7], spin: 360 }
+    if (motion === 'galaxy') {
+      // from a point of a spiral arm
+      const arm = Math.floor(chance(index, seed, 5) * 3), along = chance(index, seed, 6)
+      const angle = arm * (Math.PI * 2 / 3) + along * 4.2, radius = 3.5 + along * (centre - 4)
+      return { item, delay: Math.round(along * 520), from: [(centre + Math.cos(angle) * radius - d.x - 0.5) / 1.7, (centre + Math.sin(angle) * radius - d.y - 0.5) / 1.7], spin: Math.round(along * 360) }
+    }
+    if (motion === 'inflow') {
+      // from beyond the rim, straight in
+      const far = centre * 1.5 / (distance || 1)
+      return { item, delay: Math.round(chance(index, seed, 7) * 380), from: [dx * far / 1.7, dy * far / 1.7], spin: Math.round((chance(index, seed, 8) - 0.5) * 300) }
+    }
+    if (motion === 'bounce') {
+      // from anywhere on the plate
+      return { item, delay: Math.round(chance(index, seed, 9) * 450), from: [(chance(index, seed, 10) * side - d.x - 0.5) / 1.7, (chance(index, seed, 11) * side - d.y - 0.5) / 1.7], spin: Math.round((chance(index, seed, 12) - 0.5) * 720) }
+    }
     if (motion === 'radar') {
       const turn = (Math.atan2(dy, dx) / (Math.PI * 2) + 1.25) % 1
       return { item, delay: Math.round(turn * 900), from: [0, 0], spin: 0 }
     }
     return { item, delay: Math.round(distance * 30), from: [0, 0], spin: -12 }
-  }), [g, seed, motion, centre])
+  }), [g, seed, motion, centre, side])
   const arrivalEnd = Math.max(0, ...arrivals.map((arrival) => arrival.delay)) + 1100
   const [arrived, setArrived] = useState(false)
   useEffect(() => {
@@ -82,9 +100,9 @@ export function QrCode({ value, size = 216, label, palette = 'sand', motion = 'r
   }, [shown, quiet, arrivalEnd])
   const c = QR_PALETTES[palette]
   const dot = DOT_RADIUS * 2
-  const flies = motion === 'orbit' || motion === 'vortex'
+  const flies = motion !== 'rain' && motion !== 'radar'
   return (
-    <div className={`qr-code is-${motion}${shown ? ' is-shown' : ' is-loading'}${quiet ? ' is-quiet' : ''}`} style={{ width: size, height: size, ['--qr-plate' as string]: c.plate, ['--qr-dot' as string]: c.dot }}
+    <div className={`qr-code is-${motion}${shown ? ' is-shown' : ' is-loading'}${quiet ? ' is-quiet' : ''}${palette === 'black' || palette === 'night' ? ' is-dark' : ''}`} style={{ width: size, height: size, ['--qr-plate' as string]: c.plate, ['--qr-dot' as string]: c.dot }}
       role="img" aria-label={label} aria-busy={!shown}>
       <div className="qr-plate" />
       {!quiet && <Loading motion={motion} side={side} unit={unit} seed={seed} />}
@@ -162,6 +180,52 @@ function Loading({ motion, side, unit, seed }: { motion: QrMotion; side: number;
             </div>
           )
         })}
+      </div>
+    )
+  }
+  if (motion === 'galaxy') {
+    // three spiral arms of items, the whole disc slowly turning; each item twinkles on its own
+    return (
+      <div className="qr-loading qr-galaxy" aria-hidden="true">
+        <div className="qr-orb qr-disc" style={{ left: pct(centre, side), top: pct(centre, side) }}>
+          {Array.from({ length: 42 }, (_, index) => {
+            const arm = index % 3, along = chance(index, seed, 51)
+            const angle = arm * (Math.PI * 2 / 3) + along * 4.2, radius = (3.5 + along * (centre - 4)) * unit
+            return <b key={index} className="qr-star" style={{ ...box(Math.floor(chance(index, seed, 52) * SPRITE_ITEMS)), left: Math.cos(angle) * radius, top: Math.sin(angle) * radius, scale: `${0.55 + along * 0.6}`, animationDelay: `${-Math.round(chance(index, seed, 53) * 2000)}ms` }} />
+          })}
+        </div>
+      </div>
+    )
+  }
+  if (motion === 'inflow') {
+    // from beyond the rim straight to the emblem, again and again, from every side
+    return (
+      <div className="qr-loading qr-inflow" aria-hidden="true">
+        {Array.from({ length: 36 }, (_, index) => {
+          const t = 1300 + chance(index, seed, 61) * 1100
+          return (
+            <div key={index} className="qr-orb qr-still" style={{ left: pct(centre, side), top: pct(centre, side), rotate: `${Math.round(chance(index, seed, 62) * 360)}deg` }}>
+              <div className="qr-sink qr-pull" style={{ animationDuration: `${t}ms`, animationDelay: `${-chance(index, seed, 63) * t}ms`, ['--r' as string]: `${centre * 1.45 * unit}px` }}>
+                <b style={box(Math.floor(chance(index, seed, 64) * SPRITE_ITEMS))} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+  if (motion === 'bounce') {
+    // billiards: across and up-and-down at their own paces, so each one zigzags off the sides
+    const span = (side - 3.6 - ITEM_SIDE) * unit
+    return (
+      <div className="qr-loading qr-bounce" aria-hidden="true">
+        {Array.from({ length: 26 }, (_, index) => (
+          <div key={index} className="qr-across" style={{ ['--span' as string]: `${span}px`, animationDuration: `${1700 + chance(index, seed, 71) * 2200}ms`, animationDelay: `${-chance(index, seed, 72) * 4000}ms` }}>
+            <div className="qr-updown" style={{ ['--span' as string]: `${span}px`, animationDuration: `${1500 + chance(index, seed, 73) * 2300}ms`, animationDelay: `${-chance(index, seed, 74) * 4000}ms` }}>
+              <b style={{ ...box(Math.floor(chance(index, seed, 75) * SPRITE_ITEMS)), margin: 0 }} />
+            </div>
+          </div>
+        ))}
       </div>
     )
   }

@@ -49,3 +49,20 @@
 
 .qr-code.is-quiet .qr-dots i { opacity: 1; transform: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .qr-code .qr-dots i { opacity: 1; transform: none; animation: none; } }
+
+/* galaxy: a slowly turning disc of spiral arms, its items twinkling */
+.qr-disc { animation-duration: 14s; }
+.qr-star { position: absolute; animation: qr-twinkle 2s ease-in-out infinite alternate; }
+@keyframes qr-twinkle { from { opacity: .45; } to { opacity: 1; } }
+/* inflow: still spokes, the items pulled in along them */
+.qr-still { animation: none; }
+.qr-pull { animation-timing-function: cubic-bezier(.45, 0, .85, .5); }
+/* billiards: across and up and down at different paces, each turning back at the sides */
+.qr-across { position: absolute; left: 0; top: 0; animation: qr-across 3s linear infinite alternate; will-change: transform; }
+.qr-updown { animation: qr-updown 3s linear infinite alternate; will-change: transform; }
+.qr-bounce b { position: relative; }
+@keyframes qr-across { from { transform: translateX(0); } to { transform: translateX(var(--span)); } }
+@keyframes qr-updown { from { transform: translateY(0); } to { transform: translateY(var(--span)); } }
+/* a dark plate: the items lit a little and rimmed, so the dark ones (electronics, folders) still show */
+.qr-code.is-dark .qr-loading b { filter: brightness(1.25) drop-shadow(0 0 1px rgb(255 240 210 / 70%)); }
+.qr-code.is-dark .qr-morph i { filter: brightness(1.3); }

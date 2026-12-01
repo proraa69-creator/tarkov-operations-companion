@@ -23,6 +23,7 @@ export const QR_PALETTES = {
   ice: plate('#e1eaf3'),
   gold: plate('#eed9a0'),
   night: { plate: '#1a1f1b', dot: '#efe6d0', eye: '#c9a24a', pupil: '#efe6d0', badge: '#1a1f1b' },
+  black: { plate: '#050505', dot: '#f1e9d6', eye: '#d0a94e', pupil: '#f1e9d6', badge: '#050505' },
 } as const
 export type QrPaletteId = keyof typeof QR_PALETTES
 /** Light modules around the code, in modules (the standard asks for 4; 3 is read everywhere and looks tidier). */
