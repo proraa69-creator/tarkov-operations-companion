@@ -47,6 +47,12 @@
  *        the player hears of it and gets POINT_SUGGESTION_REWARD_DAYS (reason «Точка на карте №N», audit: bug.point).
  *        409 when the report carries no point, the point was accepted already, the report is closed, or the same point
  *        already stands on the map («При условии, что этой точки нет на карте»).
+ *   POST /v1/accounts/me/admin/bug-reports/:id/fix  { point?, itemId?, count?, text?, icon? } -> { report, days } «Добавить»
+ *        (owner, 01.12.2026; src/shared/reportFix.ts): the player's correction goes in — the proposed point on the map
+ *        (a new quest point, or the wrong one moved there), the item into the quest's «Требования рейда», the right text
+ *        into the quest, an item's point on the map under its category — with what «Скорректировать» changed. The report
+ *        closes as «Готово» and its author gets REPORT_FIX_REWARD_DAYS (audit: bug.fix; a map point: bug.point, as above).
+ *        409 when there is nothing to add, it was added already or the report is closed; 400 for an item not in the catalog.
  *   POST /v1/accounts/me/admin/bug-reports/:id/mail                       -> { report } sends the report's PDF to the
  *        owner's mailbox again (audit: bug.mail); 503 when e-mail is not configured.
  *
@@ -67,8 +73,11 @@ import { QUEST_ISSUES, REPORT_CATEGORIES, REPORT_MODES } from '../../../src/shar
 import { REPORT_TEXT_LIMITS, REPORT_WORK_ACTION_IDS, REPORT_WORK_CLOSED, type ReportWorkAction } from '../../../src/shared/reportWork.js'
 import { POINT_SUGGESTION_ICONS, POINT_SUGGESTION_NAME_MAX, POINT_SUGGESTION_REWARD_DAYS, POINT_SUGGESTION_SHOT_MAX, pointSuggestionNeeds, samePlacedPoint, type PointSuggestion } from '../../../src/shared/pointSuggestion.js'
 import { QUEST_POINT_ITEM_ID } from '../../../src/shared/questPointConstructor.js'
+import { isReportItemPointIcon, REPORT_FIX_REWARD_DAYS, REPORT_FIX_TEXT_MAX, REPORT_ITEM_COUNT_MAX, REPORT_ITEM_KINDS, reportFixKind, type ReportFixAdjust, type ReportFixApplied } from '../../../src/shared/reportFix.js'
 import { parseScreenshotPosition } from '../../../src/overlay/screenshotPosition.js'
 import type { QuestPointStore } from '../services/questPointStore.js'
+import type { QuestRequirementStore } from '../services/questRequirementStore.js'
+import type { QuestTextStore } from '../services/questTextStore.js'
 
 /** Base64 of 25 MB is ~33.4 MB; the topic, description and JSON around it fit in the rest. */
 export const BUG_REPORT_BODY_LIMIT = '36mb'
@@ -77,6 +86,11 @@ const DATA_URL_PREFIX = /^data:image\/(?:png|jpeg|webp);base64,/
 
 const kindSchema = z.enum(['bug', 'idea'])
 const ident = z.string().trim().regex(/^[A-Za-z0-9_.:-]{1,200}$/)
+/**
+ * A map point or an objective as the app names it: some carry the objective's words (`customs-quest-item-<quest>-Найти кейс…-0`),
+ * so any printable text, never a control character.
+ */
+const markerIdent = z.string().trim().min(1).max(300).regex(/^[^\u0000-\u001f\u007f]+$/)
 /** Game metres; the largest maps are well within ±2000. */
 const metres = z.number().finite().min(-5000).max(5000)
 const questSchema = z.object({
@@ -84,12 +98,18 @@ const questSchema = z.object({
   issue: z.enum(QUEST_ISSUES),
   mode: z.enum(REPORT_MODES).optional(),
   mapId: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/).optional(),
-  markerId: ident.optional(),
-  objectiveId: ident.optional(),
+  markerId: markerIdent.optional(),
+  objectiveId: markerIdent.optional(),
   stageIndex: z.number().int().min(0).max(200).optional(),
   point: z.object({ x: metres, z: metres, floor: z.string().trim().min(1).max(40).optional() }).optional(),
   pointNote: z.string().trim().max(300).optional().transform((value) => value || undefined),
   questNote: z.string().trim().max(1000).optional().transform((value) => value || undefined),
+  // «Изменились требования рейда» and «Неверное описание» (01.12.2026).
+  itemId: z.string().regex(QUEST_POINT_ITEM_ID).optional(),
+  itemKind: z.enum(REPORT_ITEM_KINDS).optional(),
+  itemCount: z.number().int().min(1).max(REPORT_ITEM_COUNT_MAX).optional(),
+  text: z.string().trim().max(REPORT_FIX_TEXT_MAX).optional().transform((value) => value || undefined),
+  textLang: z.enum(['ru', 'en']).optional(),
 }).refine((quest) => !quest.point || quest.mapId, { message: 'A proposed point needs its map' })
 /** «Добавить точку»: what the player chose. Where the point stands is read from `shot`, the screenshot's name. */
 const suggestSchema = z.object({
@@ -114,6 +134,14 @@ const uploadSchema = z.object({
   platform: z.string().trim().max(160).default(''),
   screenshots: z.array(z.object({ data: z.string().max(Math.ceil(BUG_REPORT_LIMITS.fileBytes / 3) * 4 + 64) })).max(20).default([]),
 }).refine((report) => report.description.length > 0 || report.quest || report.suggest, { message: 'Describe the problem' })
+/** «Скорректировать»: what the owner changed before «Добавить» (src/shared/reportFix.ts). */
+const fixSchema = z.object({
+  point: z.object({ x: metres, z: metres, floor: z.string().trim().min(1).max(40).optional() }).optional(),
+  itemId: z.string().regex(QUEST_POINT_ITEM_ID).optional(),
+  count: z.number().int().min(1).max(REPORT_ITEM_COUNT_MAX).optional(),
+  text: z.string().trim().min(1).max(REPORT_FIX_TEXT_MAX).optional(),
+  icon: z.enum(POINT_SUGGESTION_ICONS).optional(),
+})
 const eventsSchema = z.object({ since: z.string().regex(/^\d{1,16}$/).optional() })
 const pageSchema = z.object({
   status: z.enum(['open', 'closed']).optional(),
@@ -135,7 +163,7 @@ const planText = z.string().max(REPORT_TEXT_LIMITS.plan * 2)
 const workSchema = z.object({ action: z.enum(REPORT_WORK_ACTION_IDS), plan: planText.optional() })
 const planSchema = z.object({ plan: planText })
 
-export type BugReportAudit = (actor: string, action: 'bug.status' | 'bug.reward' | 'bug.mail' | 'bug.work' | 'bug.point', target: string, details: Record<string, unknown>) => void
+export type BugReportAudit = (actor: string, action: 'bug.status' | 'bug.reward' | 'bug.mail' | 'bug.work' | 'bug.point' | 'bug.fix', target: string, details: Record<string, unknown>) => void
 /** Sends a report's PDF to the owner (services/bugReportMail.ts). */
 export interface BugReportMail {
   readonly enabled: boolean
@@ -221,8 +249,16 @@ export function workReport(store: BugReportStore, effects: ReportWorkEffects, ac
 
 /** The map's added points and the signal that moves the players' maps (routes/questPoints.ts); read at request time. */
 export type ReportPoints = () => { store: QuestPointStore; changed: () => void } | undefined
+/** «Добавить» of «Изменились требования рейда» / «Неверное описание»: the quest constructor's stores (routes/questRequirements.ts, questTexts.ts). */
+export type ReportQuestFixes = () => {
+  requirements?: QuestRequirementStore
+  texts?: QuestTextStore
+  /** Whether the catalog knows the item; undefined while no catalog is loaded (routes/questRequirements.ts catalogItemCheck). */
+  knownItem?: (itemId: string) => boolean | undefined
+  changed: () => void
+} | undefined
 
-export function createBugReportsRouter(accounts: AccountStore, store: BugReportStore, options: ReportWorkEffects & { limits?: Partial<BugReportLimits>; maxConcurrentUploads?: number; mail?: BugReportMail; grant?: GrantDays; points?: ReportPoints } = {}) {
+export function createBugReportsRouter(accounts: AccountStore, store: BugReportStore, options: ReportWorkEffects & { limits?: Partial<BugReportLimits>; maxConcurrentUploads?: number; mail?: BugReportMail; grant?: GrantDays; points?: ReportPoints; fixes?: ReportQuestFixes } = {}) {
   const router = express.Router()
   const maxUploads = options.maxConcurrentUploads ?? MAX_CONCURRENT_UPLOADS
   let uploads = 0
@@ -259,7 +295,10 @@ export function createBugReportsRouter(accounts: AccountStore, store: BugReportS
     if (!body.success) { res.status(400).json({ error: 'Укажите тему (до 120 символов) и описание (до 5000 символов)' }); return }
     try {
       if (body.data.screenshots.length > BUG_REPORT_LIMITS.files) throw new BugReportError(400, `Не больше ${BUG_REPORT_LIMITS.files} скриншотов`)
-      if (body.data.suggest && body.data.kind !== 'idea') throw new BugReportError(400, 'Точку добавляют через «Ваши предложения»')
+      // A bug carries a point only from «Информация о предмете в рейде», and then only an item's (01.12.2026).
+      const itemPoint = body.data.kind === 'bug' && body.data.category === 'item-info'
+      if (body.data.suggest && body.data.kind !== 'idea' && !itemPoint) throw new BugReportError(400, 'Точку добавляют через «Ваши предложения»')
+      if (body.data.suggest && itemPoint && !isReportItemPointIcon(body.data.suggest.icon)) throw new BugReportError(400, 'Здесь можно отметить только место предмета')
       const suggest = body.data.suggest ? placedSuggestion(body.data.suggest, body.data.screenshots.length) : undefined
       const files = body.data.screenshots.map((shot) => decodeScreenshot(shot.data))
       const retry = accountLimiter.hit(accountId) || ipLimiter.hit(ipRateKey(req.ip))
@@ -437,51 +476,178 @@ export function createBugReportsRouter(accounts: AccountStore, store: BugReportS
     res.json({ report: updated })
   })
 
-  // «Принять точку»: the proposed point goes on the map, the report closes, the player gets the day. One press, once.
-  router.post('/v1/accounts/me/admin/bug-reports/:id/point', express.json({ limit: '4kb' }), (req, res) => {
+  /**
+   * «Добавить» (and «Принять точку» of the apps before it): the correction goes in — the point on the map, the item into
+   * «Требования рейда», the text into the quest —, the report closes as «Готово», the player hears of it and gets the days
+   * (REPORT_FIX_REWARD_DAYS). `adjust`: what «Скорректировать» changed. One press, once.
+   */
+  const applyFix = (req: Request, res: Response, adjust: ReportFixAdjust) => {
     const actor = owner('write', req, res)
     if (!actor) return
     const id = idSchema.safeParse(req.params.id)
     const report = id.success ? store.get(id.data) : undefined
     if (!report) { notFound(res); return }
-    const suggest = report.suggest
-    if (!suggest) { res.status(409).json({ error: 'В отчёте нет точки' }); return }
-    if (suggest.pointId) { res.status(409).json({ error: 'Точка уже принята' }); return }
+    const kind = reportFixKind(report)
+    if (!kind) { res.status(409).json({ error: report.quest ? 'В отчёте нечего добавить: правьте вручную' : 'В отчёте нет точки' }); return }
+    if (report.fix || report.suggest?.pointId) { res.status(409).json({ error: kind === 'map-point' ? 'Точка уже принята' : 'Правка уже добавлена' }); return }
     if (REPORT_WORK_CLOSED.includes(report.work.status)) { res.status(409).json({ error: 'Отчёт закрыт: верните его в работу' }); return }
-    const points = options.points?.()
-    if (!points) { res.status(503).json({ error: 'Точки карты на этом сервере недоступны' }); return }
-    // «При условии, что этой точки нет на карте»: the points added here; the player's app compared the map's own before sending.
-    if (samePlacedPoint(suggest, points.store.list().filter((point) => point.kind === 'add'))) { res.status(409).json({ error: 'Такая точка уже есть на карте' }); return }
-    const saved = points.store.save({
-      kind: 'add', mapId: suggest.mapId, x: suggest.x, z: suggest.z, icon: suggest.icon, title: suggest.name,
-      ...(suggest.floor ? { floor: suggest.floor } : {}), ...(suggest.itemId ? { itemIds: [suggest.itemId] } : {}), ...(suggest.questId ? { questId: suggest.questId } : {}),
-    }, actor)
-    if (typeof saved === 'string') { res.status(409).json({ error: saved === 'full' ? 'Слишком много правок точек. Удалите лишние.' : 'Точку не удалось поставить' }); return }
-    let accepted: BugReportView | undefined
+    let made: { applied: ReportFixApplied; undo: () => void; changed: () => void }
     try {
-      accepted = store.acceptPoint(report.id, saved.id)
+      made = kind === 'map-point' ? putPoint(report, adjust, actor)
+        : kind === 'raid-item' ? putRequirement(report, adjust, actor)
+          : kind === 'quest-text' ? putText(report, adjust, actor)
+            : putQuestPoint(report, kind, adjust, actor)
     } catch (error) {
-      points.store.remove(saved.id)
       if (error instanceof BugReportError) { res.status(error.status).json({ error: error.message }); return }
       throw error
     }
-    if (!accepted) { points.store.remove(saved.id); notFound(res); return }
-    try { points.changed() } catch { /* the maps catch up on their next load */ }
-    // The day for the point. A failed grant never takes the point back: «Выдать» on the report still works.
+    let applied: BugReportView | undefined
+    try {
+      applied = store.applyFix(report.id, made.applied)
+    } catch (error) {
+      made.undo()
+      if (error instanceof BugReportError) { res.status(error.status).json({ error: error.message }); return }
+      throw error
+    }
+    if (!applied) { made.undo(); notFound(res); return }
+    try { made.changed() } catch { /* the maps catch up on their next load */ }
+    // The days for it. A failed grant never takes the correction back: «Выдать» on the report still works.
     let days = 0
-    if (accepted.accountId && options.grant) {
+    const reward = REPORT_FIX_REWARD_DAYS[applied.kind]
+    const author = applied.source === 'server' ? undefined : applied.accountId
+    if (author && options.grant) {
       try {
-        options.grant(actor, accepted.accountId, POINT_SUGGESTION_REWARD_DAYS, `Точка на карте №${accepted.id}`)
-        accepted = store.addReward(accepted.id, POINT_SUGGESTION_REWARD_DAYS) ?? accepted
-        days = POINT_SUGGESTION_REWARD_DAYS
+        options.grant(actor, author, reward, kind === 'map-point' ? `Точка на карте №${applied.id}` : `Правка квеста №${applied.id}`)
+        applied = store.addReward(applied.id, reward) ?? applied
+        days = reward
       } catch { /* the account is gone or grants are off */ }
     }
-    if (accepted.accountId) {
-      try { options.done?.(accepted.accountId, accepted.id, accepted.kind, accepted.topic, true) } catch { /* the point is already on the map */ }
+    if (author) {
+      try { options.done?.(author, applied.id, applied.kind, applied.topic, true) } catch { /* the correction is already in */ }
     }
-    try { options.audit?.(actor, 'bug.point', String(accepted.id), { pointId: saved.id, mapId: suggest.mapId, icon: suggest.icon, days, email: accepted.email ?? null }) } catch { /* the point is already on the map */ }
+    try {
+      if (kind === 'map-point') options.audit?.(actor, 'bug.point', String(applied.id), { pointId: made.applied.id, mapId: report.suggest?.mapId, icon: adjust.icon ?? report.suggest?.icon, days, email: applied.email ?? null })
+      else options.audit?.(actor, 'bug.fix', String(applied.id), { kind, id: made.applied.id, adjusted: Object.keys(adjust).length > 0, days, email: applied.email ?? null })
+    } catch { /* the correction is already in */ }
     try { options.signals?.changed() } catch { /* the table catches up on its next wait */ }
-    res.json({ report: accepted, days })
+    res.json({ report: applied, days })
+  }
+
+  const pointsOrFail = () => {
+    const points = options.points?.()
+    if (!points) throw new BugReportError(503, 'Точки карты на этом сервере недоступны')
+    return points
+  }
+  const fixesOrFail = () => {
+    const fixes = options.fixes?.()
+    if (!fixes) throw new BugReportError(503, 'Правки квестов на этом сервере недоступны')
+    return fixes
+  }
+  const savedPoint = (saved: ReturnType<QuestPointStore['save']>) => {
+    if (typeof saved === 'string') throw new BugReportError(409, saved === 'full' ? 'Слишком много правок точек. Удалите лишние.' : 'Точку не удалось поставить')
+    return saved
+  }
+  const checkItem = (itemId: string, check?: (itemId: string) => boolean | undefined) => {
+    if (check?.(itemId) === false) throw new BugReportError(400, 'Такого предмета нет в каталоге')
+  }
+
+  /** The point a report carries («Добавить точку», an item's place): on the map under its emblem. */
+  function putPoint(report: BugReportView, adjust: ReportFixAdjust, actor: string) {
+    const suggest = report.suggest!
+    const points = pointsOrFail()
+    const icon = adjust.icon ?? suggest.icon
+    if (report.kind === 'bug' && !isReportItemPointIcon(icon)) throw new BugReportError(400, 'Здесь можно отметить только место предмета')
+    const place = adjust.point
+      ? { x: adjust.point.x, z: adjust.point.z, ...(adjust.point.floor ? { floor: adjust.point.floor } : {}) }
+      : { x: suggest.x, z: suggest.z, ...(suggest.floor ? { floor: suggest.floor } : {}) }
+    const itemId = adjust.itemId ?? suggest.itemId
+    if (adjust.itemId) checkItem(adjust.itemId, options.fixes?.()?.knownItem)
+    // «При условии, что этой точки нет на карте»: the points added here; the player's app compared the map's own before sending.
+    if (samePlacedPoint({ ...suggest, ...place, icon, itemId }, points.store.list().filter((point) => point.kind === 'add'))) throw new BugReportError(409, 'Такая точка уже есть на карте')
+    const saved = savedPoint(points.store.save({
+      kind: 'add', mapId: suggest.mapId, ...place, icon, title: suggest.name,
+      ...(itemId ? { itemIds: [itemId] } : {}), ...(suggest.questId ? { questId: suggest.questId } : {}),
+    }, actor))
+    return { applied: { kind: 'map-point' as const, id: saved.id }, undo: () => { points.store.remove(saved.id) }, changed: points.changed }
+  }
+
+  /** «Не хватает точки» / «Изменилось местоположение квеста»: a new point of the quest, or its wrong point moved there. */
+  function putQuestPoint(report: BugReportView, kind: 'quest-point' | 'quest-move', adjust: ReportFixAdjust, actor: string) {
+    const quest = report.quest!
+    const points = pointsOrFail()
+    const at = adjust.point ?? quest.point!
+    const place = { x: at.x, z: at.z, ...(at.floor ? { floor: at.floor } : {}) }
+    const goal = { ...(quest.objectiveId ? { objectiveId: quest.objectiveId } : {}), ...(quest.stageIndex != null ? { stageIndex: quest.stageIndex } : {}) }
+    const note = quest.pointNote ? { description: quest.pointNote } : {}
+    if (kind === 'quest-move') {
+      // One correction per point: a point the owner corrected before keeps what it had and only moves; undo brings it back.
+      const before = points.store.list().find((point) => point.markerId === quest.markerId)
+      const { id: _id, updatedBy: _by, updatedAt: _at, floor: _floor, ...kept } = before ?? {}
+      const saved = savedPoint(points.store.save({
+        ...kept, ...goal, ...(before?.description ? {} : note), ...place,
+        kind: before && before.kind !== 'hide' ? before.kind : 'move', questId: before?.questId ?? quest.questId, markerId: quest.markerId, mapId: quest.mapId!,
+      }, actor, before?.id))
+      const undo = () => {
+        if (!before) { points.store.remove(saved.id); return }
+        const { id, updatedBy, updatedAt: _when, ...input } = before
+        points.store.save(input, updatedBy, id)
+      }
+      return { applied: { kind, id: saved.id }, undo, changed: points.changed }
+    }
+    const saved = savedPoint(points.store.save({ kind: 'add', questId: quest.questId, mapId: quest.mapId!, ...place, ...goal, ...note }, actor))
+    return { applied: { kind, id: saved.id }, undo: () => { points.store.remove(saved.id) }, changed: points.changed }
+  }
+
+  /** «Изменились требования рейда»: the item into the quest's «Требования рейда». */
+  function putRequirement(report: BugReportView, adjust: ReportFixAdjust, actor: string) {
+    const quest = report.quest!
+    const fixes = fixesOrFail()
+    const requirements = fixes.requirements
+    if (!requirements) throw new BugReportError(503, 'Требования квестов на этом сервере недоступны')
+    const itemId = adjust.itemId ?? quest.itemId!
+    checkItem(itemId, fixes.knownItem)
+    const kind = quest.itemKind ?? 'bring'
+    const before = requirements.list().find((entry) => entry.questId === quest.questId && entry.itemId === itemId && entry.kind === kind)
+    const saved = requirements.save({
+      questId: quest.questId, op: 'add', itemId, kind, count: adjust.count ?? (adjust.itemId ? 1 : quest.itemCount ?? 1),
+      ...(quest.objectiveId ? { objectiveId: quest.objectiveId } : {}), ...(quest.mapId ? { mapId: quest.mapId } : {}),
+    }, actor)
+    if (typeof saved === 'string') throw new BugReportError(409, saved === 'full' ? 'Слишком много требований у квеста. Удалите лишние.' : 'Требование не удалось добавить')
+    const undo = () => {
+      if (!before) { requirements.remove(saved.id); return }
+      const { id, position: _position, updatedBy, updatedAt: _when, ...input } = before
+      requirements.save(input, updatedBy, id)
+    }
+    return { applied: { kind: 'raid-item' as const, id: saved.id }, undo, changed: fixes.changed }
+  }
+
+  /** «Неверное описание»: the text of the objective (story stage, or the quest itself) in the language it was written in. */
+  function putText(report: BugReportView, adjust: ReportFixAdjust, actor: string) {
+    const quest = report.quest!
+    const fixes = fixesOrFail()
+    const texts = fixes.texts
+    if (!texts) throw new BugReportError(503, 'Тексты квестов на этом сервере недоступны')
+    const target = quest.objectiveId ? { field: 'objective' as const, target: quest.objectiveId }
+      : quest.stageIndex != null ? { field: 'stage-description' as const, target: String(quest.stageIndex) }
+        : { field: 'description' as const, target: '' }
+    const lang = quest.textLang ?? 'ru'
+    const before = texts.list().find((entry) => entry.questId === quest.questId && entry.field === target.field && entry.target === target.target && entry.lang === lang)
+    const saved = texts.save({ questId: quest.questId, ...target, lang, text: adjust.text ?? quest.text! }, actor)
+    if (saved === 'full') throw new BugReportError(409, 'Слишком много правок текстов. Удалите лишние.')
+    const undo = () => {
+      if (before) texts.save(before, before.updatedBy)
+      else texts.remove(saved.id)
+    }
+    return { applied: { kind: 'quest-text' as const, id: saved.id }, undo, changed: fixes.changed }
+  }
+
+  // «Принять точку» of the owner apps before «Добавить»: the same without a correction.
+  router.post('/v1/accounts/me/admin/bug-reports/:id/point', express.json({ limit: '4kb' }), (req, res) => applyFix(req, res, {}))
+
+  router.post('/v1/accounts/me/admin/bug-reports/:id/fix', express.json({ limit: '16kb' }), (req, res) => {
+    const body = fixSchema.safeParse(req.body ?? {})
+    if (!body.success) { res.status(400).json({ error: 'Некорректная правка' }); return }
+    applyFix(req, res, body.data)
   })
 
   router.post('/v1/accounts/me/admin/bug-reports/:id/mail', async (req, res) => {

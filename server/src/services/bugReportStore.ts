@@ -38,6 +38,12 @@
  * the map and closes the report (`acceptPoint`); `suggest_point_id` is the map point it became, so it is accepted once.
  * The old `status` follows: a report that left the working list reads «closed» (retention, «совпадает», the read-only key).
  *
+ * «Добавить» (owner, 01.12.2026, src/shared/reportFix.ts): a quest report may carry the missing item of «Требования рейда»
+ * (`quest_item_id`, `quest_item_kind`, `quest_item_count`) or the right text of «Неверное описание» (`quest_text`,
+ * `quest_text_lang`); a bug of «Информация о предмете в рейде» may carry an item's point (`suggest_json`, as an idea's).
+ * The owner's «Добавить» puts the correction in (routes/bugReports.ts) and closes the report as «Готово»; `fix_json` is what
+ * it became, so it is put in once.
+ *
  * Storage: screenshots of all reports together are kept under BUG_REPORT_STORAGE.maxStoredBytes (a new report with
  * screenshots past it is refused with 507; text-only reports are still accepted). Retention: screenshots of a closed
  * report are deleted 30 days after it was closed, of any report 90 days after it was sent (the text stays). It runs when
@@ -48,6 +54,7 @@ import { transaction } from './database.js'
 import { isQuestPointIcon } from '../../../src/shared/questPointConstructor.js'
 import { pointSuggestionLabel, type PointSuggestion } from '../../../src/shared/pointSuggestion.js'
 import { MATCH_RADIUS_M, QUEST_ISSUE_LABELS, REPORT_CATEGORY_LABELS, type QuestIssue, type ReportCategory, type ReportMode } from '../../../src/shared/reportCategories.js'
+import { REPORT_FIX_KINDS_STORED, type ReportFixApplied, type ReportItemKind } from '../../../src/shared/reportFix.js'
 import { REPORT_PLAN_EDITABLE, REPORT_TEXT_LIMITS, REPORT_WORK_ACTIONS, REPORT_WORK_AWAITING, REPORT_WORK_CLOSED, REPORT_WORK_STATUSES, REPORT_WORK_WORKING, type ReportTableView, type ReportWorkAction, type ReportWorkStatus } from '../../../src/shared/reportWork.js'
 
 type Row = Record<string, unknown>
@@ -144,6 +151,13 @@ const ADDED_COLUMNS: Array<[string, string]> = [
   ['suggest_point_id', 'TEXT'],
   // 'server': a report the server wrote by itself (createServerReport); NULL: a player's.
   ['source', 'TEXT'],
+  // «Изменились требования рейда» / «Неверное описание» (01.12.2026) and what «Добавить» made of the report.
+  ['quest_item_id', 'TEXT'],
+  ['quest_item_kind', 'TEXT'],
+  ['quest_item_count', 'INTEGER'],
+  ['quest_text', 'TEXT'],
+  ['quest_text_lang', 'TEXT'],
+  ['fix_json', 'TEXT'],
 ]
 
 export class BugReportError extends Error {
@@ -176,6 +190,13 @@ export interface QuestReport {
   point?: { x: number; z: number; floor?: string }
   pointNote?: string
   questNote?: string
+  /** «Изменились требования рейда»: the item missing from the raid's requirements, how it is needed and how many. */
+  itemId?: string
+  itemKind?: ReportItemKind
+  itemCount?: number
+  /** «Неверное описание»: the text as it should read, in the language the player wrote it in. */
+  text?: string
+  textLang?: 'ru' | 'en'
 }
 
 export interface BugReportInput {
@@ -200,6 +221,8 @@ export interface BugReportSummary {
   quest?: QuestReport
   /** «Добавить точку»: the point the player proposes; `pointId` once the owner accepted it. */
   suggest?: PointSuggestion
+  /** What the owner's «Добавить» made of it (src/shared/reportFix.ts). */
+  fix?: ReportFixApplied
   /** Open quest reports that agree with this one, itself included (same point area, same wrong point or same issue). */
   matches?: number
   /** What this report agrees on with the others of its group (the owner's «Заявки» groups by it). */
@@ -282,7 +305,7 @@ const AWAITING_SQL = quoted(REPORT_WORK_AWAITING)
 /** The fields of a report Claude may read: named one by one, so the e-mail, the account, the days and the mail state never are. */
 const AGENT_COLUMNS = `r.id, r.kind, r.category, r.account_id, r.topic, r.description, r.app_version, r.platform, r.status, r.created_at, r.closed_at,
   r.quest_id, r.quest_issue, r.game_mode, r.map_id, r.marker_id, r.objective_id, r.stage_index, r.point_x, r.point_z, r.point_floor, r.point_note, r.quest_note,
-  r.suggest_json, r.suggest_point_id,
+  r.suggest_json, r.suggest_point_id, r.quest_item_id, r.quest_item_kind, r.quest_item_count, r.quest_text, r.quest_text_lang,
   (SELECT COUNT(*) FROM bug_report_files f WHERE f.report_id = r.id) AS file_count`
 /** A report as Claude sees it, with the analysis and the state of the work. */
 export type AgentReport = RedactedReport & {
@@ -374,12 +397,15 @@ export class BugReportStore {
       if (incoming > 0 && this.storedBytes() + incoming > this.maxStoredBytes) throw new BugReportError(507, STORAGE_FULL_MESSAGE)
       const quest = input.quest
       const result = this.db.prepare(`INSERT INTO bug_reports (kind, account_id, email, topic, description, app_version, platform, status, created_at,
-          category, quest_id, quest_issue, game_mode, map_id, marker_id, objective_id, stage_index, point_x, point_z, point_floor, point_note, quest_note, suggest_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          category, quest_id, quest_issue, game_mode, map_id, marker_id, objective_id, stage_index, point_x, point_z, point_floor, point_note, quest_note, suggest_json,
+          quest_item_id, quest_item_kind, quest_item_count, quest_text, quest_text_lang)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .run(input.kind ?? 'bug', accountId, email ?? null, input.topic, input.description, input.appVersion, input.platform, at,
           input.category ?? null, quest?.questId ?? null, quest?.issue ?? null, quest?.mode ?? null, quest?.mapId ?? null, quest?.markerId ?? null,
           quest?.objectiveId ?? null, quest?.stageIndex ?? null, quest?.point?.x ?? null, quest?.point?.z ?? null, quest?.point?.floor ?? null,
-          quest?.pointNote ?? null, quest?.questNote ?? null, input.suggest ? JSON.stringify(input.suggest) : null)
+          quest?.pointNote ?? null, quest?.questNote ?? null, input.suggest ? JSON.stringify(input.suggest) : null,
+          quest?.itemId ?? null, quest?.itemId ? quest.itemKind ?? 'bring' : null, quest?.itemId ? quest.itemCount ?? 1 : null,
+          quest?.text ?? null, quest?.text ? quest.textLang ?? 'ru' : null)
       const id = Number(result.lastInsertRowid)
       const insert = this.db.prepare('INSERT INTO bug_report_files (report_id, idx, mime, size, data) VALUES (?, ?, ?, ?, ?)')
       input.files.forEach((file, idx) => insert.run(id, idx, mimes[idx], file.length, file))
@@ -664,9 +690,22 @@ export class BugReportStore {
    * that carries a point, was not accepted before and is still in the work; otherwise 409 and nothing changes.
    */
   acceptPoint(id: number, pointId: string): BugReportView | undefined {
+    return this.applyFix(id, { kind: 'map-point', id: pointId })
+  }
+
+  /**
+   * «Добавить» (src/shared/reportFix.ts): the correction is in (`fix.id`: the point, requirement or text it became) and the
+   * report is «Готово». Once, and only while it is in the work; otherwise 409 and nothing changes. A map point is also
+   * the report's accepted point (`suggest_point_id`), as «Принять точку» made it.
+   */
+  applyFix(id: number, fix: ReportFixApplied): BugReportView | undefined {
     const at = this.now()
-    return this.changeWork(id, this.db.prepare(`UPDATE bug_reports SET suggest_point_id = ?, work_status = 'implemented', work_approved_at = NULL, status = 'closed', closed_at = ?, work_changed_at = ?
-      WHERE id = ? AND suggest_json IS NOT NULL AND suggest_point_id IS NULL AND work_status NOT IN (${CLOSED_SQL})`).run(pointId, at, at, id))
+    const stored = JSON.stringify({ kind: fix.kind, id: fix.id, at: iso(at) })
+    const point = fix.kind === 'map-point'
+    return this.changeWork(id, this.db.prepare(`UPDATE bug_reports SET fix_json = ?, suggest_point_id = CASE WHEN ? THEN ? ELSE suggest_point_id END,
+        work_status = 'implemented', work_approved_at = NULL, status = 'closed', closed_at = ?, work_changed_at = ?
+      WHERE id = ? AND fix_json IS NULL AND work_status NOT IN (${CLOSED_SQL})
+        AND (NOT ? OR (suggest_json IS NOT NULL AND suggest_point_id IS NULL))`).run(stored, point ? 1 : 0, fix.id, at, at, id, point ? 1 : 0))
   }
 
   /** «Отвечено» (owner, 04.11.2026): the owner answered this report from its card, now. */
@@ -700,6 +739,7 @@ export class BugReportStore {
       ...(row.category == null ? {} : { category: String(row.category) as ReportCategory }),
       ...(row.quest_id == null ? {} : { quest: questOf(row) }),
       ...suggestOf(row),
+      ...fixOf(row),
       ...(row.email == null ? {} : { email: String(row.email) }),
       ...(row.account_id == null ? {} : { accountId: String(row.account_id) }),
       ...(row.source === 'server' ? { source: 'server' as const } : {}),
@@ -785,6 +825,24 @@ function questOf(row: Row): QuestReport {
     ...(row.point_x == null || row.point_z == null ? {} : { point: { x: Number(row.point_x), z: Number(row.point_z), ...(row.point_floor == null ? {} : { floor: String(row.point_floor) }) } }),
     ...(row.point_note == null ? {} : { pointNote: String(row.point_note) }),
     ...(row.quest_note == null ? {} : { questNote: String(row.quest_note) }),
+    ...(row.quest_item_id == null ? {} : {
+      itemId: String(row.quest_item_id),
+      itemKind: String(row.quest_item_kind ?? 'bring') as ReportItemKind,
+      itemCount: Number(row.quest_item_count ?? 1),
+    }),
+    ...(row.quest_text == null ? {} : { text: String(row.quest_text), textLang: row.quest_text_lang === 'en' ? 'en' as const : 'ru' as const }),
+  }
+}
+
+/** What «Добавить» made of the report (written by `applyFix` alone). */
+function fixOf(row: Row): { fix?: ReportFixApplied } {
+  if (row.fix_json == null) return {}
+  try {
+    const stored = JSON.parse(String(row.fix_json)) as ReportFixApplied
+    if (!stored || !REPORT_FIX_KINDS_STORED.includes(stored.kind) || typeof stored.id !== 'string') return {}
+    return { fix: { kind: stored.kind, id: stored.id, ...(stored.at ? { at: stored.at } : {}) } }
+  } catch {
+    return {}
   }
 }
 
@@ -825,6 +883,8 @@ export function reportDetails(report: Pick<BugReportSummary, 'category' | 'quest
   if (quest.markerId) rows.push(['Неверная точка', quest.markerId])
   if (quest.point) rows.push(['Предложенное место', `x ${Math.round(quest.point.x)}, z ${Math.round(quest.point.z)}${quest.point.floor ? ` · ${quest.point.floor}` : ''}`])
   if (quest.pointNote) rows.push(['Заметка к точке', quest.pointNote])
+  if (quest.itemId) rows.push(['Предмет (id)', `${quest.itemId}${quest.itemCount && quest.itemCount > 1 ? ` ×${quest.itemCount}` : ''}`])
+  if (quest.text) rows.push(['Как должно быть', quest.text])
   if (quest.questNote) rows.push(['Заметка к квесту', quest.questNote])
   if (report.matches && report.matches > 1) rows.push(['Совпадает с отчётами', String(report.matches - 1)])
   return rows

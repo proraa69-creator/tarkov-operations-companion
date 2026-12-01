@@ -6,6 +6,7 @@ import { isOwnerApp } from '../app/buildEdition'
 import { useServerAccount } from '../sync/serverSync'
 import type { QuestIssue, ReportCategory, ReportMode } from '../shared/reportCategories'
 import type { ReportTableView, ReportWorkAction, ReportWorkStatus } from '../shared/reportWork'
+import type { ReportFixAdjust } from '../shared/reportFix'
 import { watchReportEvents } from '../reports/reportEvents'
 import type { ReportPage, ReportRow } from '../reports/ReportsTable'
 import { cleanSupportMessage, cleanSupportMessages, supportMessageBody, supportReactionPath, type SupportImageUpload, type SupportMessage, type SupportSendExtra } from '../support/supportChatClient'
@@ -176,6 +177,11 @@ export function useOwnerReportActions() {
     /** «Принять точку»: the proposed point on the map, the report closed, a day to its author. */
     acceptPoint: async (id: number) => {
       await call('POST', `/v1/accounts/me/admin/bug-reports/${id}/point`, {})
+      await refresh()
+    },
+    /** «Добавить» (src/shared/reportFix.ts): the player's correction goes in, with what «Скорректировать» changed. */
+    fix: async (id: number, adjust?: ReportFixAdjust) => {
+      await call('POST', `/v1/accounts/me/admin/bug-reports/${id}/fix`, adjust ?? {})
       await refresh()
     },
     /** Subscription days for each report's sender («+1 день» for a confirmed report). */

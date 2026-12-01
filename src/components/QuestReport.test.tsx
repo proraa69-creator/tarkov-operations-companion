@@ -9,7 +9,9 @@ const quest: Quest = {
   id: 'q-parcel', name: 'Посылка из прошлого', trader: 'Прапор', description: '', level: 5, kappa: false, rewards: [],
   objectives: ['Найти посылку'], objectiveIds: ['o1'], objectiveDetails: [{ id: 'o1', type: 'visit', description: 'Найти посылку', count: 1 }],
 }
-const data = { quests: [quest], markers: [], maps: [] } as unknown as AppDataset
+const SALEWA = { id: '5c0e530286f7747fa1419862', name: 'Аптечка «Салева»', shortName: 'Салева', category: 'Медицина', iconUrl: 'salewa.webp', description: '', prices: [] }
+const KEY = { id: '5913915886f774123603c392', name: 'Ключ от комнаты 303', shortName: '303', category: 'Ключ', description: '', prices: [] }
+const data = { quests: [quest], markers: [], maps: [], items: [SALEWA, KEY] } as unknown as AppDataset
 vi.mock('../data/DataProvider', () => ({ useOptionalTarkovData: () => ({ data }) }))
 vi.mock('../account/dataAccess', () => ({ canLoadGameData: () => true, useDataAccess: () => ({ state: 'open' }) }))
 
@@ -39,7 +41,7 @@ describe('«Нашли неточность?» from the map\'s quest window', ()
     expect(screen.queryByRole('radio', { name: 'Квест: точка, описание, условия' })).toBeNull()
     expect(screen.queryByLabelText('Тема')).toBeNull()
     const kinds = screen.getByRole('radiogroup', { name: 'Что с точкой' })
-    expect(within(kinds).getAllByRole('radio').map((entry) => entry.textContent)).toEqual(['Точка изменилась', 'Не хватает точки'])
+    expect(within(kinds).getAllByRole('radio').map((entry) => entry.textContent)).toEqual(['Изменилось местоположение квеста', 'Не хватает точки'])
     expect(within(kinds).getByRole('radio', { name: 'Не хватает точки' })).toHaveAttribute('aria-checked', 'true')
   })
 
@@ -50,7 +52,7 @@ describe('«Нашли неточность?» from the map\'s quest window', ()
     const send = screen.getByRole('button', { name: 'Отправить отчёт' })
     expect(send).toBeDisabled()
     // Owner, 04.11.2026: «точка изменилась, не хватает точки. И все, два пункта будет».
-    expect(screen.getAllByRole('radio').map((chip) => chip.textContent)).toEqual(['Точка изменилась', 'Не хватает точки'])
+    expect(screen.getAllByRole('radio').map((chip) => chip.textContent)).toEqual(['Изменилось местоположение квеста', 'Не хватает точки'])
     await user.click(screen.getByRole('radio', { name: 'Не хватает точки' }))
     await user.type(screen.getByRole('textbox', { name: 'Описание' }), 'Вторая посылка в подвале')
     expect(send).toBeEnabled()
@@ -81,28 +83,55 @@ describe('«Нашли неточность?» from the map\'s quest window', ()
   })
 })
 
-describe('«Сообщить об ошибке» → «Квест»', () => {
-  it('finds the quest, says what is wrong, adds a note and sends it without a description; the topic writes itself', async () => {
-    const serviceRequest = vi.fn().mockResolvedValue({ id: 9, createdAt: '2026-10-13T12:00:00.000Z' })
+// Owner, 01.12.2026: the quest's problems are the topics of «Квесты и карта», each with its own form.
+describe('«Сообщить об ошибке» → «Квесты и карта»', () => {
+  const start = async (topic: string) => {
+    const serviceRequest = vi.fn().mockResolvedValue({ id: 9, createdAt: '2026-12-01T12:00:00.000Z' })
     Object.assign(window, { tarkovDesktop: { isDesktop: true, serviceRequest, account: { status: vi.fn().mockResolvedValue(signedIn), login: vi.fn(), logout: vi.fn() } } })
     const user = userEvent.setup()
     render(<SupportButtons variant="panel" />)
     await user.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }))
     // the group first, then the topic (owner, 11.11.2026)
     await user.click(await screen.findByRole('button', { name: 'Квесты и карта' }))
-    await user.click(await screen.findByRole('radio', { name: 'Квест: точка, описание, условия' }))
+    await user.click(await screen.findByRole('radio', { name: topic }))
     await user.type(screen.getByRole('textbox', { name: 'Найти квест' }), 'посыл')
     await user.click(screen.getByRole('button', { name: /Посылка из прошлого/ }))
-    await user.click(screen.getByRole('radio', { name: 'Неверное описание или цель' }))
-    expect(screen.getByLabelText('Тема')).toHaveValue('Квест «Посылка из прошлого»: неверное описание или цель')
-    await user.type(screen.getByRole('textbox', { name: 'Заметка к квесту' }), 'Нужно найти 2 посылки')
-    await user.click(screen.getByRole('button', { name: 'Отправить отчёт' }))
-    expect(await screen.findByText('Спасибо! Отчёт отправлен')).toBeInTheDocument()
-    // The other calls are the support chat's (the badge on «Чат с поддержкой»).
-    const body = serviceRequest.mock.calls.find(([, path]) => path === '/v1/bug-reports')![2] as Record<string, unknown>
+    const sent = async () => {
+      await user.click(screen.getByRole('button', { name: 'Отправить отчёт' }))
+      expect(await screen.findByText('Спасибо! Отчёт отправлен')).toBeInTheDocument()
+      // The other calls are the support chat's (the badge on «Чат с поддержкой»).
+      return serviceRequest.mock.calls.find(([, path]) => path === '/v1/bug-reports')![2] as Record<string, unknown>
+    }
+    return { user, sent }
+  }
+
+  it('«Неверное описание»: the objective, what it reads now and how it should; no description needed; the topic writes itself', async () => {
+    const { user, sent } = await start('Неверное описание')
+    // The problem is the topic: no second choice of it in the form.
+    expect(screen.queryByRole('radiogroup', { name: 'Что не так' })).toBeNull()
+    expect(screen.getByLabelText('Тема')).toHaveValue('Квест «Посылка из прошлого»: неверное описание')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Цель / этап' }), 'o:o1')
+    expect(screen.getByText('Найти посылку', { selector: 'blockquote' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Отправить отчёт' })).toBeDisabled()
+    await user.type(screen.getByRole('textbox', { name: 'Как должно быть' }), 'Найти две посылки')
+    const body = await sent()
     expect(body.category).toBe('quest')
     expect(body.description).toBe('')
-    expect(body.quest).toEqual({ questId: 'q-parcel', issue: 'wrong-text', mode: 'pvp', questNote: 'Нужно найти 2 посылки' })
+    expect(body.quest).toEqual({ questId: 'q-parcel', issue: 'wrong-text', mode: 'pvp', objectiveId: 'o1', text: 'Найти две посылки', textLang: 'ru' })
+  })
+
+  it('«Изменились требования рейда»: the item found with its picture, picked with its count; a key goes as a key', async () => {
+    const { user, sent } = await start('Изменились требования рейда')
+    await user.type(screen.getByRole('textbox', { name: 'Найти предмет' }), 'салев')
+    const found = screen.getByRole('button', { name: /Аптечка «Салева»/ })
+    expect(found.querySelector('img')).toHaveAttribute('src', 'salewa.webp')
+    await user.click(found)
+    expect(screen.getByLabelText('Тема')).toHaveValue('Квест «Посылка из прошлого»: изменились требования рейда — Аптечка «Салева»')
+    await user.type(screen.getByRole('textbox', { name: 'Сколько' }), '2', { initialSelectionStart: 0, initialSelectionEnd: 1 })
+    const body = await sent()
+    expect(body.quest).toEqual({ questId: 'q-parcel', issue: 'raid-items', mode: 'pvp', itemId: SALEWA.id, itemKind: 'bring', itemCount: 2 })
+    expect(questReportPayload({ questId: 'q', issue: 'raid-items', goal: '', pointNote: '', questNote: '', itemId: KEY.id, itemKind: 'key' }, 'pve'))
+      .toEqual({ questId: 'q', issue: 'raid-items', mode: 'pve', itemId: KEY.id, itemKind: 'key', itemCount: 1 })
   })
 
   it('a proposed place goes with its map; notes are trimmed; a point issue without anything to say is not content', () => {

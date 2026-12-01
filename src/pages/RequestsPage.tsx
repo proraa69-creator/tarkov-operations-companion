@@ -10,6 +10,7 @@ import { useQuestPointWriter } from '../data/questPointOverrides'
 import { ownerEftCases, useOwnerChatActions, useOwnerReportActions, useOwnerReportTable, useOwnerRequestCounts, type OwnerReport, type OwnerReportRow } from '../data/ownerRequests'
 import { SupportComposer, SupportReportCard } from '../support/SupportChat'
 import { ReportsTable } from '../reports/ReportsTable'
+import { reportFixTools } from '../components/ReportFixMap'
 import { cleanIpcError } from '../sync/serverSync'
 import { MATCHES_CONFIRMED, QUEST_ISSUE_LABELS } from '../shared/reportCategories'
 import { REPORT_WORK_ACTIONS, type ReportTableView } from '../shared/reportWork'
@@ -111,6 +112,7 @@ export function OwnerReportsTable({ onOpenChat, onAnswer, onProfile, focusId }: 
   const error = /Отчёт не найден/.test(raw) ? 'Таблица заработает после обновления сервера.' : /Не найдено|Неизвестный запрос/.test(raw) ? 'Отчёты видит только аккаунт владельца. Войдите в него в профиле.' : raw
   const page = table.data ?? null
   const groups = useMemo(() => groupQuestReports(page?.rows ?? []), [page])
+  const fixTools = useMemo(() => reportFixTools(data), [data])
   return (
     <ReportsTable
       page={page}
@@ -130,7 +132,8 @@ export function OwnerReportsTable({ onOpenChat, onAnswer, onProfile, focusId }: 
       onAct={(id, action) => actions.work([id], action)}
       onProfile={onProfile}
       onReward={(id, days) => actions.reward([id], days)}
-      onAcceptPoint={(id) => actions.acceptPoint(id)}
+      onFix={(id, adjust) => actions.fix(id, adjust)}
+      fixTools={fixTools}
       onExplain={(row) => { if (row.accountId) (onAnswer ?? ((accountId: string) => onOpenChat(accountId)))(row.accountId, { id: row.id, title: row.topic }) }}
       loadImage={(row, index) => actions.image(row.id, index)}
       footer={page && page.total > page.rows.length ? <small className="dim">{uiText('Показаны последние 200')}</small> : null}

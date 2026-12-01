@@ -387,6 +387,8 @@ export function createApi(store: ProgressStore, token?: string, accounts = new A
     },
     // «Принять точку» (the stores are made further down; read when the owner presses the button).
     points: () => ({ store: questPoints, changed: () => mapUpdates.changed() }),
+    // «Добавить» of «Изменились требования рейда» / «Неверное описание» (01.12.2026): the quest constructor's stores, made below too.
+    fixes: () => ({ requirements: questRequirements, texts: questTexts, knownItem: catalogKnownItem, changed: () => mapUpdates.changed() }),
   }))
   // «Объявления по регионам»: a photo (≤ 5 MB) is uploaded on its own, with its own body limit (routes/notices.ts).
   const notices = new NoticeStore(accounts.database, accounts.clock)
@@ -514,7 +516,8 @@ export function createApi(store: ProgressStore, token?: string, accounts = new A
   // Quest map points the owner corrected by hand (bug reports): read by every player, written by the owner (routes/questPoints.ts).
   app.use(createQuestPointsRouter(accounts, questPoints, adminStore ? (actor, action, target, details) => adminStore.audit(actor, action, target, details) : undefined, () => mapUpdates.changed(), questPointPhotos))
   // Quest texts the owner corrected in the quest constructor: read by every player, written by the owner (routes/questTexts.ts).
-  app.use(createQuestTextsRouter(accounts, new QuestTextStore(accounts.database), adminStore ? (actor, action, target, details) => adminStore.audit(actor, action, target, details) : undefined, () => mapUpdates.changed()))
+  const questTexts = new QuestTextStore(accounts.database)
+  app.use(createQuestTextsRouter(accounts, questTexts, adminStore ? (actor, action, target, details) => adminStore.audit(actor, action, target, details) : undefined, () => mapUpdates.changed()))
   // «Ивент-квесты» the owner adds and edits: read by every player, written by the owner (routes/eventQuests.ts). The apps
   // lay them over their catalog at once; the quest base builds them into the catalog shortly after.
   app.use(createEventQuestsRouter(accounts, options.eventQuests ?? new EventQuestStore(accounts.database), adminStore ? (actor, action, target, details) => adminStore.audit(actor, action, target, details) : undefined, () => {
@@ -523,10 +526,12 @@ export function createApi(store: ProgressStore, token?: string, accounts = new A
   }))
   // Quest requirements the owner curated in the quest constructor (items / keys from the catalog): read by every player,
   // written by the owner (routes/questRequirements.ts).
-  app.use(createQuestRequirementsRouter(accounts, new QuestRequirementStore(accounts.database), {
+  const questRequirements = new QuestRequirementStore(accounts.database)
+  const catalogKnownItem = catalogItemCheck(options.catalog ?? peekCatalogSnapshot)
+  app.use(createQuestRequirementsRouter(accounts, questRequirements, {
     audit: adminStore ? (actor, action, target, details) => adminStore.audit(actor, action, target, details) : undefined,
     changed: () => mapUpdates.changed(),
-    knownItem: catalogItemCheck(options.catalog ?? peekCatalogSnapshot),
+    knownItem: catalogKnownItem,
   }))
   // The weapon builds the owner set by hand and what his edits taught the solver (routes/ownerBuilds.ts): read by every
   // player, written by the owner.

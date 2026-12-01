@@ -19,6 +19,8 @@ export function setRenderLanguage(locale: AppLanguage) {
   chosenTag = languageOption(locale).tag
   setTargetLanguage(isTargetLanguage(locale) ? locale : null)
 }
+/** 'ru' or 'en': the base language of the screens (a player's proposed quest text is kept in it, src/components/QuestReportSection.tsx). */
+export const renderLanguage = () => language
 export function installCatalogTranslations(entries: Array<[string, string]>) {
   catalog = new Map(entries.flatMap(([ru, en]) => [[ru, en], [cleanQuestText(ru), cleanQuestText(en)]] as Array<[string, string]>))
   window.dispatchEvent(new Event('companion-translations-ready'))

@@ -78,7 +78,13 @@ describe('SupportButtons', () => {
     expect(screen.getByRole('radio', { name: 'Подписка и оплата' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Назад' }))
     await user.click(screen.getByRole('button', { name: 'Квесты и карта' }))
-    await user.click(screen.getByRole('radio', { name: 'Карта и метки' }))
+    // Owner, 01.12.2026: «Карты и метки убрать»; the quest's problems are the topics instead.
+    expect(screen.queryByRole('radio', { name: 'Карта и метки' })).toBeNull()
+    expect(screen.getAllByRole('radio').map((chip) => chip.textContent)).toEqual([
+      'Изменилось местоположение квеста', 'Не хватает точки', 'Неверное описание', 'Изменились требования рейда',
+      'Местоположение на карте', 'Каппа и сбор предметов', 'Боссы',
+    ])
+    await user.click(screen.getByRole('radio', { name: 'Местоположение на карте' }))
     const topic = await screen.findByLabelText('Тема')
     await user.type(topic, 'Карта не открывается')
     await user.type(screen.getByLabelText(/Описание/), 'Чёрный экран на Таможне')
@@ -98,7 +104,7 @@ describe('SupportButtons', () => {
     const [method, path, body] = reports[0] as [string, string, { kind: string; topic: string; description: string; appVersion: string; platform: string; screenshots: Array<{ data: string }> }]
     expect([method, path]).toEqual(['POST', '/v1/bug-reports'])
     expect(body.kind).toBe('bug')
-    expect((body as unknown as { category: string }).category).toBe('map')
+    expect((body as unknown as { category: string }).category).toBe('minimap')
     expect(body.topic).toBe('Карта не открывается')
     expect(body.description).toBe('Чёрный экран на Таможне')
     expect(body.appVersion).toMatch(/^\d+\.\d+\.\d+(?:\.\d+)? · client$/)

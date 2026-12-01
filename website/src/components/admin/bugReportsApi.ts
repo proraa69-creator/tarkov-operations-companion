@@ -7,6 +7,7 @@ import { ApiError, NETWORK_ERROR_MESSAGE } from '../../api'
 import { API_URL } from '../../config'
 import type { ReportPage, ReportRow } from '../../../../src/reports/ReportsTable'
 import type { ReportTableView, ReportWorkAction } from '../../../../src/shared/reportWork'
+import type { ReportFixAdjust } from '../../../../src/shared/reportFix'
 
 export type BugReportStatus = 'open' | 'closed'
 /** 'bug': «Сообщить об ошибке»; 'idea': «Ваши предложения» (owner, 13.10.2026). Absent from servers before that: a bug. */
@@ -100,6 +101,8 @@ export const bugReportsApi = {
   reward: (token: string, id: number, days: number) => call<{ report: BugReportDetail }>(token, `/${id}/reward`, { days }),
   /** «Принять точку»: the proposed point goes on the map, the report closes, its author gets a day. */
   point: (token: string, id: number) => call<{ report: BugReportDetail; days: number }>(token, `/${id}/point`, {}),
+  /** «Добавить» / «Скорректировать»: the player's correction goes in, with what the owner changed (src/shared/reportFix.ts). */
+  fix: (token: string, id: number, adjust?: ReportFixAdjust) => call<{ report: BugReportDetail; days: number }>(token, `/${id}/fix`, adjust ?? {}),
   /** Sends the report's PDF to the owner's mailbox again. */
   mail: (token: string, id: number) => call<{ report: BugReportDetail }>(token, `/${id}/mail`, {}),
   /** «Аккаунты Таркова» (server/src/routes/eftCases.ts): a game account back on a new account after a deletion, and the disputes. */

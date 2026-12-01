@@ -38,6 +38,7 @@ const ACTION_LABEL: Record<string, string> = {
   'invite.decide': 'Решение по награде за друга',
   'bug.status': 'Статус баг-репорта',
   'bug.work': 'Отчёт: решение владельца',
+  'bug.fix': 'Отчёт: правка квеста добавлена',
   'support.reply': 'Ответ в чате поддержки',
   'support.resolve': 'Переписка удалена («Проблема решена»)',
   'announcement.set': 'Изменено уведомление для игроков',

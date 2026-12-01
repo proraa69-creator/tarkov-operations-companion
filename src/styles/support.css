@@ -149,3 +149,14 @@
   .suggest-point-row > small { padding-top: 0; }
   .idea-intro { flex-wrap: wrap; }
 }
+
+/* «Изменились требования рейда», «Неверное описание», «Информация о предмете в рейде» (owner, 01.12.2026). */
+.quest-report-item .quest-report-count { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin-left: auto; color: var(--text-dim); font-size: 12px; }
+.quest-report-item .quest-report-count .input { width: 52px; min-width: 0; min-height: 30px; padding: 4px 8px; text-align: center; }
+.quest-report-item .quest-report-count + .icon-button { margin-left: 0; }
+.quest-report-items { display: grid; gap: 6px; }
+.quest-report-current { margin: 0; padding: 8px 10px; border-left: 3px solid var(--brass); border-radius: 6px; background: color-mix(in srgb, var(--brass) 7%, transparent); font-size: 13px; line-height: 1.45; }
+.quest-report-from-shot { justify-self: start; }
+.item-report .item-report-layer { width: 26px; height: 26px; margin-left: auto; }
+.item-report .item-report-layer + .icon-button { margin-left: 0; }
+.quest-report textarea.input { font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; }

@@ -121,3 +121,20 @@
 .rt-reward-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); background: rgb(5 8 7 / 84%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .rt-reward-dialog { padding: 22px 18px 18px; border: 1px solid var(--line, #2c3a33); border-radius: 16px; background: var(--surf-1, #121a16); box-shadow: 0 28px 90px rgb(0 0 0 / 55%); }
 .rt-reward-buttons .button { justify-content: center; }
+
+/* «Добавить» / «Скорректировать» (owner, 01.12.2026): what the correction puts in, and the window to change it first. */
+.rt-fix .rt-fix-picture { width: 22px; height: 22px; object-fit: contain; border-radius: 4px; }
+.rt-fix .rt-fix-text { flex-basis: 100%; color: var(--text-2, #c7d2cc); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rt-fix-dialog { position: relative; width: min(560px, 100%); max-height: calc(100vh - 48px); overflow: auto; display: grid; gap: 12px; padding: 22px 18px 18px; border: 1px solid var(--line, #2c3a33); border-radius: 16px; background: var(--surf-1, #121a16); box-shadow: 0 28px 90px rgb(0 0 0 / 55%); text-align: left; }
+.rt-fix-dialog h2 { margin: 0; }
+.rt-fix-dialog .rt-reward-what { margin: 0; }
+.rt-fix-field { display: grid; gap: 6px; font-size: 13px; }
+.rt-fix-field .quest-report-map { height: 300px; }
+.rt-fix-numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rt-fix-numbers label { display: flex; align-items: center; gap: 6px; }
+.rt-fix-numbers .input { width: 110px; min-width: 0; }
+.rt-fix-count .input { width: 90px; min-width: 0; }
+.rt-fix-item { display: flex; align-items: center; gap: 8px; }
+.rt-fix-item img { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; }
+.rt-fix-results { max-height: 220px; overflow: auto; }
+.rt-fix-dialog .rt-reward-buttons { display: flex; gap: 8px; justify-content: flex-end; }

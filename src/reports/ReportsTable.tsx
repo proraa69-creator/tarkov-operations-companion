@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Bug, Check, ChevronDown, Copy, Gift, ImageOff, Lightbulb, LoaderCircle, MapPin, RefreshCw, UserRound, Users } from 'lucide-react'
+import { Bug, Check, ChevronDown, Copy, Gift, ImageOff, Lightbulb, LoaderCircle, MapPin, Package, PencilLine, RefreshCw, UserRound, Users } from 'lucide-react'
 import { ImageViewerBase } from '../components/ImageViewerBase'
 import { REPORT_CATEGORY_LABELS, type ReportCategory } from '../shared/reportCategories'
 import {
@@ -10,6 +10,8 @@ import {
 import { copyText, reportClipboardText } from './reportClipboard'
 import { isQuestPointIcon } from '../shared/questPointConstructor'
 import { pointSuggestionLabel } from '../shared/pointSuggestion'
+import { REPORT_FIX_LABELS, reportFixKind, type ReportFixAdjust, type ReportFixApplied, type ReportFixKind } from '../shared/reportFix'
+import { fixDraft, ReportFixDialog, type ReportFixTools } from './ReportFixDialog'
 import './reportsTable.css'
 
 /** A line of the table, as GET /v1/accounts/me/admin/bug-reports/table answers it (server/src/routes/bugReports.ts). */
@@ -29,9 +31,16 @@ export interface ReportRow {
   nickname?: string
   appVersion?: string
   platform?: string
-  quest?: { questId?: string; issue?: string; mode?: string; mapId?: string; point?: { x: number; z: number; floor?: string }; pointNote?: string; questNote?: string }
+  quest?: {
+    questId?: string; issue?: string; mode?: string; mapId?: string; markerId?: string; objectiveId?: string; stageIndex?: number
+    point?: { x: number; z: number; floor?: string }; pointNote?: string; questNote?: string
+    /** «Изменились требования рейда» / «Неверное описание» (01.12.2026). */
+    itemId?: string; itemKind?: string; itemCount?: number; text?: string; textLang?: string
+  }
   /** «Добавить точку»: the map point the player proposes, its place read from the game screenshot; `pointId` once accepted. */
-  suggest?: { icon: string; name: string; mapId: string; x: number; y?: number; z: number; floor?: string; shot?: string; pointId?: string }
+  suggest?: { icon: string; name: string; mapId: string; x: number; y?: number; z: number; floor?: string; shot?: string; itemId?: string; pointId?: string }
+  /** What «Добавить» made of it (src/shared/reportFix.ts). */
+  fix?: ReportFixApplied
   triage?: { summary?: string; plan?: string; at?: string }
   work: { status: ReportWorkStatus; note?: string; commit?: string }
   /** Subscription days the owner gave for this report (0: none). */
@@ -61,8 +70,14 @@ interface ReportsTableProps<Row extends ReportRow> {
    * «Готово» у меня будет вылезать окно «Выдать 1 день», да, нет. Чтобы я не забывал»).
    */
   onReward?: (id: number, days: number) => Promise<unknown>
-  /** «Принять точку»: the proposed point goes on the map, the report closes and its author gets the day (one press). */
-  onAcceptPoint?: (id: number) => Promise<unknown>
+  /**
+   * «Добавить» (owner, 01.12.2026; «Принять точку» before it): the player's correction goes in — the point on the map, the
+   * item into «Требования рейда», the text into the quest —, the report closes and its author gets the days. `adjust`: what
+   * «Скорректировать» changed.
+   */
+  onFix?: (id: number, adjust?: ReportFixAdjust) => Promise<unknown>
+  /** What «Скорректировать» can use: the map and the catalog of the owner app (src/reports/ReportFixDialog.tsx). */
+  fixTools?: ReportFixTools
   /**
    * «Разъяснить» on a bug (owner, 25.11.2026: «я нажимаю „Разъяснить“, и включается ответ игроку: у меня открывается окно в чате с
    * ним и ответ на его сообщение. И заявка закрывается»): once the server has closed it, the answer to its author opens here.
@@ -117,7 +132,7 @@ const textOf = (row: ReportRow) => row.description.trim() || [row.quest?.pointNo
  * grows the same row (owner: «Оно не должно открываться ниже»). Three lists: «Активные», «В процессе» and «Закрытые». On a narrow
  * screen every row becomes a card (reportsTable.css).
  */
-export function ReportsTable<Row extends ReportRow>({ page, view, onView, onAct, onReward, onAcceptPoint, onExplain, onProfile, loadImage, t = same, focusId, loading, error, onRefresh, detail, onOpen, footer, eft }: ReportsTableProps<Row>) {
+export function ReportsTable<Row extends ReportRow>({ page, view, onView, onAct, onReward, onFix, fixTools, onExplain, onProfile, loadImage, t = same, focusId, loading, error, onRefresh, detail, onOpen, footer, eft }: ReportsTableProps<Row>) {
   const rows = eft?.selected ? [] : page?.rows ?? []
   return (
     <div className="rt-wrap">
@@ -143,7 +158,7 @@ export function ReportsTable<Row extends ReportRow>({ page, view, onView, onAct,
           <colgroup><col className="rt-col-number" /><col className="rt-col-kind" /><col /><col className="rt-col-author" /><col className="rt-col-status" /></colgroup>
           <thead><tr><th scope="col">№</th><th scope="col">{t('Тип')}</th><th scope="col">{t('Отчёт')}</th><th scope="col">{t('Автор')}</th><th scope="col">{t('Статус')}</th></tr></thead>
           <tbody>
-            {rows.map((row) => <ReportLine key={row.id} row={row} rows={rows} onAct={onAct} onReward={onReward} onAcceptPoint={onAcceptPoint} onExplain={onExplain} onProfile={onProfile} loadImage={loadImage} t={t} focused={focusId === row.id} detail={detail} onOpen={onOpen} />)}
+            {rows.map((row) => <ReportLine key={row.id} row={row} rows={rows} onAct={onAct} onReward={onReward} onFix={onFix} fixTools={fixTools} onExplain={onExplain} onProfile={onProfile} loadImage={loadImage} t={t} focused={focusId === row.id} detail={detail} onOpen={onOpen} />)}
           </tbody>
         </table>
       )}
@@ -152,8 +167,8 @@ export function ReportsTable<Row extends ReportRow>({ page, view, onView, onAct,
   )
 }
 
-function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAcceptPoint, onExplain, onProfile, loadImage, t, focused, detail, onOpen }: {
-  row: Row; rows: Row[]; onProfile?: ReportsTableProps<Row>['onProfile']; onAct: ReportsTableProps<Row>['onAct']; onReward?: ReportsTableProps<Row>['onReward']; onAcceptPoint?: ReportsTableProps<Row>['onAcceptPoint']; onExplain?: ReportsTableProps<Row>['onExplain']; loadImage: ReportsTableProps<Row>['loadImage']; t: Translate; focused: boolean
+function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onFix, fixTools, onExplain, onProfile, loadImage, t, focused, detail, onOpen }: {
+  row: Row; rows: Row[]; onProfile?: ReportsTableProps<Row>['onProfile']; onAct: ReportsTableProps<Row>['onAct']; onReward?: ReportsTableProps<Row>['onReward']; onFix?: ReportsTableProps<Row>['onFix']; fixTools?: ReportFixTools; onExplain?: ReportsTableProps<Row>['onExplain']; loadImage: ReportsTableProps<Row>['loadImage']; t: Translate; focused: boolean
   detail?: ReportsTableProps<Row>['detail']; onOpen?: ReportsTableProps<Row>['onOpen']
 }) {
   // The new status shows at the press (owner, 11.11.2026: «при нажатии кнопок сильная задержка» — from the phone each press
@@ -162,6 +177,7 @@ function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAccep
   const [pending, setPending] = useState<{ from: ReportWorkStatus; to: ReportWorkStatus } | null>(null)
   const status = pending && row.work.status === pending.from ? pending.to : row.work.status
   const [busy, setBusy] = useState<ReportWorkAction | 'point' | 'reward' | null>(null)
+  const [adjusting, setAdjusting] = useState(false)
   const [failure, setFailure] = useState('')
   // A notification's report opens by itself; after that it is the owner's to close.
   const [open, setOpen] = useState(focused)
@@ -179,6 +195,7 @@ function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAccep
     return () => clearTimeout(timer)
   }, [copied])
 
+  const buttons = reportWorkButtons(row.kind, status)
   const fail = (reason: unknown) => setFailure(reason instanceof Error && reason.message ? reason.message : 'Сервер недоступен')
   const copy = async () => {
     setFailure('')
@@ -194,14 +211,17 @@ function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAccep
     if (closed && action === 'explain' && row.accountId) onExplain?.(row)
   }
   const suggest = row.suggest
-  const canAccept = Boolean(suggest && !suggest.pointId && onAcceptPoint && !REPORT_WORK_CLOSED.includes(status))
-  const accept = async () => {
+  // «Добавить» / «Скорректировать» / «Отменить» (owner, 01.12.2026) on a correction that can go in by itself.
+  const fixKind = reportFixKind(row)
+  const canFix = Boolean(fixKind && !row.fix && !suggest?.pointId && onFix && !REPORT_WORK_CLOSED.includes(status))
+  const applyFix = async (adjust?: ReportFixAdjust) => {
     setBusy('point'); setFailure('')
-    try { await onAcceptPoint!(row.id) } catch (reason) { fail(reason) } finally { setBusy(null) }
+    try { await onFix!(row.id, adjust && Object.keys(adjust).length ? adjust : undefined); setAdjusting(false) } catch (reason) { fail(reason) } finally { setBusy(null) }
   }
+  // «Отменить» is «Отклонить» of the report; a report taken in the work keeps its own buttons for that.
+  const fixButtons = canFix ? buttons.filter((action) => action === 'implemented' || action === 'reopen') : buttons
   // «Готово» with an author to reward: the window «Выдать 2 дня?» first; «Да» closes the report and gives the days, «Нет» only closes it.
   const [asking, setAsking] = useState(false)
-  const buttons = reportWorkButtons(row.kind, status)
   const press = (action: ReportWorkAction) => {
     if (action === 'implemented' && onReward && row.email) setAsking(true)
     else void act(action)
@@ -253,6 +273,7 @@ function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAccep
             <small className="rt-dim">{suggest.mapId} · x {Math.round(suggest.x)}, z {Math.round(suggest.z)}{suggest.floor ? ` · ${t(suggest.floor)}` : ''}</small>
             {suggest.pointId && <strong>{t('Точка принята')}</strong>}
           </div>}
+          {fixKind && fixKind !== 'map-point' && <FixSummary row={row} kind={fixKind} tools={fixTools} t={t} />}
           {row.files > 0 && loadImage && <ReportShots row={row} load={loadImage} t={t} />}
           <p className={`rt-text${open ? '' : ' is-folded'}`}>{text || <span className="rt-dim">—</span>}</p>
           {detail && !onOpen && open && <div className="rt-detail">{detail(row, rows)}</div>}
@@ -274,12 +295,16 @@ function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAccep
             {/* Owner, 09.11.2026: «пиши, выдавал ли я в этой заявке дни или нет… И сколько дней»; 18.11.2026: in every row. */}
             {shownDays ? <small className="rt-reward-given"><Gift size={11} aria-hidden="true" />{t('Выдано дней')}: {shownDays}{shownAt ? ` · ${format(DATE, shownAt)}` : ''}</small>
               : row.email ? <small className="rt-dim">{t('Дни не выдавались')}</small> : null}
-            {(buttons.length > 0 || canAccept) && (
+            {(fixButtons.length > 0 || canFix) && (
               <div className="rt-actions">
-                {canAccept && <button type="button" className="button small primary" disabled={busy !== null} onClick={() => void accept()}>
-                  {busy === 'point' ? <LoaderCircle size={13} className="spin spinner" aria-hidden="true" /> : <MapPin size={13} aria-hidden="true" />}{t('Принять точку')}
-                </button>}
-                {buttons.map((action) => (
+                {canFix && <>
+                  <button type="button" className="button small primary" disabled={busy !== null} onClick={() => void applyFix()}>
+                    {busy === 'point' && !adjusting ? <LoaderCircle size={13} className="spin spinner" aria-hidden="true" /> : <MapPin size={13} aria-hidden="true" />}{t('Добавить')}
+                  </button>
+                  <button type="button" className="button small ghost" disabled={busy !== null} onClick={() => setAdjusting(true)}><PencilLine size={13} aria-hidden="true" />{t('Скорректировать')}</button>
+                  {buttons.includes('reject') && <button type="button" className="button small ghost" disabled={busy !== null} onClick={() => void act('reject')}>{t('Отменить')}</button>}
+                </>}
+                {fixButtons.map((action) => (
                   <button key={action} type="button" className={`button small ${action === 'take' || action === 'implemented' ? 'primary' : 'ghost'}`} disabled={busy !== null} onClick={() => press(action)}>
                     {t(REPORT_WORK_ACTIONS[action].label)}
                   </button>
@@ -304,7 +329,25 @@ function ReportLine<Row extends ReportRow>({ row, rows, onAct, onReward, onAccep
         </td>
       </tr>
       {asking && <RewardQuestion row={row} t={t} onAnswer={(give) => void finish(give)} onCancel={() => setAsking(false)} />}
+      {adjusting && fixKind && <ReportFixDialog row={row} kind={fixKind} tools={fixTools} t={t} busy={busy !== null} onApply={(adjust) => void applyFix(adjust)} onClose={() => setAdjusting(false)} />}
     </>
+  )
+}
+
+/** What «Добавить» would put in (a quest's point, a raid item, a text), right under the title; «Добавлено» once it is in. */
+function FixSummary({ row, kind, tools, t }: { row: ReportRow; kind: ReportFixKind; tools?: ReportFixTools; t: Translate }) {
+  const draft = fixDraft(row, kind)
+  const item = draft.itemId ? tools?.item?.(draft.itemId) : undefined
+  const quest = row.quest?.questId ? tools?.quest?.(row.quest.questId) : undefined
+  return (
+    <div className={`rt-point rt-fix${row.fix ? ' is-placed' : ''}`}>
+      {kind === 'raid-item' ? (item?.picture ? <img className="rt-fix-picture" src={item.picture} alt="" /> : <Package size={12} aria-hidden="true" />) : <MapPin size={12} aria-hidden="true" />}
+      <span>{t(REPORT_FIX_LABELS[kind])}{quest ? ` · ${t(quest)}` : ''}</span>
+      {kind === 'raid-item' && <small>{item ? t(item.name) : draft.itemId}{draft.count > 1 ? ` ×${draft.count}` : ''}</small>}
+      {(kind === 'quest-point' || kind === 'quest-move') && draft.point && <small className="rt-dim">{draft.mapId} · x {Math.round(draft.point.x)}, z {Math.round(draft.point.z)}{draft.point.floor ? ` · ${t(draft.point.floor)}` : ''}</small>}
+      {kind === 'quest-text' && <small className="rt-fix-text">«{draft.text}»</small>}
+      {row.fix && <strong>{t('Добавлено')}</strong>}
+    </div>
   )
 }
 
