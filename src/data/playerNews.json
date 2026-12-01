@@ -1,5 +1,67 @@
 [
   {
+    "version": "0.6.0.362",
+    "date": "2026-12-01",
+    "items": [
+      {
+        "kind": "changed",
+        "ru": "Новая заставка при запуске: топографическая карта, на которой то тут, то там появляются метки",
+        "en": "A new start screen: a topographic map where marks pop up here and there",
+        "de": "Neuer Startbildschirm: eine topografische Karte, auf der hier und da Markierungen auftauchen",
+        "ja": "新しい起動画面：あちこちにマークが現れる地形図",
+        "zh": "新的启动画面：一张地形图，上面不时出现标记",
+        "pl": "Nowy ekran startowy: mapa topograficzna, na której tu i tam pojawiają się znaczniki",
+        "es": "Nueva pantalla de inicio: un mapa topográfico donde aparecen marcas aquí y allá",
+        "pt": "Nova tela inicial: um mapa topográfico onde marcas surgem aqui e ali",
+        "fr": "Nouvel écran de démarrage : une carte topographique où des repères apparaissent çà et là",
+        "ko": "새 시작 화면: 여기저기 표시가 나타나는 지형도",
+        "tr": "Yeni açılış ekranı: yer yer işaretlerin belirdiği bir topografik harita"
+      },
+      {
+        "kind": "added",
+        "ru": "До 14 января на заставке новогодняя шапка и граната Ф-1 на нитке вместо ёлочной игрушки",
+        "en": "Until January 14 the start screen wears a New Year hat, with an F-1 grenade hanging like a tree ornament",
+        "de": "Bis 14. Januar: Neujahrsmütze auf dem Startbildschirm und eine F-1-Granate als Christbaumschmuck",
+        "ja": "1月14日まで起動画面に新年の帽子と、オーナメント代わりのF-1手榴弾",
+        "zh": "至1月14日，启动画面戴上新年帽，还挂着一颗当彩球的F-1手雷",
+        "pl": "Do 14 stycznia na ekranie startowym noworoczna czapka i granat F-1 zamiast bombki",
+        "es": "Hasta el 14 de enero: gorro de Año Nuevo y una granada F-1 colgada como adorno",
+        "pt": "Até 14 de janeiro: gorro de Ano-Novo e uma granada F-1 pendurada como enfeite",
+        "fr": "Jusqu'au 14 janvier : bonnet du Nouvel An et une grenade F-1 suspendue comme une boule",
+        "ko": "1월 14일까지 시작 화면에 새해 모자와 장식처럼 매달린 F-1 수류탄",
+        "tr": "14 Ocak'a kadar açılış ekranında yılbaşı şapkası ve süs gibi asılı bir F-1 bombası"
+      },
+      {
+        "kind": "improved",
+        "ru": "Клавиша «Переход в приложение» работает из любого окна: из игры — в приложение, из приложения или браузера — в игру",
+        "en": "The «Switch to the app» key works from any window: from the game to the app, from the app or a browser to the game",
+        "de": "Die Taste «Zur App wechseln» geht aus jedem Fenster: vom Spiel zur App, von App oder Browser zum Spiel",
+        "ja": "「アプリへ切り替え」キーはどの画面からでも：ゲームからアプリへ、アプリやブラウザからゲームへ",
+        "zh": "「切换到应用」按键在任何窗口都可用：从游戏到应用，从应用或浏览器回到游戏",
+        "pl": "Klawisz «Przejdź do aplikacji» działa z każdego okna: z gry do aplikacji, z aplikacji lub przeglądarki do gry",
+        "es": "La tecla «Ir a la app» funciona desde cualquier ventana: del juego a la app, de la app o el navegador al juego",
+        "pt": "A tecla «Ir para o app» funciona de qualquer janela: do jogo ao app, do app ou navegador ao jogo",
+        "fr": "La touche «Aller à l'appli» marche depuis toute fenêtre : du jeu à l'appli, de l'appli ou du navigateur au jeu",
+        "ko": "「앱으로 전환」 키는 어느 창에서든: 게임에서 앱으로, 앱이나 브라우저에서 게임으로",
+        "tr": "«Uygulamaya geç» tuşu her pencereden çalışır: oyundan uygulamaya, uygulama ya da tarayıcıdan oyuna"
+      },
+      {
+        "kind": "improved",
+        "ru": "Кнопка фото места у цели квеста стала крупнее",
+        "en": "The place-photo button by a quest objective is bigger",
+        "de": "Die Ortsfoto-Schaltfläche neben einem Questziel ist größer",
+        "ja": "クエスト目標の場所写真ボタンが大きくなりました",
+        "zh": "任务目标旁的地点照片按钮变大了",
+        "pl": "Przycisk zdjęć miejsca przy celu zadania jest większy",
+        "es": "El botón de fotos del lugar junto al objetivo es más grande",
+        "pt": "O botão de fotos do local ao lado do objetivo ficou maior",
+        "fr": "Le bouton des photos du lieu près d'un objectif est plus grand",
+        "ko": "퀘스트 목표 옆 장소 사진 버튼이 커졌어요",
+        "tr": "Görev hedefinin yanındaki yer fotoğrafı düğmesi büyüdü"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.361",
     "date": "2026-12-01",
     "items": [
