@@ -61,7 +61,8 @@ export function KappaBreakdownPanel({ id, open, rows, completed, total, onClose,
       <span className="kappa-quest-mark" aria-hidden="true">{row.state === 'completed' ? <Check size={13} /> : row.state === 'active' ? <Clock size={11} /> : <Circle size={9} />}</span>
       <span className="kappa-quest-copy">
         <strong>{uiText(row.name)}</strong>
-        <small>{uiText(row.trader)}{row.alternatives.length > 0 && <>{uiText(' · или ')}{row.alternatives.map((quest, index) => <span key={quest.id}>{index > 0 && ', '}{quoted(quest.name)} ({uiText(quest.trader)})</span>)}</>}</small>
+        <small>{uiText(row.trader)}</small>
+        {row.alternatives.length > 0 && <small className="kappa-quest-alt">{uiText('или ')}{row.alternatives.map((quest, index) => <span key={quest.id}>{index > 0 && ', '}{quoted(quest.name)} ({uiText(quest.trader)})</span>)}</small>}
       </span>
       <span className={`kappa-quest-state${row.state === 'completed' ? ' tag green' : row.state === 'active' ? ' tag brass' : ''}`}>{uiText(STATE_LABELS[row.state])}</span>
     </>
