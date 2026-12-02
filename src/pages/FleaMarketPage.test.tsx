@@ -92,3 +92,15 @@ describe('FleaMarketPage prices', () => {
     expect(container.querySelector('.page-header .tag')?.textContent).toContain('обновлено')
   })
 })
+
+// A player's report (02.12.2026): «есть предметы которые просто так на барахолке не купишь, к примеру фигурка чвк за 6 престиж,
+// деньги прапора на терминал».
+describe('items banned from the flea', () => {
+  it('are left out of the market list unless a flea price came for them', async () => {
+    const { onlyOffFlea } = await import('../domain/itemPrices')
+    expect(onlyOffFlea({ types: ['barter', 'noFlea'] }, undefined)).toBe(true)
+    expect(onlyOffFlea({ types: ['barter', 'noFlea'] }, { source: 'Скупщик', kind: 'trader', price: 5000 })).toBe(true)
+    expect(onlyOffFlea({ types: ['ammo', 'noFlea'] }, { source: 'Барахолка', kind: 'flea', price: 300 })).toBe(false)
+    expect(onlyOffFlea({ types: ['barter'] }, undefined)).toBe(false)
+  })
+})

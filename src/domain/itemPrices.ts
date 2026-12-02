@@ -121,6 +121,11 @@ export function displayPrice(item: Pick<Item, 'prices'> | undefined, mode: RaidM
   return base ? { source: base.source, kind: 'base', price: base.price } : undefined
 }
 
+/** tarkov.dev marks the item as banned from the flea (`noFlea`) and no flea price came for it (the mark lags: src/shared/fleaBan.ts). */
+export function onlyOffFlea(item: Pick<Item, 'types'>, best: DisplayPrice | undefined) {
+  return (item.types ?? []).includes('noFlea') && best?.kind !== 'flea'
+}
+
 /** Small caption under a price in lists (Russian; the interface translates it): where the number comes from. */
 export function favoritePriceLabel(price: DisplayPrice | undefined): string {
   if (!price) return 'нет цены'
