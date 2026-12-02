@@ -534,11 +534,30 @@ export const TO_THE_LIGHT: CuratedSeries = {
       objectives: [
         {
           type: 'findQuestItem', maps: ['lighthouse'], questItem: V3_FLASH_DRIVE,
+          // the drive's every spawn at the Rogue base, the water treatment plant (reports 286, 287, 02.12.2026: the game's loose loot of
+          // the offline copy, the same 20 places tarkov.help counts; two are behind locked doors). Heights put each on its floor.
           spots: [
-            // the upper (black) Rogue chalet: laptops on the dining table and in the basement
-            { map: 'lighthouse', taskZone: { task: PLACE_SOURCE_TASKS.invasiveTherapy, zone: 'terapevt_tier_03_group_03_quest_03_01' }, building: true },
-            // the tennis court at the chalets: a laptop in the tent
-            { map: 'lighthouse', taskZone: { task: PLACE_SOURCE_TASKS.bullshit, zone: 'lighthouse_place_bullshit' } },
+            { map: 'lighthouse', point: { id: 'v3-drive-1', x: -65.78, z: -734.93, y: 5.83 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-2', x: -122.48, z: -733.8, y: 5.42 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-3', x: -114.45, z: -731.51, y: 9.1 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-4', x: -68.65, z: -697.17, y: 2.98 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-5', x: -61.82, z: -689.45, y: 2.76 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-6', x: -139.22, z: -686.05, y: 2.42 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-7', x: -134.96, z: -678.85, y: 2.88 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-8', x: -69.88, z: -654.62, y: 2.44 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-9', x: -197.68, z: -651.96, y: 5.79 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-10', x: 27.95, z: -650.57, y: 9.1 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-11', x: 50.55, z: -649.86, y: 5.93 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-12', x: -178.27, z: -649.6, y: 5.82 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-13', x: 30.52, z: -646.71, y: 9.11 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-14', x: -171.33, z: -633.39, y: 9.23 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-15', x: -63.18, z: -627.41, y: 5.28 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-16', x: 0.19, z: -598.2, y: 2.88 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-17', x: -28.76, z: -525.29, y: 2.82 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-18', x: -46.72, z: -519.99, y: 8.12 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-19', x: -133.49, z: -497.99, y: 2.88 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-20', x: -100.29, z: -492.17, y: 1.02 }, building: true },
+            { map: 'lighthouse', point: { id: 'v3-drive-21', x: -100.75, z: -491.32, y: 1.07 }, building: true },
           ],
           text: { ru: 'Раздобыть флеш-накопитель V3 на локации Маяк', en: 'Obtain the V3 Flash drive on Lighthouse' },
         },
@@ -554,8 +573,8 @@ export const TO_THE_LIGHT: CuratedSeries = {
       craftUnlock: { itemId: DSP_TRANSMITTER, station: { ru: 'Разведцентр, ур. 2', en: 'Intelligence Center level 2' } },
       bring: [{ itemIds: [DSP_TRANSMITTER], count: 1, maps: ['lighthouse'], objective: 3 }],
       note: {
-        ru: 'Радиопередатчик, ключ от схрона на Маяке и оружейный кейс выдаются при взятии задания. Флешка V3 — на базе Отступников у шале: на ноутбуке на обеденном столе на первом этаже верхнего (чёрного) шале, на ноутбуке в его подвале и на ноутбуке в палатке у теннисного корта; ищите у ноутбуков, раций и аппаратуры. Базу Отступников придётся зачистить или дождаться, пока это сделают другие. Перепрошивка — в Разведцентре 2-го уровня; электричество нужно на всё время, иначе она прервётся. Перепрошитый радиопередатчик — в спецслот; перед мостом проверьте, что индикатор зелёный. С ним мины на мосту и Зрячий пропускают к маяку; в группе он нужен у всех, иначе мост не пройти. Не стреляйте в Зрячего, не целитесь в него и не подходите близко; не убивайте ЧВК на полуострове маяка — передатчик заблокируется. Убийство Зрячего проваливает задание. После него открывается Смотритель («Источник информации»).',
-        en: 'The radio transmitter, the Lighthouse island stash key and a weapon case come with the task. The V3 flash drive is at the Rogue base by the chalets: on the laptop on the dining table on the ground floor of the upper (black) chalet, on the laptop in its basement and on the laptop in the tent at the tennis court; look by laptops, radios and equipment. The Rogue base has to be cleared, by you or by someone else first. The reflash is done in the Intelligence Center level 2; it needs power the whole time or it is interrupted. Put the reflashed transmitter in the special slot and check that its light is green before the bridge. With it the mines on the bridge and Zryachiy let you through to the lighthouse; in a group everyone needs one or the bridge cannot be crossed. Do not shoot or aim at Zryachiy or come close to him, and do not kill PMCs on the lighthouse peninsula: the transmitter gets blocked. Killing Zryachiy fails the task. It opens Lightkeeper (Information Source).',
+        ru: 'Радиопередатчик, ключ от схрона на Маяке и оружейный кейс выдаются при взятии задания. Флешка V3 — на базе Отступников (водоочистная станция): около 20 мест появления в её корпусах и на этажах, все на карте; два — за запертыми дверями (ключ от казармы USEC Отступников и ключ от склада водоочистной станции). Базу Отступников придётся зачистить или дождаться, пока это сделают другие. Перепрошивка — в Разведцентре 2-го уровня; электричество нужно на всё время, иначе она прервётся. Перепрошитый радиопередатчик — в спецслот; перед мостом проверьте, что индикатор зелёный. С ним мины на мосту и Зрячий пропускают к маяку; в группе он нужен у всех, иначе мост не пройти. Не стреляйте в Зрячего, не целитесь в него и не подходите близко; не убивайте ЧВК на полуострове маяка — передатчик заблокируется. Убийство Зрячего проваливает задание. После него открывается Смотритель («Источник информации»).',
+        en: 'The radio transmitter, the Lighthouse island stash key and a weapon case come with the task. The V3 flash drive is at the Rogue base (the water treatment plant): some 20 places in its buildings and on their floors, all on the map; two are behind locked doors (the Rogue USEC barrack key and the water treatment plant storage room key). The Rogue base has to be cleared, by you or by someone else first. The reflash is done in the Intelligence Center level 2; it needs power the whole time or it is interrupted. Put the reflashed transmitter in the special slot and check that its light is green before the bridge. With it the mines on the bridge and Zryachiy let you through to the lighthouse; in a group everyone needs one or the bridge cannot be crossed. Do not shoot or aim at Zryachiy or come close to him, and do not kill PMCs on the lighthouse peninsula: the transmitter gets blocked. Killing Zryachiy fails the task. It opens Lightkeeper (Information Source).',
       },
     },
   ],

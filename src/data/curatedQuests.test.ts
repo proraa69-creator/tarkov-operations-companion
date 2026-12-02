@@ -161,8 +161,8 @@ describe('«На свет» (To the Light): the series tarkov.dev lacks is in th
         [TO_THE_LIGHT_IDS.otherSide, 'streets-of-tarkov', 'lock-63a3a93f8a56922e82001f5d', expect.any(String)],
         [TO_THE_LIGHT_IDS.otherSide, 'streets-of-tarkov', 'lock-64ccc25f95763a1ae376e447', expect.any(String)],
         [TO_THE_LIGHT_IDS.otherSide, 'customs', 'lock-5780cf7f2459777de4559322', '3 этаж'],
-        [TO_THE_LIGHT_IDS.gettingAcquainted, 'lighthouse', 'zone-terapevt_tier_03_group_03_quest_03_01', 'Основной'],
-        [TO_THE_LIGHT_IDS.gettingAcquainted, 'lighthouse', 'zone-lighthouse_place_bullshit', 'Основной'],
+        // the V3 drive's 21 spawns at the Rogue base (reports 286, 287), each on its floor
+        ...Array.from({ length: 21 }, (_, i) => [TO_THE_LIGHT_IDS.gettingAcquainted, 'lighthouse', `point-v3-drive-${i + 1}`, expect.any(String)]),
         [TO_THE_LIGHT_IDS.gettingAcquainted, 'lighthouse', 'zone-63ab727b1287ef0b827d0c95-z0', 'Основной'],
       ])
     }
@@ -212,10 +212,29 @@ describe('«На свет» (To the Light): the series tarkov.dev lacks is in th
       expect(details.map((objective) => [objective.type, objective.count, objective.itemIds ?? []])).toEqual([
         ['findQuestItem', 1, ['6331bb0d1aa9f42b804997a6']], ['hideout', 1, []], ['giveQuestItem', 1, ['6331bb0d1aa9f42b804997a6']], ['visit', 1, []],
       ])
-      // the flash drive: the upper (black) Rogue chalet (a room of it, the med bay of Invasive Therapy) and the tennis court
+      // the flash drive: its spawns at the Rogue base, the water treatment plant (reports 286, 287)
       expect(details[0].zones?.map((zone) => [zone.id, zone.mapId, zone.position])).toEqual([
-        ['zone-terapevt_tier_03_group_03_quest_03_01', 'lighthouse', { x: -120.61, y: 37.63, z: 79.69 }],
-        ['zone-lighthouse_place_bullshit', 'lighthouse', { x: -62.24, y: 29.37, z: 132.98 }],
+        ['point-v3-drive-1', 'lighthouse', { x: -65.78, y: 5.83, z: -734.93 }],
+        ['point-v3-drive-2', 'lighthouse', { x: -122.48, y: 5.42, z: -733.8 }],
+        ['point-v3-drive-3', 'lighthouse', { x: -114.45, y: 9.1, z: -731.51 }],
+        ['point-v3-drive-4', 'lighthouse', { x: -68.65, y: 2.98, z: -697.17 }],
+        ['point-v3-drive-5', 'lighthouse', { x: -61.82, y: 2.76, z: -689.45 }],
+        ['point-v3-drive-6', 'lighthouse', { x: -139.22, y: 2.42, z: -686.05 }],
+        ['point-v3-drive-7', 'lighthouse', { x: -134.96, y: 2.88, z: -678.85 }],
+        ['point-v3-drive-8', 'lighthouse', { x: -69.88, y: 2.44, z: -654.62 }],
+        ['point-v3-drive-9', 'lighthouse', { x: -197.68, y: 5.79, z: -651.96 }],
+        ['point-v3-drive-10', 'lighthouse', { x: 27.95, y: 9.1, z: -650.57 }],
+        ['point-v3-drive-11', 'lighthouse', { x: 50.55, y: 5.93, z: -649.86 }],
+        ['point-v3-drive-12', 'lighthouse', { x: -178.27, y: 5.82, z: -649.6 }],
+        ['point-v3-drive-13', 'lighthouse', { x: 30.52, y: 9.11, z: -646.71 }],
+        ['point-v3-drive-14', 'lighthouse', { x: -171.33, y: 9.23, z: -633.39 }],
+        ['point-v3-drive-15', 'lighthouse', { x: -63.18, y: 5.28, z: -627.41 }],
+        ['point-v3-drive-16', 'lighthouse', { x: 0.19, y: 2.88, z: -598.2 }],
+        ['point-v3-drive-17', 'lighthouse', { x: -28.76, y: 2.82, z: -525.29 }],
+        ['point-v3-drive-18', 'lighthouse', { x: -46.72, y: 8.12, z: -519.99 }],
+        ['point-v3-drive-19', 'lighthouse', { x: -133.49, y: 2.88, z: -497.99 }],
+        ['point-v3-drive-20', 'lighthouse', { x: -100.29, y: 1.02, z: -492.17 }],
+        ['point-v3-drive-21', 'lighthouse', { x: -100.75, y: 1.07, z: -491.32 }],
       ])
       expect(details[0].zones?.[0].outline).toBeUndefined()
       // the lighthouse building: the zone tarkov.dev gave this objective of this quest id, with its outline and heights
@@ -225,12 +244,13 @@ describe('«На свет» (To the Light): the series tarkov.dev lacks is in th
       expect(details[3].zones?.[0].outline).toHaveLength(4)
       const markers = catalog.markers.filter((marker) => marker.questId === quest.id)
       expect(markers.map((marker) => [marker.mapId, marker.objectiveId, marker.title, marker.description])).toEqual([
-        ['lighthouse', details[0].id, quest.name, quest.objectives[0]],
-        ['lighthouse', details[0].id, quest.name, quest.objectives[0]],
+        // the V3 drive's 21 spawns at the Rogue base (reports 286, 287), then the lighthouse visit
+        ...Array.from({ length: 21 }, () => ['lighthouse', details[0].id, quest.name, quest.objectives[0]]),
         ['lighthouse', details[3].id, quest.name, quest.objectives[3]],
       ])
-      expect(markers.map((marker) => marker.floor)).toEqual([catalog.maps.find((map) => map.id === 'lighthouse')!.floors![0], expect.any(String), expect.any(String)])
-      expect(new Set(markers.map((marker) => marker.floor)).size).toBe(1)
+      // the spawns lie on several floors of the plant's buildings: each point keeps its height (the map has no floors there)
+      expect(markers.slice(0, 21).every((marker) => typeof marker.height === 'number')).toBe(true)
+      expect(new Set(markers.slice(0, 21).map((marker) => Math.round(marker.height ?? 0))).size).toBeGreaterThan(2)
       // what to bring: the transmitter (catalog item, icon) for the visit; no key is needed (its quest item, found and handed over, comes apart: report 162)
       expect(quest.raidRequirements?.filter((need) => !need.questItem).map((need) => [need.itemId, need.purpose, need.objectiveId])).toEqual([['62e910aaf957f2915e0a5e36', 'bring', details[3].id]])
       expect(quest.raidRequirements?.some((need) => need.purpose === 'key')).toBe(false)
@@ -241,7 +261,7 @@ describe('«На свет» (To the Light): the series tarkov.dev lacks is in th
         `${on}: Цифровой защищенный DSP радиопередатчик × 1`, `${on}: Ключ от схрона на Маяке × 1`, `${on}: Оружейный кейс × 1`,
         `${locale === 'ru' ? 'Открывает крафт' : 'Unlocks the craft'}: Цифровой защищенный DSP радиопередатчик (${locale === 'ru' ? 'Разведцентр, ур. 2' : 'Intelligence Center level 2'})`,
       ])
-      expect(quest.description).toMatch(locale === 'ru' ? /верхнего \(чёрного\) шале.*теннисного корта.*Зрячего/ : /upper \(black\) chalet.*tennis court.*Zryachiy/)
+      expect(quest.description).toMatch(locale === 'ru' ? /водоочистная станция.*20 мест.*Зрячего/ : /water treatment plant.*20 places.*Zryachiy/)
     })
   }
 
@@ -256,8 +276,7 @@ describe('«На свет» (To the Light): the series tarkov.dev lacks is in th
     const markers = adaptLiveMapMarkers(mapsRoot, curated.tasks, { maps: catalog.maps, mapNameByApiId, quests: [quest], items: new Map(), mode: 'pvp' })
       .filter((marker) => marker.questId === quest.id)
     expect(markers.map((marker) => [marker.id, marker.mapId, marker.position])).toEqual([
-      ['lighthouse-quest-zone-625d700cc48e6c62a440fab5-zone-terapevt_tier_03_group_03_quest_03_01', 'lighthouse', expect.any(Array)],
-      ['lighthouse-quest-zone-625d700cc48e6c62a440fab5-zone-lighthouse_place_bullshit', 'lighthouse', expect.any(Array)],
+      ...Array.from({ length: 21 }, (_, i) => [`lighthouse-quest-zone-625d700cc48e6c62a440fab5-point-v3-drive-${i + 1}`, 'lighthouse', expect.any(Array)]),
       ['lighthouse-quest-zone-625d700cc48e6c62a440fab5-zone-63ab727b1287ef0b827d0c95-z0', 'lighthouse', expect.any(Array)],
     ])
     expect(markers.map((marker) => marker.id)).toEqual(catalog.markers.filter((marker) => marker.questId === quest.id).map((marker) => marker.id))
