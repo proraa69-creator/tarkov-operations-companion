@@ -46,7 +46,9 @@ describe('«Фото мест» of the quests (src/components/QuestGuidePhotos.t
   it('a photo names objectives by the game\'s own ids, never a text', () => {
     const ids = photos.flatMap((photo) => [photo.objectiveId, ...((photo as Photo & { alsoFor?: string[] }).alsoFor ?? [])]).filter(Boolean)
     expect(ids.length).toBeGreaterThan(600)
-    expect(ids.filter((id) => !/^[0-9a-f]{24}$/.test(id!))).toEqual([])
+    // a quest the feed lacks (src/data/curatedQuests.ts) keeps its own stable objective ids, `<quest id>-objective-<n>`: changing them
+    // to the game's would drop the players' ticks (the V3 drive of «На свет. Новое знакомство», 02.12.2026)
+    expect(ids.filter((id) => !/^[0-9a-f]{24}(?:-objective-\d+)?$/.test(id!))).toEqual([])
   })
 
   it('lists a file for every photo and no file nobody uses (the server serves only the listed ones)', () => {
