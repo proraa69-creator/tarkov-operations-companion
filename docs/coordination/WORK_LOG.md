@@ -13081,3 +13081,20 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   «Есть в схроне» под названием, «Бартер» значком у цены; серая рамка иконок обрезана (object-view-box 2.5 %, как «Сбор
   на рейд»); в «Ключах в схроне» ключи без нужных квестов — блоком «Больше не нужны» с «Больше не нужен для квеста».
   Тесты QuestKeysPage 25/25, quests + i18n + история 297/297; снято в браузере на 1250 и 390 px.
+
+## 2026-12-02 09:40 — Claude: quest place photos re-shot in the offline game, all maps (claude/quest-photos-all, not released)
+
+- Owner 02.12: quests only, no documents; quest items laid where they lie; no weapon in frame; helmet flashlight in rooms; 13:00
+  frozen, clear, no bots; our arrow on item frames; every frame checked against its place before it replaces anything.
+- Pass `-q3` on E:\SPT (one monitor now): drive_maps.py --quests-only --tag=-q3, worker with a soft helmet spot light under roofs.
+  Every sheet looked at by eye; 50+ frames refused (camera in bushes/trees, sky or sun, ceiling, item hidden, wrong matched spot —
+  Ground Zero «Спаун №3 в багажнике» showed the car's side) in E:\SPT-photo\eval\manual-reject.json.
+- Commits: Customs 0e945546, Factory e72760a6, Ground Zero 666d6bd3, Lab da5ffb9c, Labyrinth f11d9d0b, Streets f2bcbe1f, Lighthouse
+  9b7c9007, Shoreline 1daf3879, Reserve 59b967bb (+fix 5e6b05e5), Woods 6c311bbc, Interchange 7b85b24d (+26f58fb4).
+- Guards after integrate_all (E:\SPT-photo\eval): keep_numbered.cjs, guard_numbered.cjs 3a64fcdd (numbered spawn places keep their
+  guide photo unless our same-caption matched frame took it; feed-order «Место появления N» frames left out), guard_alsofor.cjs
+  (photos tied to several objectives kept).
+- Result: 1064 own / 268 guide photos (release 713 / 447). Left: Streets 78 (dark hand-held guide shots the matcher cannot find),
+  Customs 30, Reserve 22, Labyrinth 21, GZ 17, Shoreline 17, Woods 16, Lighthouse 15, Icebreaker 14 (not in the 0.16.9 copy).
+- Pictures on the server (upload_guides.py, 6025 files); the app shows them once this branch is in a release.
+- Tests: questGuidePhotos/questPointPhotos/documentGuide/storyChapterGuide 26/26 after every map.
