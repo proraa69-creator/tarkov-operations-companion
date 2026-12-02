@@ -1,10 +1,11 @@
 /*
  * The start intro on the site, on top of src/startup/intro.css. Inlined by website/vite.config.ts.
- * Half the size of the app's (owner, 06.11.2026: «уменьши интро на сайте [...] Сделай в 2 раза меньше»), softer curves.
+ * Half the size of the app's (owner, 06.11.2026: «уменьши интро на сайте [...] Сделай в 2 раза меньше»), softer curves; the name
+ * half of that again (owner, 02.12.2026: «сделай надпись на интро сайта в два раза меньше»).
  */
-html[data-startup-intro] #startup-intro { --si-t: 20vmin; --si-nh: 7.75vmin; --si-gap: 3vmin; --si-out: cubic-bezier(.2, .7, .2, 1) }
+html[data-startup-intro] #startup-intro { --si-t: 20vmin; --si-nh: 3.875vmin; --si-gap: 3vmin; --si-out: cubic-bezier(.2, .7, .2, 1) }
 @media (max-aspect-ratio: 5/4) {
-  html[data-startup-intro] #startup-intro { --si-t: 25vmin; --si-nh: 7.25vmin; --si-gap: 3.5vmin }
+  html[data-startup-intro] #startup-intro { --si-t: 25vmin; --si-nh: 3.625vmin; --si-gap: 3.5vmin }
   html[data-startup-intro] .si-spin { --si-m: var(--si-m5) }
 }
 
