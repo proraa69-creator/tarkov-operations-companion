@@ -141,7 +141,8 @@ describe('the site opens with the emblem (owner, 06.11.2026: «полная ан
     const app = sizes(read('src/startup/intro.css'))
     const site = sizes(read('website/src/startupIntroSite.css'))
     expect(app).toHaveLength(2)
-    expect(site).toEqual(app.map((form) => form.map((size) => size / 2)))
+    // the name a quarter of the app's (owner, 02.12.2026: «сделай надпись на интро сайта в два раза меньше»)
+    expect(site).toEqual(app.map(([t, name, gap]) => [t / 2, name / 4, gap / 2]))
     expect(read('website/vite.config.ts')).toContain('startupIntroSite.css')
   })
 
