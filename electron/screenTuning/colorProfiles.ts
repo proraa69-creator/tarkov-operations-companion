@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { weakerTables, type ScreenTables } from '../../src/screen/screenCurve.js'
 import { BANK_COUNT } from '../../src/screen/sceneAdapt.js'
 import { buildProfile } from './mhc2.js'
+import { systemDirectory } from '../windowsSystem.js'
 
 /**
  * HDR for «Настройка экрана» (owner, 03.12.2026): while Windows HDR or automatic colour management is
@@ -134,7 +135,7 @@ export function colorDisplays(): ColorDisplay[] {
   return []
 }
 
-export const colorFolder = () => join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'spool', 'drivers', 'color')
+export const colorFolder = () => join(systemDirectory(), 'spool', 'drivers', 'color')
 
 /** The profile's name for this monitor and step: «RaidOS_Bank_DISPLAY2_07.icm». */
 export function bankName(source: string, index: number) {

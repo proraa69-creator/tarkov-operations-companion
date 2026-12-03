@@ -27,6 +27,11 @@ export interface ScreenTuningSettings {
   hotkey: string
   cycleKey: string
   /**
+   * A key of its own for any preset, by id (owner, 03.12.2026: «чтобы каждый пресет можно было поставить, забиндить кнопку
+   * любую. Прямо возле каждого пресета»): the press puts that preset on; pressed again while it is on, turns it off.
+   */
+  presetKeys: Record<string, string>
+  /**
    * Our presets as the player changed them, by id: a new name, taken off the list, or tuned by hand (owner, 28.10.2026:
    * «возможность редактировать штатные стандартные пресеты») — the profile replaces our curve, sliders and filters.
    */
@@ -76,7 +81,7 @@ export interface BuiltInChange {
   profile?: ScreenProfile
 }
 
-export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', builtIns: {}, order: [], scene: DEFAULT_SCENE, hdr: true }
+export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', presetKeys: {}, builtIns: {}, order: [], scene: DEFAULT_SCENE, hdr: true }
 
 /** Modifiers and one key: «F8», «Ctrl+Shift+L», «Alt+Num5»… (what the page records, in Electron's accelerator spelling). */
 const HOTKEY = /^(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-9]|2[0-4])|[A-Z0-9]|num[0-9]|Insert|Delete|Home|End|PageUp|PageDown)$/
@@ -145,11 +150,37 @@ export function cleanSettings(value: unknown): ScreenTuningSettings {
   const cycleKey = key(raw.cycleKey) === hotkey ? '' : key(raw.cycleKey)
   const known = new Set([...BUILT_IN_PRESETS.map((preset) => preset.id), ...presets.map((preset) => preset.id)])
   const order = cleanOrder(raw.order, known)
-  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, builtIns, order, scene: cleanScene(raw.scene), hdr: raw.hdr !== false }
+  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, presetKeys: {}, builtIns, order, scene: cleanScene(raw.scene), hdr: raw.hdr !== false }
   const ids = new Set(allPresets(result).map((preset) => preset.id))
+  result.presetKeys = cleanPresetKeys(raw.presetKeys, ids, [hotkey, cycleKey])
   const fallback = allPresets(result)[0]?.id ?? BUILT_IN_PRESETS[0]!.id
   result.activeId = typeof raw.activeId === 'string' && ids.has(raw.activeId) ? raw.activeId : ids.has(DEFAULT_SETTINGS.activeId) ? DEFAULT_SETTINGS.activeId : fallback
   return result
+}
+
+/** Each preset's own key: presets on the list only, a valid key, each key for one job (not the two keys above, not twice). */
+function cleanPresetKeys(value: unknown, ids: ReadonlySet<string>, taken: string[]): Record<string, string> {
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+  const used = new Set(taken.filter(Boolean))
+  const result: Record<string, string> = {}
+  for (const [id, key] of Object.entries(raw)) {
+    if (!ids.has(id) || typeof key !== 'string' || !HOTKEY.test(key) || used.has(key)) continue
+    used.add(key)
+    result[id] = key
+  }
+  return result
+}
+
+/**
+ * A key given to one job takes it from any other: the toggle, the switch, another preset. `job` is 'hotkey', 'cycleKey'
+ * or a preset's id.
+ */
+export function bindKey(settings: ScreenTuningSettings, job: string, key: string): ScreenTuningSettings {
+  const clean = HOTKEY.test(key) ? key : ''
+  const presetKeys = Object.fromEntries(Object.entries(settings.presetKeys).filter(([id, bound]) => id !== job && (!clean || bound !== clean)))
+  const next = { ...settings, presetKeys, hotkey: clean && settings.hotkey === clean ? '' : settings.hotkey, cycleKey: clean && settings.cycleKey === clean ? '' : settings.cycleKey }
+  if (job === 'hotkey' || job === 'cycleKey') return { ...next, [job]: clean }
+  return clean ? { ...next, presetKeys: { ...presetKeys, [job]: clean } } : next
 }
 
 /** Ids that are presets, each once. */

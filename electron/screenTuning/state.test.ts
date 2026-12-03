@@ -242,3 +242,26 @@ describe('the monitor\'s own ramp (owner, 03.12.2026)', () => {
     expect(plausibleOriginal(null)).toBeNull()
   })
 })
+
+describe('a key of its own for each preset (owner, 03.12.2026)', () => {
+  it('a key goes to one job only: taken from the toggle, the switch and another preset', async () => {
+    const { bindKey } = await import('./state')
+    let settings = cleanSettings({ hotkey: 'F8', cycleKey: 'F9' })
+    settings = bindKey(settings, 'builtin-night-1', 'F1')
+    settings = bindKey(settings, 'builtin-night-2', 'F1')
+    expect(settings.presetKeys).toEqual({ 'builtin-night-2': 'F1' })
+    settings = bindKey(settings, 'builtin-day-1', 'F8')
+    expect(settings.hotkey).toBe('')
+    expect(settings.presetKeys['builtin-day-1']).toBe('F8')
+    settings = bindKey(settings, 'cycleKey', 'F1')
+    expect(settings.cycleKey).toBe('F1')
+    expect(settings.presetKeys['builtin-night-2']).toBeUndefined()
+    settings = bindKey(settings, 'builtin-day-1', '')
+    expect(settings.presetKeys).toEqual({})
+  })
+
+  it('kept for presets on the list, valid keys, each once', () => {
+    const settings = cleanSettings({ hotkey: 'F8', presetKeys: { 'builtin-night-1': 'Alt+N', 'builtin-night-2': 'Alt+N', 'builtin-day-1': 'F8', 'no-such': 'F2', 'builtin-day-2': 'Escape' } })
+    expect(settings.presetKeys).toEqual({ 'builtin-night-1': 'Alt+N' })
+  })
+})

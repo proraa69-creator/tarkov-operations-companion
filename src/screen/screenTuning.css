@@ -52,6 +52,14 @@
 .screen-preset small { color: var(--text-dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .screen-preset-tools { display: flex; gap: 4px; padding-right: 6px; }
 .screen-preset-tools .icon-button { width: 30px; height: 30px; }
+/* each preset's own key (owner, 03.12.2026) */
+.screen-preset-key { display: inline-flex; align-items: center; gap: 2px; }
+.screen-preset-key-button { min-width: 30px; height: 30px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px dashed color-mix(in srgb, var(--text-dim) 50%, transparent); border-radius: 7px; background: transparent; color: var(--text-dim); cursor: pointer; font-size: 12px; }
+.screen-preset-key-button:hover { color: var(--text); border-color: var(--brass); }
+.screen-preset-key-button.is-set { border-style: solid; border-color: color-mix(in srgb, var(--brass) 55%, transparent); color: var(--brass); }
+.screen-preset-key-button.is-listening { border-style: solid; border-color: var(--brass); color: var(--brass); background: color-mix(in srgb, var(--brass) 14%, transparent); }
+.screen-preset-key-button kbd { font: inherit; font-weight: 600; }
+.screen-preset-tools .screen-preset-key-clear { width: 20px; height: 20px; }
 .screen-thumb { flex: none; width: 40px; height: 40px; border-radius: 6px; background: #0d0f0d; border: 1px solid var(--line); }
 .screen-thumb path { fill: none; stroke: var(--brass); stroke-width: 3; }
 .screen-thumb .curve-diagonal { stroke: rgb(255 255 255 / 14%); stroke-width: 1.5; }

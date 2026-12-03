@@ -15,7 +15,7 @@ import { ensureGuard } from './guard.js'
 import { appendStartLog } from '../startLog.js'
 import { screenshotsFolder } from '../experimental/positionTracker.js'
 import { displayAt, displayNames, gammaAvailable, readRamp, readVibrance, writeRamp, writeVibrance } from './display.js'
-import { activePreset, allPresets, backgroundFrameDue, presetShown, cleanSettings, cleanScene, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, plausibleOriginal, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
+import { activePreset, allPresets, backgroundFrameDue, bindKey, presetShown, cleanSettings, cleanScene, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, plausibleOriginal, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
 import { defaultRun, elevatedRunner, FIRST_STEPS, optimize, OPTIMIZE_ITEM_IDS, optimizeOpenTarget, optimizeStatus, parseOptimizeBackup, revert, type OptimizeBackup, type OptimizeItemId } from './optimizer.js'
 import { readPcInfo, type PcInfo } from './pcInfo.js'
 import { followGameFront } from '../gamePriority.js'
@@ -86,7 +86,7 @@ let manualOnAt = 0
 const keysOk = { hotkey: true, cycleKey: true }
 const KEY_POLL_MS = 40
 /** Whether each key was down at the previous look: one press, one action. */
-const keyWasDown = { hotkey: false, cycleKey: false }
+const keyWasDown: Record<string, boolean> = { hotkey: false, cycleKey: false }
 
 function readJson(file: string): unknown {
   try { return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null } catch { return null }
@@ -175,6 +175,12 @@ function cycleByKey() {
   change({ ...settings, activeId: nextPresetId(settings), enabled: true })
 }
 
+/** A preset's own key: that preset on; pressed again while it is on the screen, off. */
+function presetByKey(id: string) {
+  if (settings.enabled && settings.activeId === id && applied) { change({ ...settings, enabled: false }); return }
+  change({ ...settings, activeId: id, enabled: true })
+}
+
 /**
  * The chosen keys are read, never taken (owner, 01.11.2026: «эта кнопка перестает работать в других приложениях… сделай
  * что бы кнопки нажимались только когда игра открыта на экране. И кнопки не должны блокировать другие действия»). They
@@ -185,8 +191,13 @@ function cycleByKey() {
 function pollKeys() {
   // the game left the front (Alt+Tab, a click on another monitor) or came back: the screen follows at once
   if ((foregroundGame() !== null) !== gameInFront) tick()
-  for (const [name, action] of [['hotkey', toggleByKey], ['cycleKey', cycleByKey]] as const) {
-    const keys = hotkeyKeys(settings[name])
+  const jobs: Array<[string, string, () => void]> = [
+    ['hotkey', settings.hotkey, toggleByKey],
+    ['cycleKey', settings.cycleKey, cycleByKey],
+    ...Object.entries(settings.presetKeys).map(([id, key]): [string, string, () => void] => [`preset:${id}`, key, () => presetByKey(id)]),
+  ]
+  for (const [name, key, action] of jobs) {
+    const keys = hotkeyKeys(key)
     const down = Boolean(keys) && wasVirtualKeyPressed(keys!.vk)
     const fresh = down && !keyWasDown[name]
     keyWasDown[name] = down
@@ -722,14 +733,17 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
   ipcMain.handle('screen:state', () => view())
   ipcMain.handle('screen:update', (_event, patch: unknown) => {
     const raw = patch && typeof patch === 'object' ? patch as Record<string, unknown> : {}
+    let bound = settings
+    if ('hotkey' in raw) bound = bindKey(bound, 'hotkey', String(raw.hotkey ?? ''))
+    if ('cycleKey' in raw) bound = bindKey(bound, 'cycleKey', String(raw.cycleKey ?? ''))
+    const presetKey = raw.presetKey && typeof raw.presetKey === 'object' ? raw.presetKey as Record<string, unknown> : null
+    if (presetKey && typeof presetKey.id === 'string') bound = bindKey(bound, presetKey.id, String(presetKey.key ?? ''))
     return change({
-      ...settings,
+      ...bound,
       ...('activeId' in raw ? { activeId: String(raw.activeId ?? '') } : {}),
       ...('enabled' in raw ? { enabled: raw.enabled === true } : {}),
       ...('autoOn' in raw ? { autoOn: raw.autoOn === true } : {}),
       ...('display' in raw ? { display: String(raw.display ?? '') } : {}),
-      ...('cycleKey' in raw ? { cycleKey: String(raw.cycleKey ?? '') } : {}),
-      ...('hotkey' in raw ? { hotkey: String(raw.hotkey ?? '') } : {}),
       ...('scene' in raw ? { scene: cleanScene({ ...settings.scene, ...(raw.scene && typeof raw.scene === 'object' ? raw.scene : {}) }) } : {}),
       ...('hdr' in raw ? { hdr: raw.hdr === true } : {}),
     })

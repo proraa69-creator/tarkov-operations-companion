@@ -107,6 +107,15 @@ describe('«Настройка экрана»', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ cycleKey: 'F9' }))
   })
 
+  it('each preset has a key of its own beside it (owner, 03.12.2026)', async () => {
+    renderPage()
+    const buttons = await screen.findAllByTitle('Назначить клавишу этому пресету')
+    expect(buttons).toHaveLength(BUILT_IN_PRESETS.length)
+    fireEvent.click(buttons[2]!)
+    fireEvent.keyDown(window, { code: 'KeyN', key: 'n', altKey: true })
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith({ presetKey: { id: BUILT_IN_PRESETS[2]!.id, key: 'Alt+N' } }))
+  })
+
   it('«Добавить новый пресет» saves a new one under its name', async () => {
     renderPage()
     fireEvent.click(await screen.findByText('Добавить новый пресет'))

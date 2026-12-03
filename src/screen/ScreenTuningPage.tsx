@@ -11,7 +11,7 @@ import { ObsPanel } from './ObsPanel'
 import { OptimizePanel } from './OptimizePanel'
 import { ScenePanel } from './ScenePanel'
 import { AUTO_LIMITS, type AutoParams } from './sceneAdapt'
-import { PresetTriggers } from './PresetTriggers'
+import { PresetKeyButton, PresetTriggers } from './PresetTriggers'
 import { LIMITS, NEUTRAL, screenTables, type CurvePoint, type ScreenProfile, type Zones } from './screenCurve'
 import { screenApi, type ScreenFrame, type ScreenTuningView } from './screenApi'
 import { useOwnScreenshot } from './ownScreenshot'
@@ -303,6 +303,7 @@ export function ScreenTuningPage() {
                         <span><strong>{uiText(preset.name)}</strong><small>{uiText(preset.note ?? (preset.builtIn ? '' : 'Ваш пресет'))}</small></span>
                       </button>
                       <span className="screen-preset-tools">
+                        <PresetKeyButton view={view} presetId={preset.id} onView={setView} />
                         {preset.builtIn && (preset.edited || view.settings.builtIns[preset.id]?.name) && <button type="button" className="icon-button" title={uiText('Вернуть как было')} onClick={() => void perform(async () => { setView(await api.revertPreset(preset.id)) })}><RotateCcw size={15} /></button>}
                         <button type="button" className="icon-button" title={uiText('Настроить кривую')} onClick={() => startEditing(preset)}><SlidersHorizontal size={15} /></button>
                         <button type="button" className="icon-button" title={uiText('Переименовать')} onClick={() => setNaming({ kind: 'rename', preset })}><Pencil size={15} /></button>
