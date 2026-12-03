@@ -13090,3 +13090,22 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Owner test exe (TEST_BUILD) on the desktop: «Raid OS тест подстройка экрана.exe», starts.
 - Risks: HDR profiles not tried on a real HDR monitor (this PC has none); OBS not tried against a running OBS; a release needs playerNews/updateHistory rows.
 - Optimization (25a0c4a7): frame via DXGI duplication on the worker (~1 ms, 0.1 ms unchanged; GDI 10–20 ms), gamma written only on a visible change, scene loop 100 ms, a preset starts right at once, HDR bank written in parts. Test exe rebuilt on the desktop, starts.
+
+## 2026-12-03 — Screen settings: crash safety, game-only, inventory, presets tuned on the game's night (claude/tarkov-vision)
+
+- Commits: 888ee119 (crash safety, game-only, inventory), 5cdbb545 + b70967e4 (Night 1-4, Day 1-3, «Авто» by gain).
+- Owner's test: after switching a preset the app crashed and the gamma stayed. Likely cause: the DXGI copy read a closed
+  duplication through an empty pointer after an error (native crash of the whole process from the worker thread). Now: the copy
+  runs in a utility process; COM calls refuse empty objects; a hidden PowerShell guard restores ramps and NVIDIA vibrance when
+  the app dies (checked live: it put a written ramp back); a lifted ramp is never kept as «the monitor's own».
+- Preset only while the game is in front, on its monitor (the monitor choice is removed); the inventory turns it off at once
+  (looked at every 50 ms while the preset is on) and on again when it closes.
+- Presets fitted on SPT Customs frames 2:00…21:00 (E:/SPT-photo/presets): night haze (6 steps) off, dark lifted ×3/×5/×8/×12,
+  no clipping, colours as the game's; «Авто» lifts each frame just enough for its middle tone (×4/×7/×11 at most), fading out
+  at dawn, ×1 outside in daylight.
+- Tests: screen, scene, state, i18n, components 706/707 (SupportButtons timed out under load, passes alone). Test exe on the
+  desktop «Raid OS тест подстройка экрана.exe» (b70967e4). Not released; not pushed. Not verified: HDR, OBS, a raid by the owner.
+- Owner's restore of the screen: the gamma was still lifted (5614 at black) and vibrance 56 → reset to straight and 50; the test
+  build's restore file with wrong «originals» moved aside (screen-tuning-restore.json.bad-20261203).
+- Quest photos: pass -q4 (gen_fix from the current data) started 18:10 for every map, quests only; frames go to
+  E:/SPT-photo/approved/<map>/fix-q4, nothing integrated or uploaded.
