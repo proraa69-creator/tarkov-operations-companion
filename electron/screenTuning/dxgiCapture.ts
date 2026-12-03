@@ -43,6 +43,8 @@ interface Api {
   koffi: Koffi
   createFactory: Fn
   createDevice: Fn
+  /** kernel32's RtlMoveMemory: the mapped rows copied into our own buffer. */
+  copyMemory: Fn
   protos: Record<string, unknown>
 }
 
@@ -55,10 +57,12 @@ function load(): Api | null {
     const koffi = require('koffi') as Koffi
     const dxgi = koffi.load('dxgi.dll')
     const d3d11 = koffi.load('d3d11.dll')
+    const kernel32 = koffi.load('kernel32.dll')
     const p = (signature: string) => koffi.proto(signature)
     api = {
       koffi,
       createFactory: dxgi.func('long __stdcall CreateDXGIFactory1(void* riid, _Out_ void** factory)'),
+      copyMemory: kernel32.func('void __stdcall RtlMoveMemory(void* destination, void* source, size_t length)'),
       createDevice: d3d11.func('long __stdcall D3D11CreateDevice(void* adapter, int driverType, void* software, uint32 flags, void* levels, uint32 count, uint32 sdk, _Out_ void** device, void* level, _Out_ void** context)'),
       protos: {
         queryInterface: p('long __stdcall RaidosQI(void* self, void* riid, _Out_ void** out)'),
@@ -235,7 +239,10 @@ export class DxgiSampler {
         const address = mapped.readBigUInt64LE(0), pitch = mapped.readUInt32LE(8)
         // nothing mapped: never read through an empty address
         if (!address || pitch < width * 4) return null
-        const source = new Uint8Array(found.koffi.view(found.koffi.decode(mapped, 0, 'void*'), pitch * rows.length))
+        // copied, never viewed in place: Electron does not allow a buffer over memory it does not own (koffi.view ends
+        // the process there, 04.12.2026: the copying process crashed at once and the inventory was never seen)
+        const source = Buffer.alloc(pitch * rows.length)
+        found.copyMemory(source, found.koffi.decode(mapped, 0, 'void*'), source.length)
         const out = new Uint8Array(columns * rows.length * 4)
         for (let row = 0; row < rows.length; row += 1) {
           for (let column = 0; column < columns; column += 1) {

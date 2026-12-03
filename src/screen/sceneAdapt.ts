@@ -41,8 +41,14 @@ export const AUTO_LIMITS: Record<keyof AutoParams, readonly [number, number]> = 
  * ×7 and ×10, at dawn less and less, in daylight outside not at all.
  */
 export const AUTO_BALANCED: AutoParams = { lift: 60, gamma: 100, rolloff: 20, contrast: 0, target: 11, attack: 220, release: 1400 }
+/**
+ * «Авто: день, тёмные помещения» (owner, 04.12.2026: «днем картинка как на обычном автодень, но при входе в темные
+ * помещения картинка автоматически становится ярче… когда выходишь на улицу, картинка сама становится под дневное
+ * освещение»): outside in daylight the game as it is, a dark room brought up much further than «Авто: день», and the
+ * step into the dark followed twice as fast.
+ */
+export const AUTO_DAY_ROOMS: AutoParams = { lift: 90, gamma: 100, rolloff: 25, contrast: 0, target: 17, attack: 220, release: 700 }
 export const AUTO_NIGHT: AutoParams = { lift: 100, gamma: 100, rolloff: 25, contrast: 0, target: 13, attack: 220, release: 1400 }
-export const AUTO_SOFT: AutoParams = { lift: 30, gamma: 100, rolloff: 15, contrast: 0, target: 8, attack: 220, release: 1400 }
 
 /** The strongest gain an «Авто» preset allows: its «Подъём теней» 0…100 % is ×1…×11. */
 export const autoMaxGain = (auto: AutoParams) => 1 + clamp(auto.lift, 0, 100) / 10
@@ -159,11 +165,12 @@ export function composeTables(base: ScreenTables, p: CurveParams): ScreenTables 
 }
 
 /**
- * The part of the screen that is measured: margins cut off each side, 0…0.45 each.
- * By default the top 30 % (the sky) and the bottom 10 % (the weapon and the HUD) are left out.
+ * The part of the screen that is measured: margins cut off each side, 0…0.45 each. Chosen by the app, not by hand (owner,
+ * 04.12.2026: «сделай, как считаешь нужным, самое оптимальное»): where the player looks — the top quarter (the sky, a
+ * ceiling lamp), the bottom fifth (the weapon, the hands) and a tenth at each side left out.
  */
 export interface SceneZone { top: number; bottom: number; left: number; right: number }
-export const DEFAULT_ZONE: SceneZone = { top: 0.3, bottom: 0.1, left: 0, right: 0 }
+export const DEFAULT_ZONE: SceneZone = { top: 0.25, bottom: 0.2, left: 0.1, right: 0.1 }
 const MAX_EDGE = 0.45
 const MIN_SPAN = 0.2
 
@@ -378,8 +385,10 @@ export class SceneAdapter {
 const move = (from: number, to: number, alpha: number) => Math.abs(to - from) < 0.0005 ? to : from + (to - from) * alpha
 
 /**
- * The inventory open in a raid: the bright tab bar along the top with one tab lit
+ * The inventory open in a raid: the bright tab bar along the top with one tab lit (a box: dark just over and under it)
  * and the dark header gap before «Назад», and no lit pill of the menus' bottom bar (that is the stash or the menus).
+ * Read from the frame, never from a key (owner, 04.12.2026: the key may be another, and it is left by Esc or «Назад»); the
+ * lit tab is told while the window still fades in.
  * While it is open the picture keeps what it had: the bright window of the inventory does not darken the raid behind it.
  */
 export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: number, height: number, bgra = true): boolean {
@@ -393,6 +402,8 @@ export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: num
 
 /** The rows of the frame the inventory is told by: five along the top bar, five along the menus' bottom bar. */
 export const INVENTORY_ROWS = [0, 1, 2, 3, 4].map((row) => 0.011 + row * 0.0052).concat([0, 1, 2, 3, 4].map((row) => 0.974 + row * 0.005))
+  // just above and just below the tab bar: the lit tab is a box, dark over and under it (a lamp at the screen's edge is not)
+  .concat([0.004, 0.045])
 
 /** The rows of the measuring grid (analyzeFrame's 90 rows). */
 export const GRID_ROWS = Array.from({ length: 90 }, (_, row) => (row + 0.5) / 90)
@@ -411,13 +422,18 @@ export function inventoryFrom(read: (x: number, y: number) => [number, number, n
     for (let row = 0; row < 5; row += 1) {
       for (let column = 0; column < 10; column += 1) {
         const found = pixel(x0 + (column + 0.5) * (x1 - x0) / 10, INVENTORY_ROWS[row]!)
-        if (found.luma >= 0.58 && found.chroma <= 0.16) bright += 1
+        if (found.luma >= 0.5 && found.chroma <= 0.16) bright += 1
         sum += found.luma
         total += 1
       }
     }
-    if (bright / total >= 0.22) lit += 1
-    else if (sum / total <= 0.3 && bright / total < 0.15) dark += 1
+    if (bright / total >= 0.22) {
+      // a tab, not a lamp or the sky: dark just over and under it
+      let edge = 0
+      for (const row of [10, 11]) for (let column = 0; column < 10; column += 1) edge += pixel(x0 + (column + 0.5) * (x1 - x0) / 10, INVENTORY_ROWS[row]!).luma
+      if (edge / 20 > 0.3) return false
+      lit += 1
+    } else if (sum / total <= 0.3 && bright / total < 0.15) dark += 1
   }
   if (lit < 1 || lit > 2 || dark < 6) return false
   let gap = 0

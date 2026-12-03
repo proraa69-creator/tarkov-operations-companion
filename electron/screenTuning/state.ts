@@ -1,5 +1,5 @@
 import { BUILT_IN_PRESETS, cleanProfile, gammaRamp, weakerTables, type ScreenProfile, type ScreenTables } from '../../src/screen/screenCurve.js'
-import { cleanZone, DEFAULT_ZONE, type SceneZone } from '../../src/screen/sceneAdapt.js'
+import { DEFAULT_ZONE, type SceneZone } from '../../src/screen/sceneAdapt.js'
 
 /**
  * What «Настройка экрана» keeps (screen-tuning.json in the app's data folder): the player's own presets, the chosen one,
@@ -70,7 +70,8 @@ export function cleanScene(value: unknown): SceneSettings {
   return {
     daylightOff: raw.daylightOff === true,
     pauseInventory: raw.pauseInventory !== false,
-    zone: cleanZone(raw.zone),
+    // the measured part is the app's own now (owner, 04.12.2026): an older stored one is not kept
+    zone: DEFAULT_ZONE,
     rate: Number.isFinite(rate) ? Math.min(8, Math.max(1, rate)) : DEFAULT_SCENE.rate,
   }
 }
@@ -81,7 +82,7 @@ export interface BuiltInChange {
   profile?: ScreenProfile
 }
 
-export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', presetKeys: {}, builtIns: {}, order: [], scene: DEFAULT_SCENE, hdr: true }
+export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-auto-night', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', presetKeys: {}, builtIns: {}, order: [], scene: DEFAULT_SCENE, hdr: true }
 
 /** Modifiers and one key: «F8», «Ctrl+Shift+L», «Alt+Num5»… (what the page records, in Electron's accelerator spelling). */
 const HOTKEY = /^(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-9]|2[0-4])|[A-Z0-9]|num[0-9]|Insert|Delete|Home|End|PageUp|PageDown)$/
@@ -107,24 +108,12 @@ const isBuiltIn = (id: unknown) => BUILT_IN_PRESETS.some((preset) => preset.id =
 const cleanName = (value: unknown) => typeof value === 'string' ? value.trim().slice(0, 48) : ''
 
 /**
- * The names our presets had before they were numbered, in both languages. A tuned preset kept its name with the curve, so
- * such a stored name is not the player's own: it gives way to «Пресет N» (owner, 15.11.2026: «Если у людей пресеты не
- * переименованы, значит, они должны переименоваться… если… переименован уже… пусть остается его версия»).
+ * Our presets' own names are never the player's: a stored name equal to one is dropped. The presets «Пресет 1…6» are gone
+ * (owner, 04.12.2026: «их удали»): what a player kept of them (a tuned curve, a name, a key) goes with them, and a player
+ * who had one on gets «Авто: ночь».
  */
-const STOCK_NAMES: Record<string, string[]> = {
-  'builtin-owner-full-dark': ['Таможня ночь', 'Customs at night'],
-  'builtin-owner-bright-room': ['Светло', 'Light'],
-  'builtin-owner-bright': ['Светло и мягко', 'Light and soft'],
-  'builtin-daylight': ['Как днём', 'Like daytime'],
-  'builtin-daylight-rooms': ['Светлое помещение', 'A lit room'],
-  'builtin-bright-clean': ['Ярко и чисто', 'Bright and clean'],
-}
-/** `name` is one of our preset's own names (its number in either language, or the one it had before): not the player's. */
 function isStockName(id: string, name: string) {
-  const preset = BUILT_IN_PRESETS.find((entry) => entry.id === id)
-  if (!preset) return false
-  const number = /^Пресет (\d+)$/.exec(preset.name)?.[1]
-  return name === preset.name || (number !== undefined && name === `Preset ${number}`) || (STOCK_NAMES[id] ?? []).includes(name)
+  return BUILT_IN_PRESETS.find((entry) => entry.id === id)?.name === name
 }
 
 export function cleanSettings(value: unknown): ScreenTuningSettings {

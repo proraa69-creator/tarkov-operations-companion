@@ -2,10 +2,9 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_PRESETS, screenTables } from '../../src/screen/screenCurve'
 import { buildProfile, LUT_SIZE, nitsToPq, pqToNits, profileLut, saturationMatrix } from './mhc2'
-import { haldLut, LUT_IMAGE, obsAuthentication } from './obs'
 import { bankName, presetBank, setupScript } from './colorProfiles'
 
-const preset = screenTables(BUILT_IN_PRESETS.find((entry) => entry.id === 'builtin-daylight')!)
+const preset = screenTables(BUILT_IN_PRESETS.find((entry) => entry.id === 'builtin-night-3')!)
 
 describe('HDR profiles (owner, 03.12.2026)', () => {
   it('PQ goes there and back', () => {
@@ -63,24 +62,6 @@ describe('HDR profiles (owner, 03.12.2026)', () => {
     expect(script).toContain("'Modify'")
     expect(script).toContain('S-1-5-21-1-2-3-1001')
     expect(setupScript('', ['a.icm'], '', true)).toContain('Remove-Item')
-  })
-})
-
-describe('the stream (OBS)', () => {
-  it('the 512×512 table: a straight preset gives the colour itself', () => {
-    const straight = { r: Float64Array.from({ length: 256 }, (_, i) => i / 255), g: Float64Array.from({ length: 256 }, (_, i) => i / 255), b: Float64Array.from({ length: 256 }, (_, i) => i / 255) }
-    const pixels = haldLut(straight)
-    expect(pixels.length).toBe(LUT_IMAGE * LUT_IMAGE * 4)
-    // blue 63 → the last tile (7, 7); green 63, red 63 → its last pixel: white
-    const last = (LUT_IMAGE * LUT_IMAGE - 1) * 4
-    expect([...pixels.subarray(last, last + 4)]).toEqual([255, 255, 255, 255])
-    // red 63, green 0, blue 0 → pure red (BGRA)
-    expect([...pixels.subarray(63 * 4, 63 * 4 + 4)]).toEqual([0, 0, 255, 255])
-  })
-
-  it('answers OBS\' password challenge as OBS WebSocket 5 asks', () => {
-    // the example of the obs-websocket protocol document
-    expect(obsAuthentication('supersecretpassword', 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=', '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=')).toBe('1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=')
   })
 })
 

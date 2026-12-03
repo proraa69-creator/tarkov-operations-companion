@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   analyzeFrame, autoBankFraction, autoBankStep, autoFull, autoMaxGain, autoTarget, AUTO_BALANCED, BANK_COUNT, cleanAuto, cleanZone, curveTables,
-  daylightNow, DEFAULT_ZONE, evaluateCurve, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, type FrameStats,
+  daylightNow, DEFAULT_ZONE, evaluateCurve, INVENTORY_ROWS, inventoryFrom, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, type FrameStats,
 } from './sceneAdapt'
+import fixture from './fixtures/inventory-rows-20261204.json'
 import { BUILT_IN_PRESETS, cleanProfile, isNeutral, screenTables } from './screenCurve'
 
 /** A flat BGRA frame of one grey. */
@@ -28,7 +29,7 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
   })
 
   it('keeps the zone sensible: no side past 45 %, at least a fifth of the frame left', () => {
-    expect(cleanZone({ top: 0.9, bottom: 0.9 })).toEqual({ top: 0.4, bottom: 0.4, left: 0, right: 0 })
+    expect(cleanZone({ top: 0.9, bottom: 0.9 })).toEqual({ top: 0.4, bottom: 0.4, left: 0.1, right: 0.1 })
     expect(cleanZone(null)).toEqual(DEFAULT_ZONE)
   })
 
@@ -115,9 +116,26 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     const width = 640, height = 360
     const pixels = flat(20, width, height)
     // one lit tab at the left of the top bar
-    for (let y = 0; y < height * 0.04; y += 1) for (let x = Math.round(width * 0.01); x < width * 0.08; x += 1) pixels.fill(220, (y * width + x) * 4, (y * width + x) * 4 + 3)
+    for (let y = Math.round(height * 0.011); y < height * 0.038; y += 1) for (let x = Math.round(width * 0.01); x < width * 0.08; x += 1) pixels.fill(220, (y * width + x) * 4, (y * width + x) * 4 + 3)
     expect(inventoryOpen(pixels, width, height)).toBe(true)
     expect(inventoryOpen(flat(20, width, height), width, height)).toBe(false)
+    // a lamp at the top edge of a dark room at night is not a tab: it reaches the edge of the screen
+    const lamp = flat(20, width, height)
+    for (let y = 0; y < height * 0.05; y += 1) for (let x = Math.round(width * 0.01); x < width * 0.08; x += 1) lamp.fill(220, (y * width + x) * 4, (y * width + x) * 4 + 3)
+    expect(inventoryOpen(lamp, width, height)).toBe(false)
+  })
+
+  it('sees the inventory on the owner screenshot of a raid (04.12.2026), and not once it is gone', () => {
+    expect(fixture.rows).toEqual(INVENTORY_ROWS)
+    const rgb = Buffer.from(fixture.rgb, 'base64')
+    const read = (data: Uint8Array) => (x: number, y: number): [number, number, number] => {
+      const row = fixture.rows.indexOf(y)
+      const at = (row * fixture.columns + Math.min(fixture.columns - 1, Math.floor(x * fixture.columns))) * 3
+      return [data[at]! / 255, data[at + 1]! / 255, data[at + 2]! / 255]
+    }
+    expect(inventoryFrom(read(rgb))).toBe(true)
+    // the same frame with the tab bar dimmed to the raid behind it: no inventory
+    expect(inventoryFrom(read(Uint8Array.from(rgb, (value) => Math.round(value * 0.3))))).toBe(false)
   })
 
   it('the HDR bank goes from the game as it is to the preset in full', () => {

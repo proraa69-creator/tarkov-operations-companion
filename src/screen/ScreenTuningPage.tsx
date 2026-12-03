@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
-import { AlertTriangle, Camera, Plus, MonitorCog, Pencil, Radio, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Camera, Plus, MonitorCog, Pencil, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
 import { SettingHelp } from '../components/SettingHelp'
 import type { SettingHelpId } from '../components/settingHelpTexts'
 import { uiText } from '../i18n/renderText'
@@ -7,7 +7,6 @@ import { useLocale } from '../i18n/LocaleProvider'
 import { autoProfile } from './autoTune'
 import { BeforeAfter } from './BeforeAfter'
 import { CurveEditor, type CurveScale } from './CurveEditor'
-import { ObsPanel } from './ObsPanel'
 import { OptimizePanel } from './OptimizePanel'
 import { ScenePanel } from './ScenePanel'
 import { AUTO_LIMITS, type AutoParams } from './sceneAdapt'
@@ -109,9 +108,7 @@ export function ScreenTuningPage() {
   const en = useLocale().locale === 'en'
   /** A sentence built from values: both languages here (the dictionary holds only fixed phrases). */
   const say = (ru: string, english: string) => en ? english : ru
-  const [tab, setTab] = useState<'screen' | 'pc' | 'obs'>('screen')
-  /** «Зоны замера» open: the measured part is shown on the preview. */
-  const [zoneOpen, setZoneOpen] = useState(false)
+  const [tab, setTab] = useState<'screen' | 'pc'>('screen')
   const [view, setView] = useState<ScreenTuningView | null>(null)
   const [frame, setFrame] = useState<ScreenFrame | null>(null)
   const [frameNote, setFrameNote] = useState('')
@@ -248,12 +245,11 @@ export function ScreenTuningPage() {
         </div>
         <div className="segmented-filter screen-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'screen'} className={tab === 'screen' ? 'active' : ''} onClick={() => setTab('screen')}><MonitorCog aria-hidden="true" />{uiText('Экран')}</button>
-          <button type="button" role="tab" aria-selected={tab === 'obs'} className={tab === 'obs' ? 'active' : ''} onClick={() => setTab('obs')}><Radio aria-hidden="true" />{uiText('Стрим (OBS)')}</button>
           <button type="button" role="tab" aria-selected={tab === 'pc'} className={tab === 'pc' ? 'active' : ''} onClick={() => setTab('pc')}>{uiText('Оптимизировать компьютер')}</button>
         </div>
       </header>
 
-      {tab === 'pc' ? <OptimizePanel /> : tab === 'obs' ? <ObsPanel api={api} /> : <>
+      {tab === 'pc' ? <OptimizePanel /> : <>
         <section className="panel screen-power">
           <span className="setting-help-with">
             <label className="screen-switch">
@@ -281,7 +277,7 @@ export function ScreenTuningPage() {
                 <span className="setting-help-with"><button type="button" className="button small" onClick={() => void takeFrame('game')}><Camera aria-hidden="true" />{uiText('Снимок из игры')}</button><SettingHelp id="screenFrame" /></span>
               </div>
             </div>
-            {shown && <BeforeAfter src={frame?.dataUrl ?? null} profile={shown} onPixels={onPixels} zone={zoneOpen ? view?.settings.scene?.zone : null} sceneZone={view?.settings.scene?.zone} />}
+            {shown && <BeforeAfter src={frame?.dataUrl ?? null} profile={shown} onPixels={onPixels} sceneZone={view?.settings.scene?.zone} />}
             <p className="screen-frame-note">
               {frameNote ? uiText(frameNote) : frame?.source === 'own' ? uiText('Ваш скриншот. Перетащите линию, чтобы сравнить.') : frame ? say(`${frame.source === 'game' ? 'Кадр из игры' : 'Скриншот игры'}, ${ago(frame.at, false)}. Перетащите линию, чтобы сравнить.`, `${frame.source === 'game' ? 'A frame from the game' : 'A game screenshot'}, ${ago(frame.at, true)}. Drag the line to compare.`) : uiText('Когда вы в игре, приложение само берёт кадр раз в полминуты — откройте эту страницу после рейда или нажмите «Снимок из игры».')}
             </p>
@@ -378,7 +374,7 @@ export function ScreenTuningPage() {
             {error && <p className="screen-warning is-error"><AlertTriangle aria-hidden="true" />{uiText(error)}</p>}
           </aside>
         </div>
-        <ScenePanel api={api} view={view} onView={setView} perform={perform} zoneOpen={zoneOpen} onZoneOpen={setZoneOpen} />
+        <ScenePanel api={api} view={view} onView={setView} perform={perform} />
       </>}
 
       {naming?.kind === 'save' && draft && <NameDialog title="Название пресета" initial={draft.name} onCancel={() => setNaming(null)} onSave={(name) => void saveDraft(name)} />}

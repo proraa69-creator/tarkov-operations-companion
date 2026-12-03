@@ -269,17 +269,9 @@ export const SETTING_HELP = {
     ru: 'Как часто замерять кадр. Больше — быстрее реакция, меньше — меньше нагрузка. Обычно хватает 4.',
     en: 'How often the frame is measured. More reacts faster, fewer costs less. 4 is usually enough.',
   },
-  screenZone: {
-    ru: 'Какая часть кадра замеряется. Небо сверху и оружие снизу лучше не учитывать. Углы с HUD игры не учитываются всегда.',
-    en: 'Which part of the frame is measured. The sky at the top and the weapon at the bottom are best left out. The HUD corners of the game are never counted.',
-  },
   screenHdr: {
     ru: 'С HDR Windows не даёт менять гамму. Тогда пресет идёт через цветовые профили Windows. Их нужно установить один раз, с правами администратора.',
     en: 'With HDR on, Windows does not let the gamma change. The preset then goes through Windows colour profiles. They are installed once, with administrator rights.',
-  },
-  screenObs: {
-    ru: 'Зрители видят игру без пресета. С этой настройкой тот же пресет ставится фильтром на источник в OBS.',
-    en: 'Viewers see the game without the preset. With this on, the same preset goes onto the OBS source as a filter.',
   },
   autoLift: {
     ru: 'Насколько сильно можно поднимать самые тёмные места.',

@@ -3,7 +3,7 @@ import { gammaRamp, NEUTRAL, screenTables } from '../../src/screen/screenCurve'
 import { activePreset, allPresets, bindKey, cleanSettings, composeRamp, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, MAX_PRESETS, nextPresetId, noteRaidResult, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, savePreset, writeStrongest, backgroundFrameDue, FRAME_IN_USE_MS, FRAME_IDLE_MS, sameRamp, plausibleOriginal, straightRamp } from './state'
 import { BUILT_IN_PRESETS } from '../../src/screen/screenCurve'
 
-const BUILT_IN_DAYLIGHT = () => ({ ...BUILT_IN_PRESETS.find((preset) => preset.id === 'builtin-daylight')!, builtIn: undefined })
+const BUILT_IN_DAYLIGHT = () => ({ ...BUILT_IN_PRESETS.find((preset) => preset.id === 'builtin-night-2')!, builtIn: undefined })
 
 let counter = 0
 const newId = () => `own-${++counter}`
@@ -24,14 +24,14 @@ describe('«Настройка экрана»: the keys as Windows reads them', 
 describe('«Настройка экрана»: what is kept', () => {
   it('drops broken presets, ours by id and repeats; an unknown chosen preset falls back', () => {
     const settings = cleanSettings({
-      presets: [{ id: 'builtin-daylight-rooms', name: 'Подмена' }, { id: 'a', name: 'Мой' }, { id: 'a', name: 'Повтор' }, { id: 'b' }],
-      activeId: 'missing', enabled: true, display: String.raw`C:\Windows`, builtIns: { 'builtin-daylight-rooms': { name: '  Мой день  ' }, unknown: { hidden: true } },
+      presets: [{ id: 'builtin-day-1', name: 'Подмена' }, { id: 'a', name: 'Мой' }, { id: 'a', name: 'Повтор' }, { id: 'b' }],
+      activeId: 'missing', enabled: true, display: String.raw`C:\Windows`, builtIns: { 'builtin-day-1': { name: '  Мой день  ' }, unknown: { hidden: true } },
     })
     expect(settings.presets.map((preset) => preset.id)).toEqual(['a'])
     expect(settings.activeId).toBe(DEFAULT_SETTINGS.activeId)
     expect(settings.enabled).toBe(true)
     expect(settings.display).toBe('')
-    expect(settings.builtIns).toEqual({ 'builtin-daylight-rooms': { name: 'Мой день' } })
+    expect(settings.builtIns).toEqual({ 'builtin-day-1': { name: 'Мой день' } })
     expect(cleanSettings({ display: String.raw`\\.\DISPLAY2` }).display).toBe(String.raw`\\.\DISPLAY2`)
     expect(cleanSettings(null)).toEqual(DEFAULT_SETTINGS)
     // the key: an accelerator Electron takes, nothing else
@@ -54,31 +54,31 @@ describe('«Настройка экрана»: what is kept', () => {
   })
 
   it('ours are edited in place and come back as they were (owner, 28.10.2026)', () => {
-    const tuned = savePreset(DEFAULT_SETTINGS, { id: 'builtin-daylight', name: 'Мой день', gamma: 1.4, haze: 3 }, newId)
+    const tuned = savePreset(DEFAULT_SETTINGS, { id: 'builtin-night-2', name: 'Мой день', gamma: 1.4, haze: 3 }, newId)
     expect(tuned.settings.presets).toEqual([])
     const list = allPresets(cleanSettings(JSON.parse(JSON.stringify(tuned.settings))))
-    const day = list.find((preset) => preset.id === 'builtin-daylight')!
+    const day = list.find((preset) => preset.id === 'builtin-night-2')!
     expect(day).toMatchObject({ name: 'Мой день', gamma: 1.4, haze: 3, builtIn: true, edited: true })
-    expect(list.findIndex((preset) => preset.id === 'builtin-daylight')).toBe(4)
-    const back = allPresets(revertBuiltIn(tuned.settings, 'builtin-daylight')).find((preset) => preset.id === 'builtin-daylight')!
-    expect(back.name).toBe('Пресет 4')
+    expect(list.findIndex((preset) => preset.id === 'builtin-night-2')).toBe(2)
+    const back = allPresets(revertBuiltIn(tuned.settings, 'builtin-night-2')).find((preset) => preset.id === 'builtin-night-2')!
+    expect(back.name).toBe('Ночь 2')
     expect(back.gamma).toBe(1)
     expect(back.edited).toBeUndefined()
   })
 
   it('ours can be renamed and taken off the list, and come back (owner, 27.10.2026)', () => {
-    const renamed = renamePreset(DEFAULT_SETTINGS, 'builtin-owner-full-dark', 'Кромешная ночь')
-    const night = allPresets(renamed).find((preset) => preset.id === 'builtin-owner-full-dark')!
+    const renamed = renamePreset(DEFAULT_SETTINGS, 'builtin-night-1', 'Кромешная ночь')
+    const night = allPresets(renamed).find((preset) => preset.id === 'builtin-night-1')!
     expect(night.name).toBe('Кромешная ночь')
     expect(night.curve.length).toBeGreaterThan(2)
-    const hidden = deletePreset({ ...renamed, activeId: 'builtin-daylight-rooms' }, 'builtin-daylight-rooms')
-    expect(allPresets(hidden).some((preset) => preset.id === 'builtin-daylight-rooms')).toBe(false)
+    const hidden = deletePreset({ ...renamed, activeId: 'builtin-day-1' }, 'builtin-day-1')
+    expect(allPresets(hidden).some((preset) => preset.id === 'builtin-day-1')).toBe(false)
     expect(hidden.activeId).toBe('builtin-off')
-    expect(cleanSettings(hidden).builtIns).toEqual({ 'builtin-owner-full-dark': { name: 'Кромешная ночь' }, 'builtin-daylight-rooms': { hidden: true } })
+    expect(cleanSettings(hidden).builtIns).toEqual({ 'builtin-night-1': { name: 'Кромешная ночь' }, 'builtin-day-1': { hidden: true } })
     const back = restoreBuiltIns(hidden)
-    expect(allPresets(back).find((preset) => preset.id === 'builtin-owner-full-dark')!.name).toBe('Пресет 1')
-    expect(allPresets(back).some((preset) => preset.id === 'builtin-daylight-rooms')).toBe(true)
-    expect(() => renamePreset(DEFAULT_SETTINGS, 'builtin-daylight-rooms', '  ')).toThrow(/название/)
+    expect(allPresets(back).find((preset) => preset.id === 'builtin-night-1')!.name).toBe('Ночь 1')
+    expect(allPresets(back).some((preset) => preset.id === 'builtin-day-1')).toBe(true)
+    expect(() => renamePreset(DEFAULT_SETTINGS, 'builtin-day-1', '  ')).toThrow(/название/)
   })
 
   it(`keeps at most ${MAX_PRESETS} presets of the player`, () => {
@@ -129,32 +129,33 @@ describe('a preset turned on by hand is on the screen at once (owner, 11.11.2026
   })
 })
 
-// Owner, 15.11.2026: «если у человека пресет переименован уже… пусть остается его версия. Если… не переименованы, значит, они
-// должны переименоваться первый, второй, третий…».
-describe('our presets named by number', () => {
-  const pick = (settings: ReturnType<typeof cleanSettings>, id: string) => allPresets(settings).find((preset) => preset.id === id)!
+// Owner, 04.12.2026: «пресет 1, 2, 3, 4, 5… их удали. Оставь только пресеты ночь и пресеты день… автомягко удали».
+describe('our presets: night, day and the two «Авто»', () => {
+  it('the list', () => {
+    expect(allPresets(cleanSettings({})).map((preset) => preset.name)).toEqual(['Без изменений', 'Ночь 1', 'Ночь 2', 'Ночь 3', 'Ночь 4', 'День 1', 'День 2', 'День 3', 'Авто: день', 'Авто: день, тёмные помещения', 'Авто: ночь'])
+  })
 
-  it('an untouched one, and one tuned under its old name (in either language), is «Пресет N» now', () => {
+  it('the old ones are gone with what was kept of them; one that was on gives way to «Авто: ночь»', () => {
     const stored = cleanSettings({
+      activeId: 'builtin-bright-clean', presetKeys: { 'builtin-bright-clean': 'F6', 'builtin-night-2': 'F7' }, order: ['builtin-owner-bright', 'builtin-night-3'],
       builtIns: {
-        'builtin-owner-full-dark': { name: 'Таможня ночь', profile: { ...NEUTRAL, name: 'Таможня ночь', gamma: 1.3 } },
-        'builtin-daylight': { name: 'Like daytime', profile: { ...NEUTRAL, name: 'Like daytime', gamma: 1.2 } },
+        'builtin-night-1': { name: 'Таможня ночь', profile: { ...NEUTRAL, name: 'Таможня ночь', gamma: 1.3 } },
+        'builtin-bright-clean': { name: 'Ярко и чисто1' }, 'builtin-auto-soft': { hidden: true }, 'builtin-night-1': { name: 'Моя ночь' },
       },
     })
-    expect(pick(stored, 'builtin-owner-full-dark')).toMatchObject({ name: 'Пресет 1', gamma: 1.3, edited: true })
-    expect(pick(stored, 'builtin-daylight')).toMatchObject({ name: 'Пресет 4', gamma: 1.2 })
-    expect(pick(cleanSettings({}), 'builtin-bright-clean').name).toBe('Пресет 6')
-    expect(allPresets(cleanSettings({})).map((preset) => preset.name)).toEqual(['Без изменений', 'Пресет 1', 'Пресет 2', 'Пресет 3', 'Пресет 4', 'Пресет 5', 'Пресет 6', 'Ночь 1', 'Ночь 2', 'Ночь 3', 'Ночь 4', 'День 1', 'День 2', 'День 3', 'Авто', 'Авто: ночь', 'Авто: мягко'])
+    expect(stored.activeId).toBe('builtin-auto-night')
+    expect(stored.builtIns).toEqual({ 'builtin-night-1': { name: 'Моя ночь' } })
+    expect(stored.presetKeys).toEqual({ 'builtin-night-2': 'F7' })
+    expect(stored.order).toEqual(['builtin-night-3'])
   })
 
   it('a name the player gave stays, and tuning one under our name later does not keep that name', () => {
-    const renamed = cleanSettings({ builtIns: { 'builtin-owner-bright': { name: 'Мой вечер' } } })
-    expect(pick(renamed, 'builtin-owner-bright').name).toBe('Мой вечер')
-    const tuned = savePreset(cleanSettings({}), { ...NEUTRAL, id: 'builtin-owner-bright-room', name: 'Пресет 2', gamma: 1.5 }, () => 'own').settings
-    expect(tuned.builtIns['builtin-owner-bright-room']).not.toHaveProperty('name')
-    expect(pick(tuned, 'builtin-owner-bright-room')).toMatchObject({ name: 'Пресет 2', gamma: 1.5 })
-    const keeps = savePreset(renamed, { ...NEUTRAL, id: 'builtin-owner-bright', name: 'Мой вечер', gamma: 1.6 }, () => 'own').settings
-    expect(pick(keeps, 'builtin-owner-bright')).toMatchObject({ name: 'Мой вечер', gamma: 1.6 })
+    const pick = (settings: ReturnType<typeof cleanSettings>, id: string) => allPresets(settings).find((preset) => preset.id === id)!
+    const renamed = cleanSettings({ builtIns: { 'builtin-day-2': { name: 'Мой вечер' } } })
+    expect(pick(renamed, 'builtin-day-2').name).toBe('Мой вечер')
+    const tuned = savePreset(cleanSettings({}), { ...NEUTRAL, id: 'builtin-day-3', name: 'День 3', gamma: 1.5 }, () => 'own').settings
+    expect(tuned.builtIns['builtin-day-3']).not.toHaveProperty('name')
+    expect(pick(tuned, 'builtin-day-3')).toMatchObject({ name: 'День 3', gamma: 1.5 })
   })
 })
 
@@ -180,7 +181,7 @@ describe('«Настройка экрана»: the player\'s order of the preset
     expect(ids(second.settings).at(-1)).toBe(second.preset.id)
     const gone = deletePreset(second.settings, first.preset.id)
     expect(gone.order).not.toContain(first.preset.id)
-    expect(cleanSettings({ order: ['nothing', 42, 'builtin-daylight'] }).order).toEqual(['builtin-daylight'])
+    expect(cleanSettings({ order: ['nothing', 42, 'builtin-night-2'] }).order).toEqual(['builtin-night-2'])
   })
 
   it('one of ours taken off and put back comes at the end; «Вернуть стандартные» keeps the order', () => {

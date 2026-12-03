@@ -1,26 +1,19 @@
 import { useId, useState } from 'react'
-import { Crop, MonitorUp, ScanEye, Trash2 } from 'lucide-react'
+import { MonitorUp, ScanEye, Trash2 } from 'lucide-react'
 import { SettingHelp } from '../components/SettingHelp'
 import { uiText } from '../i18n/renderText'
 import { useLocale } from '../i18n/LocaleProvider'
-import { DEFAULT_ZONE, type SceneZone } from './sceneAdapt'
 import type { ScreenTuningApi, ScreenTuningView } from './screenApi'
 
-const EDGES: Array<{ key: keyof SceneZone; label: string }> = [
-  { key: 'top', label: 'Сверху' }, { key: 'bottom', label: 'Снизу' }, { key: 'left', label: 'Слева' }, { key: 'right', label: 'Справа' },
-]
-
 /**
- * «Подстройка под сцену» and HDR (owner, 03.12.2026): the switches of the scene loop, the measured
- * zone (shown on the preview while it is open) and the one-time setup of Windows colour profiles for HDR.
+ * «Подстройка под сцену» and HDR (owner, 03.12.2026): the switches of the scene loop (the measured part is the app's own)
+ * and the one-time setup of Windows colour profiles for HDR.
  */
-export function ScenePanel({ api, view, onView, perform, zoneOpen, onZoneOpen }: {
+export function ScenePanel({ api, view, onView, perform }: {
   api: ScreenTuningApi
   view: ScreenTuningView | null
   onView: (view: ScreenTuningView) => void
   perform: (action: () => Promise<unknown>) => Promise<void>
-  zoneOpen: boolean
-  onZoneOpen: (open: boolean) => void
 }) {
   const en = useLocale().locale === 'en'
   const say = (ru: string, english: string) => en ? english : ru
@@ -31,7 +24,6 @@ export function ScenePanel({ api, view, onView, perform, zoneOpen, onZoneOpen }:
   const live = status?.scene
   const hdr = status?.hdr
   const update = (patch: Parameters<ScreenTuningApi['update']>[0]) => perform(async () => onView(await api.update(patch)))
-  const zone = scene?.zone ?? DEFAULT_ZONE
 
   const setupHdr = (remove = false) => perform(async () => {
     const run = remove ? api.hdrRemove : api.hdrSetup
@@ -73,23 +65,7 @@ export function ScenePanel({ api, view, onView, perform, zoneOpen, onZoneOpen }:
             {[1, 2, 3, 4, 6, 8].map((rate) => <option key={rate} value={rate}>{rate}</option>)}
           </select>
         </span>
-        <span className="setting-help-with">
-          <button type="button" className={`button small${zoneOpen ? ' primary' : ''}`} aria-pressed={zoneOpen} onClick={() => onZoneOpen(!zoneOpen)}><Crop aria-hidden="true" />{uiText('Зоны замера')}</button>
-          <SettingHelp id="screenZone" />
-        </span>
       </div>
-      {zoneOpen && (
-        <div className="screen-zone-edit">
-          {EDGES.map((edge) => (
-            <label key={edge.key} className="screen-slider">
-              <span><span className="screen-slider-name">{uiText(edge.label)}</span><b>{Math.round(zone[edge.key] * 100)}%</b></span>
-              <input type="range" min={0} max={0.45} step={0.01} value={zone[edge.key]} onChange={(event) => void update({ scene: { zone: { ...zone, [edge.key]: Number(event.target.value) } } })} />
-            </label>
-          ))}
-          <button type="button" className="button small ghost" onClick={() => void update({ scene: { zone: DEFAULT_ZONE } })}>{uiText('Как было')}</button>
-          <p className="screen-hint">{uiText('Затенённое на кадре не замеряется. Углы с HUD игры не замеряются всегда.')}</p>
-        </div>
-      )}
 
       {/* HDR: Windows refuses the gamma ramp, its own colour profiles still work (report 223) */}
       {hdr && hdr.mode !== 'sdr' && (

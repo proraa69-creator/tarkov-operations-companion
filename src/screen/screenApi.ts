@@ -20,8 +20,6 @@ export interface SceneStatus { shadow: number; median: number; highlight: number
 /** HDR on the preset's monitor: 'acm' — Windows' automatic colour management. `ready`: the profiles are made. */
 export interface HdrStatus { mode: 'sdr' | 'hdr' | 'acm'; ready: boolean; available: boolean; display: string; using: boolean }
 
-/** «Стрим (OBS)» (electron/screenTuning/obsSync.ts). */
-export interface ObsView { enabled: boolean; port: number; source: string; hasPassword: boolean; status: string; active: boolean }
 
 export interface ScreenTuningStatus {
   /** The monitors' gamma can be changed (Windows). */
@@ -134,9 +132,6 @@ export interface ScreenTuningApi {
   /** «Настроить HDR»: the colour profiles made once (Windows asks for the administrator). Absent in an older app. */
   hdrSetup?: () => Promise<ScreenTuningView>
   hdrRemove?: () => Promise<ScreenTuningView>
-  obsState?: () => Promise<ObsView>
-  obsUpdate?: (patch: Partial<{ enabled: boolean; port: number; source: string; password: string }>) => Promise<ObsView>
-  obsSources?: () => Promise<{ sources: string[]; settings: ObsView }>
 }
 
 export const screenApi = (): ScreenTuningApi | undefined => window.tarkovDesktop?.screen

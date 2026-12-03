@@ -9,7 +9,6 @@ import { cleanProfile, isNeutral, screenTables, weakerTables, type ScreenProfile
 import { autoBankFraction, autoBankStep, BANK_COUNT, composeTables, SceneAdapter, type AdaptOptions, type FrameStats } from '../../src/screen/sceneAdapt.js'
 import { captureScreenRegion, foregroundDisplayMode, foregroundGame, isVirtualKeyDown, visibleGameRect, wasVirtualKeyPressed } from '../experimental/win32.js'
 import { bankFiles, bankName, bankReady, colorDisplays, colorFolder, currentDefault, presetBank, profilesAvailable, restoreDisplayProfile, setupScript, showStep, writeBank, type ColorDisplay } from './colorProfiles.js'
-import { startObs, stopObs, obsShow } from './obsSync.js'
 import { measure, type SceneJob, type SceneResult } from './sceneWorker.js'
 import { ensureGuard } from './guard.js'
 import { appendStartLog } from '../startLog.js'
@@ -280,7 +279,7 @@ let sampleMs = 0
 let shownScene: { followed: string; tables: ScreenTables; fraction: number; key: string } | null = null
 /** What wanted() gave at the last tick: the scene loop shows it between the ticks. */
 let current: { profile: ScreenProfile; displays: string[] } | null = null
-const SCENE_MS = 50
+const SCENE_MS = 25
 
 /** A preset's own tables, kept while it is the one shown (the scene loop asks ten times a second). */
 let baseCache: { key: string; tables: ScreenTables } | null = null
@@ -421,7 +420,6 @@ function show(profile: ScreenProfile, displays: string[], now: number) {
   for (const [, display] of hdr) if (display && !applyHdr(profile, display, live.fraction, now)) hdrStrength = 0
   apply(live.key, live.tables, profile.vibrance, ramps, now)
   if (applied && ramps.length < displays.length) applied.strength = ramps.length ? Math.min(applied.strength, hdrStrength) : hdrStrength
-  obsShow(live.key, live.tables, profile.vibrance)
 }
 
 function noteMeasure(result: SceneResult) {
@@ -542,7 +540,7 @@ function tick() {
   const target = wanted(now)
   current = target
   if (target) show(target.profile, target.displays, now)
-  else if (applied || originals.size || hdrShown.size) { restoreAll(); obsShow(null, null) }
+  else if (applied || originals.size || hdrShown.size) restoreAll()
   // what the raid had, kept for the page once the app is in front (the curve being tuned does not count)
   raidResult = noteRaidResult(raidResult, target && !editing && applied ? { name: target.profile.name, strength: applied.strength } : null, now)
   // report 227: the whole game screen copied only for a player who uses this page, and for anyone else outside raids, rarely
@@ -728,7 +726,6 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
     keyTimer = setInterval(() => safely(pollKeys), KEY_POLL_MS)
     sceneTimer = setInterval(() => safely(sceneTick), SCENE_MS)
   }
-  startObs()
 
   ipcMain.handle('screen:state', () => view())
   ipcMain.handle('screen:update', (_event, patch: unknown) => {
@@ -808,7 +805,6 @@ export function stopScreenTuning() {
   stoppingChild = true
   sceneChild?.kill()
   sceneChild = null
-  stopObs()
   if (keyTimer) clearInterval(keyTimer)
   keyTimer = null
   if (timer) clearInterval(timer)
