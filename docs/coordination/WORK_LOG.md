@@ -13124,8 +13124,70 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   через ~5 минут 362 вернул как было, затем выложена сборка от 362. Перед подменой теперь сверять build в
   `dist/downloads/release.json` с живым version.json.
 - Ветка запушена: `origin/claude/site-seo`. ВЛИТЬ В СЛЕДУЮЩИЙ ВЫПУСК ПРИЛОЖЕНИЯ, иначе он соберёт сайт без `/quests`, `/maps`.
-=======
 - Выпуск 0.6.0.363 (02.12, срочно по слову владельца): release/production 3a64fcdd, шлюз GitHub зелёный (run 46733146387),
   `systemctl start raidos-release.service` в 20:24 UTC, успех в 20:35 UTC; version.json 0.6.0-363, /api/health 200, база не
   заменялась. Риски — как выше («Борей»: quest-mirror и серверные правки по номеру этапа).
->>>>>>> 93a5db69
+## 2026-12-03: Claude, «Настройка экрана»: подстройка под сцену, авто-пресеты, HDR, OBS
+
+- Branch `claude/tarkov-vision` (from release/production 3a64fcdd), commit 703fab1e and the log entry; not pushed, not released.
+- Files: `src/screen/{sceneAdapt,ScenePanel,ObsPanel,BeforeAfter,ScreenTuningPage,screenCurve,screenApi}.ts(x)`, `electron/screenTuning/{index,state,colorProfiles,mhc2,obs,obsSync,sceneWorker}.ts`, `electron/experimental/win32.ts` (captureScreenSample), `electron/preload.{ts,cjs}`, help texts, English and 9 locale files.
+- Tests: src/screen + electron/screenTuning 157/157; full suite: the rest fail the same on clean release/production here (appUpdate.ownerExe tmp path, staleServer). Typecheck and eslint clean.
+- Owner test exe (TEST_BUILD) on the desktop: «Raid OS тест подстройка экрана.exe», starts.
+- Risks: HDR profiles not tried on a real HDR monitor (this PC has none); OBS not tried against a running OBS; a release needs playerNews/updateHistory rows.
+- Optimization (25a0c4a7): frame via DXGI duplication on the worker (~1 ms, 0.1 ms unchanged; GDI 10–20 ms), gamma written only on a visible change, scene loop 100 ms, a preset starts right at once, HDR bank written in parts. Test exe rebuilt on the desktop, starts.
+
+## 2026-12-03 — Screen settings: crash safety, game-only, inventory, presets tuned on the game's night (claude/tarkov-vision)
+
+- Commits: 888ee119 (crash safety, game-only, inventory), 5cdbb545 + b70967e4 (Night 1-4, Day 1-3, «Авто» by gain).
+- Owner's test: after switching a preset the app crashed and the gamma stayed. Likely cause: the DXGI copy read a closed
+  duplication through an empty pointer after an error (native crash of the whole process from the worker thread). Now: the copy
+  runs in a utility process; COM calls refuse empty objects; a hidden PowerShell guard restores ramps and NVIDIA vibrance when
+  the app dies (checked live: it put a written ramp back); a lifted ramp is never kept as «the monitor's own».
+- Preset only while the game is in front, on its monitor (the monitor choice is removed); the inventory turns it off at once
+  (looked at every 50 ms while the preset is on) and on again when it closes.
+- Presets fitted on SPT Customs frames 2:00…21:00 (E:/SPT-photo/presets): night haze (6 steps) off, dark lifted ×3/×5/×8/×12,
+  no clipping, colours as the game's; «Авто» lifts each frame just enough for its middle tone (×4/×7/×11 at most), fading out
+  at dawn, ×1 outside in daylight.
+- Tests: screen, scene, state, i18n, components 706/707 (SupportButtons timed out under load, passes alone). Test exe on the
+  desktop «Raid OS тест подстройка экрана.exe» (b70967e4). Not released; not pushed. Not verified: HDR, OBS, a raid by the owner.
+- Owner's restore of the screen: the gamma was still lifted (5614 at black) and vibrance 56 → reset to straight and 50; the test
+  build's restore file with wrong «originals» moved aside (screen-tuning-restore.json.bad-20261203).
+- Quest photos: pass -q4 (gen_fix from the current data) started 18:10 for every map, quests only; frames go to
+  E:/SPT-photo/approved/<map>/fix-q4, nothing integrated or uploaded.
+
+## 2026-12-03 (late) — screen presets: a key beside each preset (claude/tarkov-vision, c8c2e1b7)
+
+- Owner: «чтобы каждый пресет можно было поставить, забиндить кнопку любую. Прямо возле каждого пресета».
+- `settings.presetKeys` (id → key, electron/screenTuning/state.ts `bindKey`, `cleanPresetKeys`): the press in the game puts
+  that preset on, the same press while it is on turns it off. A key given to one job leaves the others (toggle, switch,
+  another preset). Button with a key icon in each preset's row (src/screen/PresetTriggers.tsx `PresetKeyButton`).
+- colorProfiles.ts takes the colour folder from `systemDirectory()` (systemPrograms test).
+- Tests: screen 60/60 + page 17/17, typecheck, eslint clean. Full run: 5 failures not from this change (linux updater tar
+  on Windows, appVersion path `E:\E:\`, AdminPanel sidebar text).
+- Test exe (owner, test build) on the desktop: «Raid OS тест подстройка экрана.exe». Not pushed, not released.
+
+## 2026-12-04 — screen presets: only night, day and «Авто»; inventory and «Авто» fixed in the built app (claude/tarkov-vision, 86cd9d16)
+
+- Owner: «пресет 1…5… удали», «автомягко удали», «автодень темные помещения», «паузы в инвентаре не работают», «stream obs
+  убери», the measured zone «как считаешь нужным».
+- Root cause of «пауза в инвентаре не работает»: the copying utility process aborted (code 134) on its first real frame —
+  `koffi.view` makes an external ArrayBuffer, which Electron forbids; tests run in Node, so they passed. Now
+  RtlMoveMemory into our own Buffer (dxgiCapture.ts). Checked in a throwaway Electron: 1.5 ms per frame, the owner's
+  inventory screenshot shown full screen is seen as the inventory.
+- Presets: «Без изменений», Ночь 1–4, День 1–3, «Авто: день», «Авто: день, тёмные помещения» (AUTO_DAY_ROOMS), «Авто: ночь».
+  Kept data of the removed ones is dropped; a removed active one → «Авто: ночь».
+- Inventory: the lit tab must be a box (dark rows over/under), threshold lower for the fade-in, scene loop 25 ms; fixture of
+  the owner's screenshot rows (src/screen/fixtures). Zone fixed: top 25 %, bottom 20 %, sides 10 %, no «Зоны замера».
+- «Стрим (OBS)» removed (ObsPanel, obs.ts, obsSync.ts, preload, help).
+- Tests: screen/scene/state/i18n/components/news 731/731, typecheck, eslint clean. Not pushed, not released. Not verified in a
+  real raid by the owner.
+
+## 2026-12-04 (later) — one «Авто», inventory vs quick slots, preset key off (claude/tarkov-vision, dda29639)
+
+- Owner after a test: the screen blinked dark moving inside buildings (windows), the quick slots along the top turned the
+  preset off, a preset's key did not turn it off.
+- One «Авто» (builtin-auto-balanced, lift 90, target 13, 600/1800 ms, night dead band wider, urgent only for a step out
+  into daylight); «Авто: день, тёмные помещения» and «Авто: ночь» removed. Inventory also needs «Назад» at the top right
+  and dark rows over and under the lit tab; fixture of the owner's quick-slots frame. presetByKey turns off whenever the
+  preset is the one on (HDR had no written ramp).
+- Tests 732/732, typecheck, eslint. Not pushed, not released, not verified in a raid.

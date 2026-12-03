@@ -5,8 +5,9 @@
  * and, in the PC app, becomes the display's gamma ramp (electron/screenTuning.ts) — the picture the player sees, never
  * the game: nothing is read from or written to the game process.
  *
- * No imports: the main process compiles this file too.
+ * Imports end in .js: the main process compiles this file too.
  */
+import { autoFull, autoTarget, cleanAuto, composeTables, AUTO_BALANCED, type AutoParams, type FrameStats } from './sceneAdapt.js'
 
 export interface CurvePoint { x: number; y: number }
 
@@ -64,6 +65,11 @@ export interface ScreenProfile {
    * one part of the tones and leave the others — shadows (steps 0…9), darks (9…34), lights (34…95), highlights (95…255).
    */
   zones?: Zones
+  /**
+   * An «Авто» preset (src/screen/sceneAdapt.ts): its tone follows the scene in the raid within these limits, on top of the
+   * colour and filters above.
+   */
+  auto?: AutoParams
 }
 
 export interface Zones { shadows: number; darks: number; lights: number; highlights: number }
@@ -171,8 +177,15 @@ export interface ScreenTables {
   b: Float64Array
 }
 
-/** The profile as three tables of 256 steps (red, green, blue). */
-export function screenTables(profile: Omit<ScreenProfile, 'id' | 'name'>): ScreenTables {
+/**
+ * The profile as three tables of 256 steps (red, green, blue). An «Авто» preset's tone is the one it gives a frame with
+ * these `stats` (the raid now, or the preview's picture); without a frame, its full strength.
+ */
+export function screenTables(profile: Omit<ScreenProfile, 'id' | 'name'>, stats?: FrameStats | null): ScreenTables {
+  if (profile.auto) {
+    const { auto, ...rest } = profile
+    return composeTables(screenTables(rest), stats ? autoTarget(stats, auto) : autoFull(auto))
+  }
   const tone = toneFunction(profile)
   const temperature = clamp(profile.temperature, -1, 1), tint = clamp(profile.tint, -1, 1)
   // The main colour as a white balance: warm adds red and takes blue, tint takes green (magenta) or adds it.
@@ -241,6 +254,7 @@ export function weakerTables(tables: ScreenTables, amount: number): ScreenTables
 
 /** Whether the profile changes nothing on the screen. */
 export function isNeutral(profile: Omit<ScreenProfile, 'id' | 'name'>) {
+  if (profile.auto) return false
   const tables = screenTables(profile)
   return (['r', 'g', 'b'] as const).every((channel) => tables[channel].every((value, index) => Math.abs(value - index / 255) < 0.5 / 255))
 }
@@ -273,70 +287,37 @@ export function exposureCurve(knee: number, top = 255): CurvePoint[] {
 }
 
 /**
- * Our presets: the five the owner tuned by hand in the app and kept (28.10.2026: «я сохранил пресеты… 1, 2, 3, 4, 5
- * пресетов и один стандартный»; checked again the same night), as saved in the owner's screen-tuning.json, after «Без изменений». The rest of the
- * earlier set went: players make their own («Добавить новый пресет»). Named by number since 15.11.2026 (owner: «переименуй все
- * пресеты. Пресет 1, пресет 2, 3 и так далее»); «Без изменений» stays the standard one.
+ * Our presets: «Без изменений», the night and day ones and one «Авто» (owner, 04.12.2026: «пресеты… 1, 2, 3, 4, 5… их
+ * удали. Оставь только пресеты ночь и пресеты день»; «оставь только один, назови его просто авто»). Players make their own
+ * («Добавить новый пресет»).
  */
 export const BUILT_IN_PRESETS: ScreenProfile[] = [
   { id: 'builtin-off', name: 'Без изменений', builtIn: true, note: 'Экран как есть', ...NEUTRAL },
-  {
-    id: 'builtin-owner-full-dark', name: 'Пресет 1', builtIn: true, note: 'Ночные рейды на Таможне',
-    ...NEUTRAL, highlights: -0.04, brightness: -0.005, haze: 3, vibrance: 51,
-    curve: [
-      { x: 0, y: 0 }, { x: 0.02, y: 0.1511 }, { x: 0.0909, y: 0.2936 }, { x: 0.6364, y: 0.6814 }, { x: 1, y: 1 },
-    ],
-  },
-  {
-    id: 'builtin-owner-bright-room', name: 'Пресет 2', builtIn: true, note: 'Убежище, подвалы, бункеры, Лаборатория',
-    ...NEUTRAL, gamma: 1.04, contrast: 0.02, haze: 3, vibrance: 56,
-    curve: [
-      { x: 0, y: 0.086 }, { x: 0.0078, y: 0.1412 }, { x: 0.0118, y: 0.1882 }, { x: 0.0196, y: 0.2588 }, { x: 0.0314, y: 0.3333 },
-      { x: 0.0471, y: 0.4 }, { x: 0.0706, y: 0.4745 }, { x: 0.1098, y: 0.5569 }, { x: 0.1765, y: 0.651 }, { x: 0.2909, y: 0.736 },
-      { x: 0.4314, y: 0.8275 }, { x: 0.6667, y: 0.9176 }, { x: 1, y: 1 },
-    ],
-  },
-  {
-    id: 'builtin-owner-bright', name: 'Пресет 3', builtIn: true, note: 'Ярче вся картинка, мягкий контраст',
-    ...NEUTRAL, gamma: 1.82, shadows: 0.36, highlights: -0.04, contrast: 0.14, brightness: -0.02, haze: 4, vibrance: 60,
-    curve: [
-      { x: 0, y: 0 }, { x: 0.2576, y: 0.2678 }, { x: 0.5242, y: 0.5587 }, { x: 1, y: 1 },
-    ],
-  },
-  {
-    id: 'builtin-daylight', name: 'Пресет 4', builtIn: true, note: 'Ночь и сумерки на улице: светло и видно',
-    ...NEUTRAL, contrast: 0.05,
-    curve: [
-      { x: 0, y: 0 }, { x: 0.0039, y: 0.0824 }, { x: 0.0078, y: 0.1412 }, { x: 0.0118, y: 0.1882 }, { x: 0.0196, y: 0.2588 },
-      { x: 0.0314, y: 0.3333 }, { x: 0.0471, y: 0.4 }, { x: 0.0706, y: 0.4745 }, { x: 0.1098, y: 0.5569 }, { x: 0.1765, y: 0.651 },
-      { x: 0.2745, y: 0.7373 }, { x: 0.4314, y: 0.8275 }, { x: 0.6667, y: 0.9176 }, { x: 1, y: 1 },
-    ],
-  },
-  {
-    id: 'builtin-daylight-rooms', name: 'Пресет 5', builtIn: true, note: 'Убежище, подвалы, бункеры, Лаборатория',
-    ...NEUTRAL, gamma: 1.04, contrast: 0.02, haze: 5, cast: 0.25, vibrance: 67,
-    curve: [
-      { x: 0, y: 0.086 }, { x: 0.0078, y: 0.1412 }, { x: 0.0118, y: 0.1882 }, { x: 0.0196, y: 0.2588 }, { x: 0.0314, y: 0.3333 },
-      { x: 0.0471, y: 0.4 }, { x: 0.0706, y: 0.4745 }, { x: 0.1098, y: 0.5569 }, { x: 0.1765, y: 0.651 }, { x: 0.2727, y: 0.7527 },
-      { x: 0.4314, y: 0.8275 }, { x: 0.6667, y: 0.9176 }, { x: 1, y: 1 },
-    ],
-  },
   /**
-   * «Ярко и чисто» (owner, 08.11.2026, two samples: «Без шума, без искажений… пробуй, тестируй и обучайся, чтобы результат был
-   * таким»). Fitted to the samples' tones over 52 daytime frames of the owner's own screenshots (their histogram matched to
-   * the samples'), then held so the picture stays clean: no step of the screen grows by more than 2.3 steps (the shadows'
-   * noise and banding are not pulled up; the presets above go up to 20 near black), the bright third keeps its contrast
-   * (no washed-out sky or walls), colours as they are with a little more vibrance. The samples' crisp edges are local
-   * processing a colour table cannot do.
+   * Night and day (owner, 03.12.2026: «сделай 4 разных пресета ночных… так, чтобы было видно ночью хорошо», «без пересветов,
+   * без сильной контрастности… без изменения цвета оригинального», «пресеты под дневные рейды… чуть-чуть более насыщенные»).
+   * Tuned on a night-to-day series of Customs frames from the game (E:/SPT-photo/presets): the game's night haze (six steps
+   * over black) taken off, the dark lifted ×3, ×5, ×8, ×12 with g·x/(1+(g−1)·x) — every channel alike, so the colours stay
+   * the game's, and lamps and the sky never reach white. The day ones change little: a touch of life in the colours.
    */
-  {
-    id: 'builtin-bright-clean', name: 'Пресет 6', builtIn: true, note: 'Светло, живые цвета, без шума в тенях',
-    ...NEUTRAL, vibrance: 62,
-    curve: [
-      { x: 0, y: 0.012 }, { x: 0.01, y: 0.022 }, { x: 0.025, y: 0.045 }, { x: 0.05, y: 0.1 }, { x: 0.08, y: 0.165 }, { x: 0.12, y: 0.25 },
-      { x: 0.17, y: 0.34 }, { x: 0.24, y: 0.45 }, { x: 0.33, y: 0.56 }, { x: 0.45, y: 0.68 }, { x: 0.6, y: 0.8 }, { x: 0.8, y: 0.91 }, { x: 1, y: 0.98 },
-    ],
-  },
+  { id: 'builtin-night-1', name: 'Ночь 1', builtIn: true, note: 'Ночь: мягко, ближе к игре', ...NEUTRAL, haze: 3, vibrance: 52,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0119 }, { x: 0.008, y: 0.0236 }, { x: 0.015, y: 0.0437 }, { x: 0.025, y: 0.0714 }, { x: 0.04, y: 0.1111 }, { x: 0.06, y: 0.1607 }, { x: 0.09, y: 0.2288 }, { x: 0.13, y: 0.3095 }, { x: 0.19, y: 0.413 }, { x: 0.27, y: 0.526 }, { x: 0.38, y: 0.6477 }, { x: 0.52, y: 0.7647 }, { x: 0.7, y: 0.875 }, { x: 0.85, y: 0.9444 }, { x: 1, y: 1 }] },
+  { id: 'builtin-night-2', name: 'Ночь 2', builtIn: true, note: 'Ночь: светлее, цвета как в игре', ...NEUTRAL, haze: 4, vibrance: 53,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0197 }, { x: 0.008, y: 0.0388 }, { x: 0.015, y: 0.0708 }, { x: 0.025, y: 0.1136 }, { x: 0.04, y: 0.1724 }, { x: 0.06, y: 0.2419 }, { x: 0.09, y: 0.3309 }, { x: 0.13, y: 0.4276 }, { x: 0.19, y: 0.5398 }, { x: 0.27, y: 0.649 }, { x: 0.38, y: 0.754 }, { x: 0.52, y: 0.8442 }, { x: 0.7, y: 0.9211 }, { x: 0.85, y: 0.9659 }, { x: 1, y: 1 }] },
+  { id: 'builtin-night-3', name: 'Ночь 3', builtIn: true, note: 'Тёмная ночь: видно далеко', ...NEUTRAL, haze: 5, vibrance: 54,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0311 }, { x: 0.008, y: 0.0606 }, { x: 0.015, y: 0.1086 }, { x: 0.025, y: 0.1702 }, { x: 0.04, y: 0.25 }, { x: 0.06, y: 0.338 }, { x: 0.09, y: 0.4417 }, { x: 0.13, y: 0.5445 }, { x: 0.19, y: 0.6524 }, { x: 0.27, y: 0.7474 }, { x: 0.38, y: 0.8306 }, { x: 0.52, y: 0.8966 }, { x: 0.7, y: 0.9492 }, { x: 0.85, y: 0.9784 }, { x: 1, y: 1 }] },
+  { id: 'builtin-night-4', name: 'Ночь 4', builtIn: true, note: 'Самая тёмная ночь и помещения', ...NEUTRAL, haze: 5, vibrance: 55,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.046 }, { x: 0.008, y: 0.0882 }, { x: 0.015, y: 0.1545 }, { x: 0.025, y: 0.2353 }, { x: 0.04, y: 0.3333 }, { x: 0.06, y: 0.4337 }, { x: 0.09, y: 0.5427 }, { x: 0.13, y: 0.642 }, { x: 0.19, y: 0.7379 }, { x: 0.27, y: 0.8161 }, { x: 0.38, y: 0.8803 }, { x: 0.52, y: 0.9286 }, { x: 0.7, y: 0.9655 }, { x: 0.85, y: 0.9855 }, { x: 1, y: 1 }] },
+  { id: 'builtin-day-1', name: 'День 1', builtIn: true, note: 'День: чуть живее цвета', ...NEUTRAL, vibrance: 57,
+    curve: [{ x: 0, y: 0 }, { x: 0.03, y: 0.034 }, { x: 0.08, y: 0.0868 }, { x: 0.15, y: 0.1587 }, { x: 0.25, y: 0.2607 }, { x: 0.37, y: 0.3838 }, { x: 0.5, y: 0.5174 }, { x: 0.63, y: 0.649 }, { x: 0.75, y: 0.7667 }, { x: 0.86, y: 0.8709 }, { x: 0.94, y: 0.945 }, { x: 1, y: 1 }] },
+  { id: 'builtin-day-2', name: 'День 2', builtIn: true, note: 'День: насыщенно', ...NEUTRAL, vibrance: 61,
+    curve: [{ x: 0, y: 0 }, { x: 0.03, y: 0.0362 }, { x: 0.08, y: 0.0901 }, { x: 0.15, y: 0.1628 }, { x: 0.25, y: 0.2661 }, { x: 0.37, y: 0.3916 }, { x: 0.5, y: 0.5282 }, { x: 0.63, y: 0.661 }, { x: 0.75, y: 0.7772 }, { x: 0.86, y: 0.8778 }, { x: 0.94, y: 0.9481 }, { x: 1, y: 1 }] },
+  { id: 'builtin-day-3', name: 'День 3', builtIn: true, note: 'День: светлее в тенях и комнатах', ...NEUTRAL, haze: 2, vibrance: 57,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0064 }, { x: 0.008, y: 0.0127 }, { x: 0.015, y: 0.0238 }, { x: 0.025, y: 0.0394 }, { x: 0.04, y: 0.0625 }, { x: 0.06, y: 0.0927 }, { x: 0.09, y: 0.1366 }, { x: 0.13, y: 0.1929 }, { x: 0.19, y: 0.2729 }, { x: 0.27, y: 0.3718 }, { x: 0.38, y: 0.4951 }, { x: 0.52, y: 0.6341 }, { x: 0.7, y: 0.7887 }, { x: 0.85, y: 0.9007 }, { x: 1, y: 1 }] },
+  // «Авто» (owner, 03.12.2026): the tone follows the scene in the raid (src/screen/sceneAdapt.ts) — the deeper the night,
+  // the stronger; towards dawn less and less; a dark room lifted, in daylight outside nothing. No setting by hand, one «Авто»
+  // (owner, 04.12.2026).
+  { id: 'builtin-auto-balanced', name: 'Авто', builtIn: true, note: 'Сам подстраивается под сцену', ...NEUTRAL, auto: AUTO_BALANCED, vibrance: 58 },
 ]
 
 /** A profile read from storage or a page: every field in its range, unknown fields dropped. Null when it is not one. */
@@ -369,6 +350,7 @@ export function cleanProfile(value: unknown): ScreenProfile | null {
     ...(number('cast', 0) ? { cast: number('cast', 0) } : {}),
     ...(number('neutral', 0) ? { neutral: number('neutral', 0) } : {}),
     ...cleanZones(raw.zones),
+    ...(raw.auto ? { auto: cleanAuto(raw.auto) ?? undefined } : {}),
   }
 }
 

@@ -7,7 +7,7 @@ import type { ScreenTuningApi, ScreenTuningView } from './screenApi'
 import { ScreenTuningPage } from './ScreenTuningPage'
 
 const VIEW: ScreenTuningView = {
-  settings: { presets: [], activeId: 'builtin-daylight', enabled: false, display: '', hotkey: '', cycleKey: '', builtIns: {} },
+  settings: { presets: [], activeId: 'builtin-night-4', enabled: false, display: '', hotkey: '', cycleKey: '', builtIns: {} },
   presets: BUILT_IN_PRESETS,
   status: { available: true, gameShown: false, gameDisplay: '', displays: [String.raw`\\.\DISPLAY1`, String.raw`\\.\DISPLAY2`], exclusive: false, applied: null, editing: false, inRaid: false, on: false, keysOk: { hotkey: true, cycleKey: true }, vibrance: 50 },
   frame: null,
@@ -44,27 +44,25 @@ const renderPage = () => render(<LocaleProvider><ScreenTuningPage /></LocaleProv
 describe('«Настройка экрана»', () => {
   it('lists our presets, chooses one, turns it on in the game and picks the monitor', async () => {
     renderPage()
-    expect(await screen.findByText('Пресет 1')).toBeInTheDocument()
+    expect(await screen.findByText('Ночь 1')).toBeInTheDocument()
     // what the presets use (owner, 08.11.2026)
     expect(screen.getByText(/цветовая таблица монитора — стандартная функция Windows — и «Цифровая интенсивность» NVIDIA. В игру не встраивается и никак с ней не взаимодействует/)).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Пресет 3'))
-    await waitFor(() => expect(api.update).toHaveBeenCalledWith({ activeId: 'builtin-owner-bright' }))
+    fireEvent.click(screen.getByText('Ночь 3'))
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith({ activeId: 'builtin-night-3' }))
     fireEvent.click(screen.getByLabelText('Включить в игре'))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ enabled: true }))
-    fireEvent.change(screen.getByLabelText('Монитор'), { target: { value: String.raw`\\.\DISPLAY2` } })
-    await waitFor(() => expect(api.update).toHaveBeenCalledWith({ display: String.raw`\\.\DISPLAY2` }))
+    // only the game's monitor (owner, 03.12.2026): no monitor to pick
+    expect(screen.queryByLabelText('Монитор')).toBeNull()
   })
 
-  it('the curve being tuned goes into the game at once; «Сохранить пресет» asks for a name and goes back to the list', async () => {
+  it('the curve being tuned goes into the game at once; «Сохранить пресет» saves an edited preset under its name, no question (owner, 03.12.2026)', async () => {
     renderPage()
     fireEvent.click((await screen.findAllByTitle('Настроить кривую'))[4]!)
     expect(screen.getByText('NVIDIA: цифровая интенсивность')).toBeInTheDocument()
     await waitFor(() => expect(api.edit).toHaveBeenCalledWith(expect.objectContaining({ curve: expect.any(Array) })))
     fireEvent.click(screen.getByText('Сохранить пресет'))
-    const name = screen.getByPlaceholderText('Название, например «Ночь на Таможне»')
-    fireEvent.change(name, { target: { value: 'Ночь на Таможне' } })
-    fireEvent.click(screen.getByText('Сохранить'))
-    await waitFor(() => expect(api.savePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ночь на Таможне', id: 'builtin-daylight' })))
+    expect(screen.queryByPlaceholderText('Название, например «Ночь на Таможне»')).toBeNull()
+    await waitFor(() => expect(api.savePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ночь 4', id: 'builtin-night-4' })))
     expect(await screen.findByText('Пресеты')).toBeInTheDocument()
     await waitFor(() => expect(api.edit).toHaveBeenLastCalledWith(null))
   })
@@ -81,18 +79,18 @@ describe('«Настройка экрана»', () => {
     const reordered = (ids: string[]) => ({ ...VIEW, presets: ids.map((id) => BUILT_IN_PRESETS.find((preset) => preset.id === id)!) })
     ;(api as Record<string, unknown>).reorderPresets = vi.fn(async (ids: string[]) => reordered(ids))
     renderPage()
-    const second = await screen.findByText('Пресет 2')
+    const second = await screen.findByText('Ночь 2')
     fireEvent.keyDown(second, { key: 'ArrowUp', altKey: true })
     const ids = BUILT_IN_PRESETS.map((preset) => preset.id)
-    // «Без изменений» first, then «Пресет 1», «Пресет 2»…
+    // «Без изменений» first, then «Ночь 1», «Ночь 2»…
     const expected = [ids[0]!, ids[2]!, ids[1]!, ...ids.slice(3)]
     await waitFor(() => expect(api.reorderPresets).toHaveBeenCalledWith(expected))
-    await waitFor(() => expect(screen.getAllByRole('listitem').map((item) => item.textContent)[1]).toContain('Пресет 2'))
+    await waitFor(() => expect(screen.getAllByRole('listitem').map((item) => item.textContent)[1]).toContain('Ночь 2'))
   })
 
   it('report 179: an older main process without the order: nothing to drag', async () => {
     renderPage()
-    await screen.findByText('Пресет 2')
+    await screen.findByText('Ночь 2')
     expect(document.querySelector('.screen-presets')).not.toHaveClass('can-reorder')
   })
 
@@ -109,6 +107,24 @@ describe('«Настройка экрана»', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ cycleKey: 'F9' }))
   })
 
+  it('each preset has a key of its own beside it (owner, 03.12.2026)', async () => {
+    renderPage()
+    const buttons = await screen.findAllByTitle('Назначить клавишу этому пресету')
+    expect(buttons).toHaveLength(BUILT_IN_PRESETS.length)
+    fireEvent.click(buttons[2]!)
+    fireEvent.keyDown(window, { code: 'KeyN', key: 'n', altKey: true })
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith({ presetKey: { id: BUILT_IN_PRESETS[2]!.id, key: 'Alt+N' } }))
+  })
+
+  it('the presets the player made get the key button too', async () => {
+    const own = { ...BUILT_IN_PRESETS[0]!, id: 'own-1', name: 'Мой пресет', builtIn: false, note: undefined }
+    api.state.mockResolvedValue({ ...VIEW, settings: { ...VIEW.settings, presetKeys: { 'own-1': 'F6' } }, presets: [...BUILT_IN_PRESETS, own] })
+    renderPage()
+    expect(await screen.findByText('Мой пресет')).toBeInTheDocument()
+    expect(screen.getAllByTitle('Назначить клавишу этому пресету')).toHaveLength(BUILT_IN_PRESETS.length)
+    expect(screen.getByText('F6')).toBeInTheDocument()
+  })
+
   it('«Добавить новый пресет» saves a new one under its name', async () => {
     renderPage()
     fireEvent.click(await screen.findByText('Добавить новый пресет'))
@@ -120,20 +136,20 @@ describe('«Настройка экрана»', () => {
 
   it('renames and takes off one of ours', async () => {
     renderPage()
-    await screen.findByText('Пресет 1')
+    await screen.findByText('Ночь 1')
     fireEvent.click(screen.getAllByTitle('Переименовать')[1]!)
-    const name = screen.getByDisplayValue('Пресет 1')
+    const name = screen.getByDisplayValue('Ночь 1')
     fireEvent.change(name, { target: { value: 'Кромешная ночь' } })
     fireEvent.click(screen.getByText('Сохранить'))
-    await waitFor(() => expect(api.renamePreset).toHaveBeenCalledWith('builtin-owner-full-dark', 'Кромешная ночь'))
+    await waitFor(() => expect(api.renamePreset).toHaveBeenCalledWith('builtin-night-1', 'Кромешная ночь'))
     fireEvent.click(screen.getAllByTitle('Убрать из списка')[5]!)
-    await waitFor(() => expect(api.deletePreset).toHaveBeenCalledWith('builtin-daylight-rooms'))
+    await waitFor(() => expect(api.deletePreset).toHaveBeenCalledWith('builtin-day-1'))
   })
 
   it('is English in the English interface', async () => {
     localStorage.setItem('tarkov-operations-locale-v1', 'en')
     const { container } = renderPage()
-    expect(await screen.findByText('Preset 1')).toBeInTheDocument()
+    expect(await screen.findByText('Night 1')).toBeInTheDocument()
     expect(screen.getByText('Turn on in the game')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Add a new preset'))
     expect(container.querySelector('.screen-page')?.textContent ?? '').not.toMatch(/[А-Яа-яЁё]/)
@@ -195,18 +211,17 @@ describe('«Настройка экрана»: the question marks (owner, 06.11.
       expect(slider).toHaveAttribute('type', 'range')
       expect(slider.closest('.screen-slider')!.querySelectorAll('.setting-help')).toHaveLength(1)
     }
-    fireEvent.click(screen.getByLabelText('NVIDIA: цифровая интенсивность'))
+    // «Добавить новый пресет» starts from the chosen one: its vibrance may already be on
+    if (!screen.queryByLabelText('Насыщенность цвета')) fireEvent.click(screen.getByLabelText('NVIDIA: цифровая интенсивность'))
     expect(screen.getByLabelText('Насыщенность цвета')).toHaveAttribute('type', 'range')
     expect(screen.getByLabelText('NVIDIA: цифровая интенсивность').closest('.screen-slider')!.querySelectorAll('.setting-help')).toHaveLength(2)
   })
 
   it('every button has one, and the two keys too', async () => {
     renderPage()
-    await screen.findByText('Пресет 1')
+    await screen.findByText('Ночь 1')
     for (const name of ['Включить в игре', 'Снимок из игры', 'Добавить новый пресет']) expect(beside(name), name).toBeTruthy()
     expect(screen.getByText('Пресеты').querySelector('.setting-help')).toBeTruthy()
-    expect(screen.getByLabelText('Монитор').tagName).toBe('SELECT')
-    expect(screen.getByLabelText('Монитор').parentElement!.querySelector('.setting-help')).toBeTruthy()
     for (const name of ['Вкл/выкл пресет', 'Сменить пресет']) expect(screen.getByText(name).querySelector('.setting-help'), name).toBeTruthy()
     fireEvent.click(screen.getByText('Добавить новый пресет'))
     for (const name of ['Обычная шкала', 'Сбросить всё', 'Подобрать по кадру', 'Сохранить пресет']) expect(beside(name), name).toBeTruthy()
@@ -215,7 +230,7 @@ describe('«Настройка экрана»: the question marks (owner, 06.11.
 
   it('pressing a mark changes nothing on the page', async () => {
     renderPage()
-    await screen.findByText('Пресет 1')
+    await screen.findByText('Ночь 1')
     fireEvent.click(beside('Включить в игре')!)
     fireEvent.click(beside('Снимок из игры')!)
     expect(api.update).not.toHaveBeenCalled()

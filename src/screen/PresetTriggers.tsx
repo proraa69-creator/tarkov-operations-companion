@@ -90,3 +90,46 @@ export function PresetTriggers({ view, onView, rows = false }: { view: ScreenTun
     </div>
   )
 }
+
+/**
+ * A key beside each preset (owner, 03.12.2026: «чтобы каждый пресет можно было поставить, забиндить кнопку любую. Прямо
+ * возле каждого пресета»): in the game the press puts that preset on, the same press again turns it off. A key held with
+ * Ctrl, Alt or Shift becomes a combination; a key taken from another job leaves it.
+ */
+export function PresetKeyButton({ view, presetId, onView }: { view: ScreenTuningView; presetId: string; onView: (view: ScreenTuningView) => void }) {
+  const api = screenApi()
+  const [listening, setListening] = useState(false)
+  const key = view.settings.presetKeys?.[presetId] ?? ''
+
+  useEffect(() => {
+    if (!listening || !api) return
+    const pick = (event: KeyboardEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'Escape') { setListening(false); return }
+      const accelerator = acceleratorOf(event)
+      if (!accelerator) return
+      setListening(false)
+      void api.update({ presetKey: { id: presetId, key: accelerator } }).then(onView)
+    }
+    const stop = () => setListening(false)
+    window.addEventListener('keydown', pick, true)
+    window.addEventListener('blur', stop)
+    return () => { window.removeEventListener('keydown', pick, true); window.removeEventListener('blur', stop) }
+  }, [listening, api, presetId, onView])
+
+  if (!api) return null
+  return (
+    <span className="screen-preset-key">
+      <button
+        type="button"
+        className={`screen-preset-key-button${listening ? ' is-listening' : ''}${key ? ' is-set' : ''}`}
+        title={uiText(listening ? 'Нажмите клавишу… (Esc — отмена)' : key ? 'Клавиша этого пресета — нажмите, чтобы сменить' : 'Назначить клавишу этому пресету')}
+        onClick={() => setListening((value) => !value)}
+      >
+        {listening ? '…' : key ? <kbd>{key}</kbd> : <Keyboard size={15} aria-hidden="true" />}
+      </button>
+      {key && !listening && <button type="button" className="icon-button screen-preset-key-clear" title={uiText('Убрать клавишу')} onClick={() => void api.update({ presetKey: { id: presetId, key: '' } }).then(onView)}><X size={12} /></button>}
+    </span>
+  )
+}

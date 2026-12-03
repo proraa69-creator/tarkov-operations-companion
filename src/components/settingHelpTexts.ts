@@ -164,10 +164,6 @@ export const SETTING_HELP = {
     ru: 'Пресет сам включается при каждом запуске приложения, если был включён. Без этой галочки каждый запуск начинается с выключенного пресета.',
     en: 'The preset comes back on by itself each time the app starts, if it was on. Without it every start begins with the preset off.',
   },
-  screenMonitor: {
-    ru: 'На каком мониторе менять картинку. «Тот, где игра» находит его сам. Другой выбирайте, если монитор определился неверно.',
-    en: 'Which monitor\'s picture changes. «The one with the game» finds it by itself. Pick another if it finds the wrong one.',
-  },
   screenFrame: {
     ru: 'Берёт кадр из окна игры, чтобы сравнить картинку до и после. Игра должна быть видна на экране.',
     en: 'Takes a frame from the game window to compare the picture before and after. The game must be visible on screen.',
@@ -255,6 +251,51 @@ export const SETTING_HELP = {
   screenVibrance: {
     ru: 'Добавляет в пресет цифровую интенсивность из драйвера NVIDIA: пока пресет работает, цвета насыщеннее. Потом драйвер возвращается к прежней.',
     en: 'Adds NVIDIA digital vibrance to the preset: colours are richer while the preset works. Then the driver goes back to its own value.',
+  },
+  // «Подстройка под сцену», HDR, OBS (owner, 03.12.2026)
+  screenScene: {
+    ru: 'Несколько раз в секунду приложение замеряет яркость кадра игры и плавно меняет картинку под сцену. Работает с пресетами «Авто» и с «Не менять днём».',
+    en: "A few times a second the app measures the game frame's brightness and smoothly fits the picture to the scene. Works with «Auto» presets and «Leave daytime alone».",
+  },
+  screenDaylight: {
+    ru: 'Днём на улице пресет плавно уходит, и картинка как в игре. В помещении и ночью возвращается.',
+    en: 'Outdoors in daylight the preset fades out and the picture is as in the game. Indoors and at night it comes back.',
+  },
+  screenInventory: {
+    ru: 'Пока в рейде открыт инвентарь, пресет выключен. Закрыли — снова включён.',
+    en: 'While the inventory is open in a raid the preset is off. Close it and the preset is back on.',
+  },
+  screenRate: {
+    ru: 'Как часто замерять кадр. Больше — быстрее реакция, меньше — меньше нагрузка. Обычно хватает 4.',
+    en: 'How often the frame is measured. More reacts faster, fewer costs less. 4 is usually enough.',
+  },
+  screenHdr: {
+    ru: 'С HDR Windows не даёт менять гамму. Тогда пресет идёт через цветовые профили Windows. Их нужно установить один раз, с правами администратора.',
+    en: 'With HDR on, Windows does not let the gamma change. The preset then goes through Windows colour profiles. They are installed once, with administrator rights.',
+  },
+  autoLift: {
+    ru: 'Насколько сильно можно поднимать самые тёмные места.',
+    en: 'How far the darkest places may be lifted.',
+  },
+  autoGamma: {
+    ru: 'Насколько можно осветлять средние тона в темноте.',
+    en: 'How far the mid-tones may be brightened in the dark.',
+  },
+  autoRolloff: {
+    ru: 'Насколько приглушать лампы, окна и небо, чтобы они не слепили.',
+    en: 'How much lamps, windows and the sky are toned down so they do not dazzle.',
+  },
+  autoContrast: {
+    ru: 'Сколько контраста сохранять, пока тени поднимаются.',
+    en: 'How much contrast is kept while the shadows rise.',
+  },
+  autoTarget: {
+    ru: 'До какой яркости поднимать тёмную часть кадра. Больше — светлее в темноте.',
+    en: 'How bright the dark part of the frame is brought up to. More is lighter in the dark.',
+  },
+  autoSpeed: {
+    ru: 'Как быстро картинка меняется: при свете — быстро, чтобы не слепило, в темноте — плавно.',
+    en: 'How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.',
   },
   screenSaturation: {
     ru: 'Насколько сочные цвета, пока работает этот пресет. 50% — обычное значение драйвера.',

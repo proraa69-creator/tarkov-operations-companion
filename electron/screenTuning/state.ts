@@ -1,4 +1,5 @@
 import { BUILT_IN_PRESETS, cleanProfile, gammaRamp, weakerTables, type ScreenProfile, type ScreenTables } from '../../src/screen/screenCurve.js'
+import { DEFAULT_ZONE, type SceneZone } from '../../src/screen/sceneAdapt.js'
 
 /**
  * What «Настройка экрана» keeps (screen-tuning.json in the app's data folder): the player's own presets, the chosen one,
@@ -26,6 +27,11 @@ export interface ScreenTuningSettings {
   hotkey: string
   cycleKey: string
   /**
+   * A key of its own for any preset, by id (owner, 03.12.2026: «чтобы каждый пресет можно было поставить, забиндить кнопку
+   * любую. Прямо возле каждого пресета»): the press puts that preset on; pressed again while it is on, turns it off.
+   */
+  presetKeys: Record<string, string>
+  /**
    * Our presets as the player changed them, by id: a new name, taken off the list, or tuned by hand (owner, 28.10.2026:
    * «возможность редактировать штатные стандартные пресеты») — the profile replaces our curve, sliders and filters.
    */
@@ -35,6 +41,32 @@ export interface ScreenTuningSettings {
    * или вниз»); [] — ours first, then the player's own. A preset not in it (new, or one of ours put back) goes at the end.
    */
   order: string[]
+  /** «Подстройка под сцену» (src/screen/sceneAdapt.ts, owner 03.12.2026). */
+  scene: SceneSettings
+  /**
+   * With HDR (or Windows' automatic colour management) on, the preset goes through Windows colour profiles made once for
+   * the monitor («Настроить HDR»), as Windows refuses a gamma ramp then (report 223). On by default; it works only once
+   * the profiles are made.
+   */
+  hdr: boolean
+}
+
+export interface SceneSettings {
+  /** «Не менять днём»: a bright daytime scene shows the game's own picture. */
+  daylightOff: boolean
+  /** «Пауза в инвентаре»: the picture stands still while the inventory is open in a raid. */
+  pauseInventory: boolean
+  /** The measured part of the screen (margins). */
+  zone: SceneZone
+  /** How many times a second the screen is measured, 1…8. */
+  rate: number
+}
+
+export const DEFAULT_SCENE: SceneSettings = { daylightOff: false, pauseInventory: true, zone: DEFAULT_ZONE, rate: 4 }
+
+/** «Подстройка под сцену» is the app's own now (owner, 04.12.2026): no switch on the page, a stored one is not kept. */
+export function cleanScene(): SceneSettings {
+  return { ...DEFAULT_SCENE }
 }
 
 export interface BuiltInChange {
@@ -43,7 +75,7 @@ export interface BuiltInChange {
   profile?: ScreenProfile
 }
 
-export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', builtIns: {}, order: [] }
+export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-auto-balanced', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', presetKeys: {}, builtIns: {}, order: [], scene: DEFAULT_SCENE, hdr: true }
 
 /** Modifiers and one key: «F8», «Ctrl+Shift+L», «Alt+Num5»… (what the page records, in Electron's accelerator spelling). */
 const HOTKEY = /^(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-9]|2[0-4])|[A-Z0-9]|num[0-9]|Insert|Delete|Home|End|PageUp|PageDown)$/
@@ -69,24 +101,12 @@ const isBuiltIn = (id: unknown) => BUILT_IN_PRESETS.some((preset) => preset.id =
 const cleanName = (value: unknown) => typeof value === 'string' ? value.trim().slice(0, 48) : ''
 
 /**
- * The names our presets had before they were numbered, in both languages. A tuned preset kept its name with the curve, so
- * such a stored name is not the player's own: it gives way to «Пресет N» (owner, 15.11.2026: «Если у людей пресеты не
- * переименованы, значит, они должны переименоваться… если… переименован уже… пусть остается его версия»).
+ * Our presets' own names are never the player's: a stored name equal to one is dropped. The presets «Пресет 1…6» are gone
+ * (owner, 04.12.2026: «их удали»): what a player kept of them (a tuned curve, a name, a key) goes with them, and a player
+ * who had one on gets «Авто».
  */
-const STOCK_NAMES: Record<string, string[]> = {
-  'builtin-owner-full-dark': ['Таможня ночь', 'Customs at night'],
-  'builtin-owner-bright-room': ['Светло', 'Light'],
-  'builtin-owner-bright': ['Светло и мягко', 'Light and soft'],
-  'builtin-daylight': ['Как днём', 'Like daytime'],
-  'builtin-daylight-rooms': ['Светлое помещение', 'A lit room'],
-  'builtin-bright-clean': ['Ярко и чисто', 'Bright and clean'],
-}
-/** `name` is one of our preset's own names (its number in either language, or the one it had before): not the player's. */
 function isStockName(id: string, name: string) {
-  const preset = BUILT_IN_PRESETS.find((entry) => entry.id === id)
-  if (!preset) return false
-  const number = /^Пресет (\d+)$/.exec(preset.name)?.[1]
-  return name === preset.name || (number !== undefined && name === `Preset ${number}`) || (STOCK_NAMES[id] ?? []).includes(name)
+  return BUILT_IN_PRESETS.find((entry) => entry.id === id)?.name === name
 }
 
 export function cleanSettings(value: unknown): ScreenTuningSettings {
@@ -112,11 +132,37 @@ export function cleanSettings(value: unknown): ScreenTuningSettings {
   const cycleKey = key(raw.cycleKey) === hotkey ? '' : key(raw.cycleKey)
   const known = new Set([...BUILT_IN_PRESETS.map((preset) => preset.id), ...presets.map((preset) => preset.id)])
   const order = cleanOrder(raw.order, known)
-  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, builtIns, order }
+  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, presetKeys: {}, builtIns, order, scene: cleanScene(), hdr: raw.hdr !== false }
   const ids = new Set(allPresets(result).map((preset) => preset.id))
+  result.presetKeys = cleanPresetKeys(raw.presetKeys, ids, [hotkey, cycleKey])
   const fallback = allPresets(result)[0]?.id ?? BUILT_IN_PRESETS[0]!.id
   result.activeId = typeof raw.activeId === 'string' && ids.has(raw.activeId) ? raw.activeId : ids.has(DEFAULT_SETTINGS.activeId) ? DEFAULT_SETTINGS.activeId : fallback
   return result
+}
+
+/** Each preset's own key: presets on the list only, a valid key, each key for one job (not the two keys above, not twice). */
+function cleanPresetKeys(value: unknown, ids: ReadonlySet<string>, taken: string[]): Record<string, string> {
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+  const used = new Set(taken.filter(Boolean))
+  const result: Record<string, string> = {}
+  for (const [id, key] of Object.entries(raw)) {
+    if (!ids.has(id) || typeof key !== 'string' || !HOTKEY.test(key) || used.has(key)) continue
+    used.add(key)
+    result[id] = key
+  }
+  return result
+}
+
+/**
+ * A key given to one job takes it from any other: the toggle, the switch, another preset. `job` is 'hotkey', 'cycleKey'
+ * or a preset's id.
+ */
+export function bindKey(settings: ScreenTuningSettings, job: string, key: string): ScreenTuningSettings {
+  const clean = HOTKEY.test(key) ? key : ''
+  const presetKeys = Object.fromEntries(Object.entries(settings.presetKeys).filter(([id, bound]) => id !== job && (!clean || bound !== clean)))
+  const next = { ...settings, presetKeys, hotkey: clean && settings.hotkey === clean ? '' : settings.hotkey, cycleKey: clean && settings.cycleKey === clean ? '' : settings.cycleKey }
+  if (job === 'hotkey' || job === 'cycleKey') return { ...next, [job]: clean }
+  return clean ? { ...next, presetKeys: { ...presetKeys, [job]: clean } } : next
 }
 
 /** Ids that are presets, each once. */
@@ -304,4 +350,21 @@ export function sameRamp(a: Uint16Array | null | undefined, b: Uint16Array | nul
   if (!a || !b || a.length !== b.length || !a.length) return false
   for (let index = 0; index < a.length; index += 1) if (Math.abs(a[index]! - b[index]!) > 1) return false
   return true
+}
+
+/**
+ * A monitor's «own» ramp as read before the preset goes on, or a straight one in its place when what was read is a preset
+ * left on the screen (owner, 03.12.2026: after a crash the preset stayed on, and the next run kept it as the monitor's
+ * own). A lifted black is never a monitor's calibration: it is a preset. Straight: what Windows has without any.
+ */
+export function plausibleOriginal(ramp: Uint16Array | null): Uint16Array | null {
+  if (!ramp || ramp.length !== 768) return ramp
+  const lifted = [0, 256, 512].some((start) => ramp[start]! > 1300 || ramp[start + 16]! > 16 * 257 + 2600)
+  return lifted ? straightRamp() : ramp
+}
+
+export function straightRamp(): Uint16Array {
+  const ramp = new Uint16Array(768)
+  for (let index = 0; index < 256; index += 1) ramp[index] = ramp[index + 256] = ramp[index + 512] = index * 257
+  return ramp
 }
