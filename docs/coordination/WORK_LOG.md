@@ -13025,7 +13025,6 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   старше 30 дней — выбрасывается. Окно из квеста на карте черновик не ведёт. Тесты: reportDraft 4/4, окно (закрыть →
   открыть → «Очистить» → отправить) в SupportButtons.test; components+support+i18n+reports 626/626; проверено вживую RU/EN.
 
-<<<<<<< HEAD
 ## 2026-12-02 — Claude: 0.6.0.363 — новогодняя заставка с 3D-гирляндой, топокарта на сайте, тема «Тельняшка»
 
 - Ветка `claude/intro-quality` (от release/production b2c6ea45), коммит выпуска 56f9f4ac.
@@ -13099,7 +13098,6 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   Customs 30, Reserve 22, Labyrinth 21, GZ 17, Shoreline 17, Woods 16, Lighthouse 15, Icebreaker 14 (not in the 0.16.9 copy).
 - Pictures on the server (upload_guides.py, 6025 files); the app shows them once this branch is in a release.
 - Tests: questGuidePhotos/questPointPhotos/documentGuide/storyChapterGuide 26/26 after every map.
-=======
 ## 2026-12-01 — Claude: сайт в поиске по «квесты, карты, тарков» (claude/site-seo; сайт выложен вручную 01.12 22:48)
 
 - Поручение владельца 01.12: «чтобы наш сайт появлялся в поиске по ключевым словам "квесты, карты, тарков"».
@@ -13126,4 +13124,8 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   через ~5 минут 362 вернул как было, затем выложена сборка от 362. Перед подменой теперь сверять build в
   `dist/downloads/release.json` с живым version.json.
 - Ветка запушена: `origin/claude/site-seo`. ВЛИТЬ В СЛЕДУЮЩИЙ ВЫПУСК ПРИЛОЖЕНИЯ, иначе он соберёт сайт без `/quests`, `/maps`.
->>>>>>> claude/site-seo
+=======
+- Выпуск 0.6.0.363 (02.12, срочно по слову владельца): release/production 3a64fcdd, шлюз GitHub зелёный (run 46733146387),
+  `systemctl start raidos-release.service` в 20:24 UTC, успех в 20:35 UTC; version.json 0.6.0-363, /api/health 200, база не
+  заменялась. Риски — как выше («Борей»: quest-mirror и серверные правки по номеру этапа).
+>>>>>>> 93a5db69

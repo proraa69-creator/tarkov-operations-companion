@@ -58,6 +58,17 @@
 
 .screen-editor-body { display: grid; gap: 10px; padding: 12px 14px 14px; }
 .screen-editor-body .input { min-width: 0; width: 100%; }
+/*
+ * Editing a preset on the PC (owner, 02.12.2026: «ползунков слишком много, и они уходят вниз… должна крутиться не картинка, а там
+ * должен пролистываться блок с ползунками»): the picture and the editor stay in view, the wheel scrolls the editor's sliders only.
+ */
+@media (min-width: 1101px) {
+  .screen-grid:has(.screen-editor) > .screen-preview, .screen-grid:has(.screen-editor) > .screen-side { position: sticky; top: 8px; }
+  .screen-side:has(.screen-editor) { max-height: calc(100dvh - 96px); }
+  .screen-editor { display: flex; flex-direction: column; min-height: 0; max-height: calc(100dvh - 96px); }
+  .screen-editor > .panel-header { flex: none; }
+  .screen-editor-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+}
 .screen-channels { justify-self: start; }
 .curve-editor { display: grid; gap: 6px; justify-items: end; }
 .curve-editor svg { width: 100%; aspect-ratio: 1; border-radius: 8px; background: #0b0d0b; border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
