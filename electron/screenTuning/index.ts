@@ -14,7 +14,7 @@ import { ensureGuard } from './guard.js'
 import { appendStartLog } from '../startLog.js'
 import { screenshotsFolder } from '../experimental/positionTracker.js'
 import { displayAt, displayNames, gammaAvailable, readRamp, readVibrance, writeRamp, writeVibrance } from './display.js'
-import { activePreset, allPresets, backgroundFrameDue, bindKey, presetShown, cleanSettings, cleanScene, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, plausibleOriginal, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
+import { activePreset, allPresets, backgroundFrameDue, bindKey, presetShown, cleanSettings, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, plausibleOriginal, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
 import { defaultRun, elevatedRunner, FIRST_STEPS, optimize, OPTIMIZE_ITEM_IDS, optimizeOpenTarget, optimizeStatus, parseOptimizeBackup, revert, type OptimizeBackup, type OptimizeItemId } from './optimizer.js'
 import { readPcInfo, type PcInfo } from './pcInfo.js'
 import { followGameFront } from '../gamePriority.js'
@@ -745,7 +745,6 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
       ...('enabled' in raw ? { enabled: raw.enabled === true } : {}),
       ...('autoOn' in raw ? { autoOn: raw.autoOn === true } : {}),
       ...('display' in raw ? { display: String(raw.display ?? '') } : {}),
-      ...('scene' in raw ? { scene: cleanScene({ ...settings.scene, ...(raw.scene && typeof raw.scene === 'object' ? raw.scene : {}) }) } : {}),
       ...('hdr' in raw ? { hdr: raw.hdr === true } : {}),
     })
   })
