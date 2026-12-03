@@ -159,9 +159,9 @@ export function presetBank(tables: ScreenTables): (index: number) => ScreenTable
 }
 
 /** Writes the bank's files into `folder` (the colour folder once set up, a temporary one for the first setup). */
-export function writeBank(folder: string, display: Pick<ColorDisplay, 'source' | 'hdr' | 'sdrWhiteNits'>, step: (index: number) => ScreenTables, vibrance?: number) {
+export function writeBank(folder: string, display: Pick<ColorDisplay, 'source' | 'hdr' | 'sdrWhiteNits'>, step: (index: number) => ScreenTables, vibrance?: number, from = 0, to = BANK_COUNT) {
   mkdirSync(folder, { recursive: true })
-  for (let index = 0; index < BANK_COUNT; index += 1) {
+  for (let index = from; index < to; index += 1) {
     const profile = buildProfile(step(index), { hdr: display.hdr, sdrWhiteNits: display.sdrWhiteNits, vibrance: index ? vibrance : undefined, description: `Raid OS ${display.hdr ? 'HDR' : 'ACM'} #${String(index).padStart(2, '0')}` })
     writeFileSync(join(folder, bankName(display.source, index)), profile)
   }

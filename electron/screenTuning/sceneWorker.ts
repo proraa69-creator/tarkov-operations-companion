@@ -1,24 +1,56 @@
 import { parentPort } from 'node:worker_threads'
-import { analyzeFrame, inventoryOpen, type FrameStats, type SceneZone } from '../../src/screen/sceneAdapt.js'
+import { analyzeFrame, GRID_ROWS, INVENTORY_ROWS, inventoryFrom, inventoryOpen, type FrameStats, type SceneZone } from '../../src/screen/sceneAdapt.js'
 import { captureScreenSample } from '../experimental/win32.js'
+import { DxgiSampler } from './dxgiCapture.js'
 
 /**
- * «Подстройка под сцену»: the small copy of the game's screen and its measuring, off the main process' thread. The copy
- * takes ~20 ms (Windows reads the screen back for it); on this thread the app's windows and keys do not wait for it.
+ * «Подстройка под сцену»: the game's frame and its measuring, off the main process' thread. Through DXGI duplication
+ * (dxgiCapture.ts: a fraction of a millisecond, nothing waits for the compositor); GDI only where duplication does not
+ * work (a turned monitor, a remote session), as before.
  */
 
 export interface SceneJob { rect: { x: number; y: number; width: number; height: number }; zone: SceneZone; pauseInventory: boolean }
-export interface SceneResult { stats: FrameStats | null; inventory: boolean; ms: number }
+/** `same`: the screen did not change since the last look (the previous answer stands). */
+export interface SceneResult { stats: FrameStats | null; inventory: boolean; ms: number; same?: boolean; via?: 'dxgi' | 'gdi' }
 
-export function measure(job: SceneJob): SceneResult {
+const COLUMNS = 480
+const ROWS = [...GRID_ROWS, ...INVENTORY_ROWS]
+const sampler = new DxgiSampler()
+let idle: NodeJS.Timeout | null = null
+
+function viaDxgi(job: SceneJob, started: number): SceneResult | null {
+  const answer = sampler.sample(job.rect, ROWS, COLUMNS)
+  const ms = Math.round((performance.now() - started) * 100) / 100
+  if (answer === 'same') return { stats: null, inventory: false, ms, same: true, via: 'dxgi' }
+  if (!answer) return null
+  const grid = answer.data.subarray(0, COLUMNS * GRID_ROWS.length * 4)
+  const inventory = job.pauseInventory && inventoryFrom((x, y) => {
+    // the nearest of the inventory's rows
+    let best = 0
+    INVENTORY_ROWS.forEach((row, index) => { if (Math.abs(row - y) < Math.abs(INVENTORY_ROWS[best]! - y)) best = index })
+    const at = ((GRID_ROWS.length + best) * COLUMNS + Math.min(COLUMNS - 1, Math.max(0, Math.floor(x * COLUMNS)))) * 4
+    return [answer.data[at + 2]! / 255, answer.data[at + 1]! / 255, answer.data[at]! / 255]
+  })
+  return { stats: inventory ? null : analyzeFrame(grid, COLUMNS, GRID_ROWS.length, job.zone), inventory, ms, via: 'dxgi' }
+}
+
+function viaGdi(job: SceneJob, started: number): SceneResult {
   const { rect } = job
   const width = 480, height = Math.max(180, Math.round(width * rect.height / Math.max(1, rect.width)))
-  const started = performance.now()
   const shot = captureScreenSample(rect.x, rect.y, rect.width, rect.height, width, height)
   const ms = Math.round((performance.now() - started) * 10) / 10
-  if (!shot) return { stats: null, inventory: false, ms }
+  if (!shot) return { stats: null, inventory: false, ms, via: 'gdi' }
   const inventory = job.pauseInventory && inventoryOpen(shot.data, shot.width, shot.height)
-  return { stats: inventory ? null : analyzeFrame(shot.data, shot.width, shot.height, job.zone), inventory, ms }
+  return { stats: inventory ? null : analyzeFrame(shot.data, shot.width, shot.height, job.zone), inventory, ms, via: 'gdi' }
+}
+
+export function measure(job: SceneJob): SceneResult {
+  const started = performance.now()
+  // the duplication is let go when nobody asks for a while (out of a raid, the preset off)
+  if (idle) clearTimeout(idle)
+  idle = setTimeout(() => sampler.close(), 5000)
+  idle.unref?.()
+  return viaDxgi(job, started) ?? viaGdi(job, started)
 }
 
 parentPort?.on('message', (job: SceneJob) => {

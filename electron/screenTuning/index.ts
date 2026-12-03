@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, ipcMain, nativeImage, powerMonitor, shell } from 'electron'
 import { cleanProfile, isNeutral, screenTables, weakerTables, type ScreenProfile, type ScreenTables } from '../../src/screen/screenCurve.js'
-import { autoBankFraction, autoBankStep, BANK_COUNT, composeTables, curveDelta, SceneAdapter, type AdaptOptions, type CurveParams } from '../../src/screen/sceneAdapt.js'
+import { autoBankFraction, autoBankStep, BANK_COUNT, composeTables, SceneAdapter, type AdaptOptions, type FrameStats } from '../../src/screen/sceneAdapt.js'
 import { captureScreenRegion, foregroundDisplayMode, foregroundGame, isVirtualKeyDown, visibleGameRect, wasVirtualKeyPressed } from '../experimental/win32.js'
 import { bankFiles, bankName, bankReady, colorDisplays, colorFolder, currentDefault, presetBank, profilesAvailable, restoreDisplayProfile, setupScript, showStep, writeBank, type ColorDisplay } from './colorProfiles.js'
 import { startObs, stopObs, obsShow } from './obsSync.js'
@@ -253,27 +253,56 @@ let inventory = false
 /** How long the last small copy of the screen took, ms (shown on the page). */
 let sampleMs = 0
 /** The curve and strength last written, so a change smaller than a step is not written again. */
-let shownScene: { curve: CurveParams; strength: number; key: string } | null = null
+let shownScene: { followed: string; tables: ScreenTables; fraction: number; key: string } | null = null
 /** What wanted() gave at the last tick: the scene loop shows it between the ticks. */
 let current: { profile: ScreenProfile; displays: string[] } | null = null
-const SCENE_MS = 150
+const SCENE_MS = 100
 
-/** The tables to show now, their key, and the share of the HDR bank (0…1). */
-function liveTables(profile: ScreenProfile, options: AdaptOptions | null) {
-  if (!options) return { tables: screenTables(profile), key: JSON.stringify(profile), fraction: 1 }
-  const followed = JSON.stringify([profile, options])
-  if (followed !== adapterFor) { adapter.reset(options); adapterFor = followed; shownScene = null; lastStepAt = Date.now() }
-  const curve = adapter.current, strength = adapter.strength
-  // changes smaller than this are not written (0.002 of the curve)
-  if (!shownScene || curveDelta(curve, shownScene.curve) >= 0.002 || Math.abs(strength - shownScene.strength) >= 0.004) {
-    shownScene = { curve: { ...curve }, strength, key: JSON.stringify([followed, Math.round(strength * 1000), Object.values(curve).map((value) => Math.round(value * 1000))]) }
-  }
-  const { curve: kept, strength: keptStrength } = shownScene
-  let tables = profile.auto ? composeTables(screenTables({ ...profile, auto: undefined }), kept) : screenTables(profile)
-  if (keptStrength < 0.999) tables = weakerTables(tables, keptStrength)
-  const fraction = (profile.auto ? autoBankFraction(kept, profile.auto) : 1) * keptStrength
-  return { tables, key: shownScene.key, fraction }
+/** A preset's own tables, kept while it is the one shown (the scene loop asks ten times a second). */
+let baseCache: { key: string; tables: ScreenTables } | null = null
+function baseTables(profile: ScreenProfile): ScreenTables {
+  const key = JSON.stringify(profile)
+  if (baseCache?.key !== key) baseCache = { key, tables: screenTables(profile.auto ? { ...profile, auto: undefined } : profile) }
+  return baseCache.tables
 }
+
+/** The largest difference between two sets of tables, in screen steps. */
+function tablesApart(a: ScreenTables, b: ScreenTables) {
+  let most = 0
+  for (const channel of ['r', 'g', 'b'] as const) for (let index = 0; index < 256; index += 1) most = Math.max(most, Math.abs(a[channel][index]! - b[channel][index]!))
+  return most * 255
+}
+
+/**
+ * The tables to show now, their key, and the share of the HDR bank (0…1). A change of the scene is written only once it
+ * moves some tone by half a screen step or more: smaller ones the eye cannot see, and every gamma write costs the driver
+ * a little (report 227).
+ */
+function liveTables(profile: ScreenProfile, options: AdaptOptions | null) {
+  if (!options) return { tables: baseTables(profile), key: JSON.stringify(profile), fraction: 1 }
+  const followed = JSON.stringify([profile, options])
+  if (followed !== adapterFor) {
+    adapter.reset(options)
+    // the scene as last measured: the preset starts as it should be, not at full strength for a moment
+    if (warmStats && Date.now() - warmStats.at < 3000) adapter.push(warmStats.stats, options)
+    adapterFor = followed
+    shownScene = null
+    lastStepAt = Date.now()
+  }
+  const curve = adapter.current, strength = adapter.strength
+  let tables = profile.auto ? composeTables(baseTables(profile), curve) : baseTables(profile)
+  if (strength < 0.999) tables = weakerTables(tables, strength)
+  const fraction = (profile.auto ? autoBankFraction(curve, profile.auto) : 1) * strength
+  if (!shownScene || shownScene.followed !== followed || tablesApart(tables, shownScene.tables) >= 0.5) {
+    shownScene = { followed, tables, fraction, key: `${followed}#${++sceneVersion}` }
+  }
+  return { tables: shownScene.tables, key: shownScene.key, fraction: shownScene.fraction }
+}
+let sceneVersion = 0
+/** The last measured scene, also while no preset follows it (kept warm while the preset is on and the game shown). */
+let warmStats: { stats: FrameStats; at: number } | null = null
+/** How the last frame was taken: keeping warm only where it is nearly free (DXGI). */
+let lastVia: 'dxgi' | 'gdi' | undefined
 
 /** The colour mode of each monitor, read again every few seconds (QueryDisplayConfig). */
 let colorInfo: { at: number; list: ColorDisplay[] } = { at: 0, list: [] }
@@ -290,7 +319,34 @@ function hdrRoute(name: string): ColorDisplay | null {
 }
 
 /** Each HDR monitor's profile before ours, the step shown and the preset its bank holds. */
-const hdrShown = new Map<string, { display: ColorDisplay; previous: string | null; index: number; at: number; baked: string; bakedAt: number }>()
+const hdrShown = new Map<string, HdrState>()
+interface HdrState { display: ColorDisplay; previous: string | null; index: number; at: number; baked: string; baking: string }
+
+/**
+ * Writes the bank for `profile` eight profiles per turn of the event loop; the monitor keeps the step it shows until the
+ * whole bank is new, then Windows is made to read it again (another step and back).
+ */
+function bakeLater(state: HdrState, profile: ScreenProfile, key: string, vibrance: number | undefined) {
+  state.baking = key
+  const steps = bankSteps(profile)
+  let next = 0
+  const turn = () => {
+    if (state.baking !== key || !hdrShown.has(state.display.source)) return
+    try {
+      const end = Math.min(BANK_COUNT, next + 8)
+      writeBank(colorFolder(), state.display, steps, vibrance, next, end)
+      next = end
+    } catch {
+      state.baking = ''
+      return
+    }
+    if (next < BANK_COUNT) { setImmediate(turn); return }
+    state.baked = key
+    state.baking = ''
+    if (state.index >= 0) { showStep(state.display, state.index ? state.index - 1 : 1); showStep(state.display, state.index) }
+  }
+  setImmediate(turn)
+}
 
 /** The bank's steps for this preset: the game as it is … the preset in full (an «Авто» one: its curve's steps). */
 function bankSteps(profile: ScreenProfile): (index: number) => ScreenTables {
@@ -304,24 +360,16 @@ function bankSteps(profile: ScreenProfile): (index: number) => ScreenTables {
 function applyHdr(profile: ScreenProfile, display: ColorDisplay, fraction: number, now: number): boolean {
   let state = hdrShown.get(display.source)
   if (!state) {
-    state = { display, previous: currentDefault(display), index: -1, at: 0, baked: '', bakedAt: 0 }
+    state = { display, previous: currentDefault(display), index: -1, at: 0, baked: '', baking: '' }
     hdrShown.set(display.source, state)
     rememberOriginals()
   }
   // NVIDIA's vibrance works in HDR too; without it the profile's colour matrix gives the preset's saturation
   const matrixVibrance = readVibrance() === null ? profile.vibrance : undefined
   const bakeKey = JSON.stringify([profile, display.hdr, Math.round(display.sdrWhiteNits), matrixVibrance ?? null])
-  if (state.baked !== bakeKey && now - state.bakedAt >= 300) {
-    try {
-      writeBank(colorFolder(), display, bankSteps(profile), matrixVibrance)
-      state.baked = bakeKey
-      state.bakedAt = now
-      // Windows reads a profile again only when it is switched to: another step and back
-      if (state.index >= 0) { showStep(display, state.index ? state.index - 1 : 1); showStep(display, state.index) }
-    } catch {
-      return false
-    }
-  }
+  // another preset: its profiles are written a few at a time between the ticks (48 at once held the app ~50 ms)
+  if (state.baked !== bakeKey && state.baking !== bakeKey) bakeLater(state, profile, bakeKey, matrixVibrance)
+  if (state.baked !== bakeKey) return true
   const raw = Math.min(1, Math.max(0, fraction)) * (BANK_COUNT - 1)
   if (state.index >= 0 && (now - state.at < 50 || Math.abs(raw - state.index) < 0.78)) return true
   const next = Math.round(raw)
@@ -354,6 +402,15 @@ function show(profile: ScreenProfile, displays: string[], now: number) {
   obsShow(live.key, live.tables, profile.vibrance)
 }
 
+function noteMeasure(result: SceneResult) {
+  measuring = false
+  if (result.same) return
+  sampleMs = result.ms
+  inventory = result.inventory
+  if (result.via) lastVia = result.via
+  if (result.stats) warmStats = { stats: result.stats, at: Date.now() }
+}
+
 /** One measurement waits for its answer before the next is asked. */
 let measuring = false
 let sceneWorker: Worker | null = null
@@ -382,18 +439,25 @@ function runMeasure(job: SceneJob): Promise<SceneResult> {
 
 /** The scene loop: a small copy of the game's screen a few times a second, the curve a step nearer each tick. */
 function sceneTick() {
-  if (!current || !gameRect) return
-  const options = sceneOptions(current.profile)
-  if (!options) return
   const now = Date.now()
+  const options = current && gameRect ? sceneOptions(current.profile) : null
+  if (!options) {
+    // the preset on and the game shown (the menus, before the raid): the scene measured once a second, so a preset that
+    // follows it starts right; the duplication stays open meanwhile (DXGI: ~0.1 ms a look)
+    if (settings.enabled && gameRect && lastVia !== 'gdi' && !measuring && now - lastSampleAt >= 1000) {
+      lastSampleAt = now
+      measuring = true
+      void runMeasure({ rect: { ...gameRect }, zone: settings.scene.zone, pauseInventory: settings.scene.pauseInventory }).then(noteMeasure)
+    }
+    return
+  }
+  if (!current || !gameRect) return
   if (!measuring && now - lastSampleAt >= 1000 / settings.scene.rate) {
     lastSampleAt = now
     const job: SceneJob = { rect: { ...gameRect }, zone: settings.scene.zone, pauseInventory: settings.scene.pauseInventory }
     measuring = true
     void runMeasure(job).then((result) => {
-      measuring = false
-      sampleMs = result.ms
-      inventory = result.inventory
+      noteMeasure(result)
       const still = current && sceneOptions(current.profile)
       if (result.stats && still) adapter.push(result.stats, still)
     })

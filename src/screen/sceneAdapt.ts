@@ -279,8 +279,11 @@ export class SceneAdapter {
   private anchored: FrameStats | null = null
   private key = ''
   private last: FrameStats | null = null
+  /** The first frame after a reset is shown at once, not slid into (a preset switched on starts as it should be). */
+  private primed = false
 
   reset(options?: AdaptOptions) {
+    this.primed = false
     this.anchored = null
     this.last = null
     this.daylight = false
@@ -295,6 +298,14 @@ export class SceneAdapter {
   get stats() { return this.last }
 
   push(stats: FrameStats, options: AdaptOptions) {
+    this.follow(stats, options)
+    if (this.primed) return
+    this.primed = true
+    this.current = { ...this.target }
+    this.strength = this.strengthTarget
+  }
+
+  private follow(stats: FrameStats, options: AdaptOptions) {
     this.last = stats
     const key = JSON.stringify(options)
     const changed = key !== this.key
@@ -355,9 +366,22 @@ const move = (from: number, to: number, alpha: number) => Math.abs(to - from) < 
 export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: number, height: number, bgra = true): boolean {
   if (width < 320 || height < 180 || pixels.length < width * height * 4) return false
   const [rAt, bAt] = bgra ? [2, 0] : [0, 2]
-  const read = (x: number, y: number) => {
-    const at = (Math.min(height - 1, Math.max(0, Math.round(y))) * width + Math.min(width - 1, Math.max(0, Math.round(x)))) * 4
-    const r = pixels[at + rAt]! / 255, g = pixels[at + 1]! / 255, b = pixels[at + bAt]! / 255
+  return inventoryFrom((x, y) => {
+    const at = (Math.min(height - 1, Math.max(0, Math.round(y * height))) * width + Math.min(width - 1, Math.max(0, Math.round(x * width)))) * 4
+    return [pixels[at + rAt]! / 255, pixels[at + 1]! / 255, pixels[at + bAt]! / 255]
+  })
+}
+
+/** The rows of the frame the inventory is told by: five along the top bar, five along the menus' bottom bar. */
+export const INVENTORY_ROWS = [0, 1, 2, 3, 4].map((row) => 0.011 + row * 0.0052).concat([0, 1, 2, 3, 4].map((row) => 0.974 + row * 0.005))
+
+/** The rows of the measuring grid (analyzeFrame's 90 rows). */
+export const GRID_ROWS = Array.from({ length: 90 }, (_, row) => (row + 0.5) / 90)
+
+/** The inventory from a picture read through `read(x, y)` (fractions of the frame; red, green, blue 0…1). */
+export function inventoryFrom(read: (x: number, y: number) => [number, number, number]): boolean {
+  const pixel = (x: number, y: number) => {
+    const [r, g, b] = read(x, y)
     return { luma: 0.2126 * r + 0.7152 * g + 0.0722 * b, chroma: Math.max(r, g, b) - Math.min(r, g, b) }
   }
   // the top tab bar
@@ -367,9 +391,9 @@ export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: num
     let bright = 0, sum = 0, total = 0
     for (let row = 0; row < 5; row += 1) {
       for (let column = 0; column < 10; column += 1) {
-        const pixel = read(width * (x0 + (column + 0.5) * (x1 - x0) / 10), height * (0.011 + row * 0.0052))
-        if (pixel.luma >= 0.58 && pixel.chroma <= 0.16) bright += 1
-        sum += pixel.luma
+        const found = pixel(x0 + (column + 0.5) * (x1 - x0) / 10, INVENTORY_ROWS[row]!)
+        if (found.luma >= 0.58 && found.chroma <= 0.16) bright += 1
+        sum += found.luma
         total += 1
       }
     }
@@ -378,7 +402,7 @@ export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: num
   }
   if (lit < 1 || lit > 2 || dark < 6) return false
   let gap = 0
-  for (let row = 0; row < 5; row += 1) for (let column = 0; column < 12; column += 1) gap += read(width * (0.72 + (column + 0.5) * 0.16 / 12), height * (0.011 + row * 0.0052)).luma
+  for (let row = 0; row < 5; row += 1) for (let column = 0; column < 12; column += 1) gap += pixel(0.72 + (column + 0.5) * 0.16 / 12, INVENTORY_ROWS[row]!).luma
   if (gap / 60 > 0.26) return false
   // the menus' bottom bar (stash, traders): one or two lit pills on a dark bar
   let pills = 0, darkBottom = 0
@@ -387,10 +411,10 @@ export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: num
     let bright = 0, luma = 0, chroma = 0, total = 0
     for (let row = 0; row < 5; row += 1) {
       for (let column = 0; column < 10; column += 1) {
-        const pixel = read(width * (x0 + (column + 0.5) * (x1 - x0) / 10), height * (0.974 + row * 0.005))
-        if (pixel.luma >= 0.58 && pixel.chroma <= 0.06) bright += 1
-        luma += pixel.luma
-        chroma += pixel.chroma
+        const found = pixel(x0 + (column + 0.5) * (x1 - x0) / 10, INVENTORY_ROWS[5 + row]!)
+        if (found.luma >= 0.58 && found.chroma <= 0.06) bright += 1
+        luma += found.luma
+        chroma += found.chroma
         total += 1
       }
     }

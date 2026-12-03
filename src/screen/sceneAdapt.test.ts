@@ -60,6 +60,8 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     const adapter = new SceneAdapter()
     const options = { auto: null, daylightOff: true }
     adapter.reset(options)
+    adapter.push(stats({}), options)
+    expect(adapter.strength).toBe(1)
     adapter.push(stats({ median: 0.3, shadow: 0.2 }), options)
     expect(adapter.strengthTarget).toBe(0)
     adapter.step(0.1, options)
@@ -67,6 +69,16 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     expect(adapter.strength).toBeLessThan(1)
     for (let i = 0; i < 40; i += 1) adapter.step(0.1, options)
     expect(adapter.strength).toBeLessThan(0.01)
+  })
+
+  it('the first frame after switching on is shown at once, then the scene is followed smoothly (owner, 03.12.2026: «переключалось все быстро»)', () => {
+    const adapter = new SceneAdapter()
+    const options = { auto: AUTO_BALANCED, daylightOff: false }
+    adapter.reset(options)
+    adapter.push(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), options)
+    expect(adapter.current).toEqual(adapter.target)
+    adapter.push(stats({}), options)
+    expect(adapter.current.lift).toBeLessThan(adapter.target.lift)
   })
 
   it('a small change of the scene changes nothing (the dead band)', () => {
