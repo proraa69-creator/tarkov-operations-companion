@@ -79,7 +79,6 @@ const ago = (at: number, en: boolean) => {
 }
 
 /** «\\.\DISPLAY2» → 2. */
-const displayNumber = (name: string) => /(\d+)$/.exec(name)?.[1] ?? name
 
 /** The window for a preset's name: «Сохранить пресет» and renaming (Electron has no prompt()). */
 function NameDialog({ title, initial, onCancel, onSave }: { title: string; initial: string; onCancel: () => void; onSave: (name: string) => void }) {
@@ -107,7 +106,6 @@ function NameDialog({ title, initial, onCancel, onSave }: { title: string; initi
  */
 export function ScreenTuningPage() {
   const api = screenApi()
-  const monitorId = useId()
   const en = useLocale().locale === 'en'
   /** A sentence built from values: both languages here (the dictionary holds only fixed phrases). */
   const say = (ru: string, english: string) => en ? english : ru
@@ -270,14 +268,6 @@ export function ScreenTuningPage() {
               <span>{uiText('Включать при запуске')}</span>
             </label>
             <SettingHelp id="screenAutoOn" />
-          </span>
-          <span className="screen-monitor">
-            <label htmlFor={monitorId}>{uiText('Монитор')}</label>
-            <SettingHelp id="screenMonitor" />
-            <select id={monitorId} className="select" value={view?.settings.display ?? ''} disabled={!view} onChange={(event) => void update({ display: event.target.value })}>
-              <option value="">{uiText('Тот, где игра')}</option>
-              {status?.displays.map((name) => <option key={name} value={name}>{say(`Монитор ${displayNumber(name)}`, `Monitor ${displayNumber(name)}`)}{name === status.gameDisplay ? say(' — сейчас там игра', ' — the game is there now') : ''}</option>)}
-            </select>
           </span>
           <span className="screen-state">{stateLine}{refusedHint ? <span className="screen-state-hint">{refusedHint}</span> : null}</span>
           <PresetTriggers view={view} onView={setView} />

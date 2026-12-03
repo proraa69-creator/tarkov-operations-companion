@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gammaRamp, NEUTRAL, screenTables } from '../../src/screen/screenCurve'
-import { activePreset, allPresets, cleanSettings, composeRamp, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, MAX_PRESETS, nextPresetId, noteRaidResult, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, savePreset, writeStrongest, backgroundFrameDue, FRAME_IN_USE_MS, FRAME_IDLE_MS, sameRamp } from './state'
+import { activePreset, allPresets, cleanSettings, composeRamp, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, MAX_PRESETS, nextPresetId, noteRaidResult, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, savePreset, writeStrongest, backgroundFrameDue, FRAME_IN_USE_MS, FRAME_IDLE_MS, sameRamp, plausibleOriginal, straightRamp } from './state'
 import { BUILT_IN_PRESETS } from '../../src/screen/screenCurve'
 
 const BUILT_IN_DAYLIGHT = () => ({ ...BUILT_IN_PRESETS.find((preset) => preset.id === 'builtin-daylight')!, builtIn: undefined })
@@ -225,5 +225,20 @@ describe('«Включать при запуске» (owner, 02.12.2026: the pre
     expect(cleanSettings({ enabled: true }).autoOn).toBe(false)
     expect(cleanSettings({ enabled: true, autoOn: true }).autoOn).toBe(true)
     expect(cleanSettings({ autoOn: 'yes' }).autoOn).toBe(false)
+  })
+})
+
+describe('the monitor\'s own ramp (owner, 03.12.2026)', () => {
+  it('a preset left on the screen is not kept as the monitor\'s own: a straight ramp instead', () => {
+    const left = straightRamp()
+    for (let index = 0; index < 256; index += 1) left[index] = left[index + 256] = left[index + 512] = Math.min(65535, 5614 + index * 240)
+    expect(plausibleOriginal(left)).toEqual(straightRamp())
+  })
+
+  it('a straight or calibrated ramp stays as it is', () => {
+    const calibrated = straightRamp()
+    for (let index = 0; index < 256; index += 1) calibrated[index] = Math.round(index * 257 * 0.97)
+    expect(plausibleOriginal(calibrated)).toBe(calibrated)
+    expect(plausibleOriginal(null)).toBeNull()
   })
 })

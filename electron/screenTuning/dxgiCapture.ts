@@ -83,6 +83,8 @@ function load(): Api | null {
 
 /** Calls method `index` of a COM object. */
 function method(found: Api, object: unknown, index: number, proto: string, ...args: unknown[]) {
+  // an empty object read natively ends the whole process: a JS error instead (owner 03.12.2026, the app crashed)
+  if (!object) throw new Error(`no object for ${proto}`)
   const table = found.koffi.decode(object, 0, 'void*')
   const pointer = found.koffi.decode(table, index * 8, 'void*')
   return found.koffi.call(pointer, found.protos[proto], object, ...args)
@@ -190,6 +192,7 @@ export class DxgiSampler {
     if (status < 0 || !resourceOut[0]) { this.close(); return null }
     const resource = resourceOut[0]
     let frame: unknown = null
+    let broken = false
     // only the mouse moved (no new picture), or the first frame: the previous answer stands
     if (this.fresh || info.readBigInt64LE(0) === 0n) {
       this.fresh = false
@@ -230,8 +233,9 @@ export class DxgiSampler {
       if ((method(found, this.context, 14, 'map', this.staging.texture, 0, 1 /* D3D11_MAP_READ */, 0, mapped) as number) < 0) return null
       try {
         const address = mapped.readBigUInt64LE(0), pitch = mapped.readUInt32LE(8)
+        // nothing mapped: never read through an empty address
+        if (!address || pitch < width * 4) return null
         const source = new Uint8Array(found.koffi.view(found.koffi.decode(mapped, 0, 'void*'), pitch * rows.length))
-        if (!address) return null
         const out = new Uint8Array(columns * rows.length * 4)
         for (let row = 0; row < rows.length; row += 1) {
           for (let column = 0; column < columns; column += 1) {
@@ -245,12 +249,14 @@ export class DxgiSampler {
         method(found, this.context, 15, 'unmap', this.staging.texture, 0)
       }
     } catch {
-      this.close()
+      broken = true
       return null
     } finally {
       release(found, frame)
       release(found, resource)
-      try { method(found, this.duplication, 14, 'releaseFrame') } catch { /* closed */ }
+      // the frame is given back before anything is closed, and never through a closed duplication
+      if (this.duplication) { try { method(found, this.duplication, 14, 'releaseFrame') } catch { broken = true } }
+      if (broken) this.close()
     }
   }
 

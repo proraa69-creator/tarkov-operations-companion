@@ -164,10 +164,6 @@ export const SETTING_HELP = {
     ru: 'Пресет сам включается при каждом запуске приложения, если был включён. Без этой галочки каждый запуск начинается с выключенного пресета.',
     en: 'The preset comes back on by itself each time the app starts, if it was on. Without it every start begins with the preset off.',
   },
-  screenMonitor: {
-    ru: 'На каком мониторе менять картинку. «Тот, где игра» находит его сам. Другой выбирайте, если монитор определился неверно.',
-    en: 'Which monitor\'s picture changes. «The one with the game» finds it by itself. Pick another if it finds the wrong one.',
-  },
   screenFrame: {
     ru: 'Берёт кадр из окна игры, чтобы сравнить картинку до и после. Игра должна быть видна на экране.',
     en: 'Takes a frame from the game window to compare the picture before and after. The game must be visible on screen.',
@@ -259,15 +255,15 @@ export const SETTING_HELP = {
   // «Подстройка под сцену», HDR, OBS (owner, 03.12.2026)
   screenScene: {
     ru: 'Несколько раз в секунду приложение замеряет яркость кадра игры и плавно меняет картинку под сцену. Работает с пресетами «Авто» и с «Не менять днём».',
-    en: 'A few times a second the app measures the brightness of the game frame and smoothly adjusts the picture to the scene. Works with the «Auto» presets and with «Leave daytime alone».',
+    en: "A few times a second the app measures the game frame's brightness and smoothly fits the picture to the scene. Works with «Auto» presets and «Leave daytime alone».",
   },
   screenDaylight: {
     ru: 'Днём на улице пресет плавно уходит, и картинка как в игре. В помещении и ночью возвращается.',
     en: 'Outdoors in daylight the preset fades out and the picture is as in the game. Indoors and at night it comes back.',
   },
   screenInventory: {
-    ru: 'Пока в рейде открыт инвентарь, картинка не меняется: яркое окно инвентаря не затемняет рейд.',
-    en: 'While the inventory is open in a raid the picture stays as it is: the bright inventory window does not darken the raid.',
+    ru: 'Пока в рейде открыт инвентарь, пресет выключен. Закрыли — снова включён.',
+    en: 'While the inventory is open in a raid the preset is off. Close it and the preset is back on.',
   },
   screenRate: {
     ru: 'Как часто замерять кадр. Больше — быстрее реакция, меньше — меньше нагрузка. Обычно хватает 4.',

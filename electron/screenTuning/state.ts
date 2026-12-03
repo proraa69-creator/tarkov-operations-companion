@@ -338,3 +338,20 @@ export function sameRamp(a: Uint16Array | null | undefined, b: Uint16Array | nul
   for (let index = 0; index < a.length; index += 1) if (Math.abs(a[index]! - b[index]!) > 1) return false
   return true
 }
+
+/**
+ * A monitor's «own» ramp as read before the preset goes on, or a straight one in its place when what was read is a preset
+ * left on the screen (owner, 03.12.2026: after a crash the preset stayed on, and the next run kept it as the monitor's
+ * own). A lifted black is never a monitor's calibration: it is a preset. Straight: what Windows has without any.
+ */
+export function plausibleOriginal(ramp: Uint16Array | null): Uint16Array | null {
+  if (!ramp || ramp.length !== 768) return ramp
+  const lifted = [0, 256, 512].some((start) => ramp[start]! > 1300 || ramp[start + 16]! > 16 * 257 + 2600)
+  return lifted ? straightRamp() : ramp
+}
+
+export function straightRamp(): Uint16Array {
+  const ramp = new Uint16Array(768)
+  for (let index = 0; index < 256; index += 1) ramp[index] = ramp[index + 256] = ramp[index + 512] = index * 257
+  return ramp
+}

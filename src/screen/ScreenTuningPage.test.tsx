@@ -51,8 +51,8 @@ describe('«Настройка экрана»', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ activeId: 'builtin-owner-bright' }))
     fireEvent.click(screen.getByLabelText('Включить в игре'))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ enabled: true }))
-    fireEvent.change(screen.getByLabelText('Монитор'), { target: { value: String.raw`\\.\DISPLAY2` } })
-    await waitFor(() => expect(api.update).toHaveBeenCalledWith({ display: String.raw`\\.\DISPLAY2` }))
+    // only the game's monitor (owner, 03.12.2026): no monitor to pick
+    expect(screen.queryByLabelText('Монитор')).toBeNull()
   })
 
   it('the curve being tuned goes into the game at once; «Сохранить пресет» saves an edited preset under its name, no question (owner, 03.12.2026)', async () => {
@@ -203,8 +203,6 @@ describe('«Настройка экрана»: the question marks (owner, 06.11.
     await screen.findByText('Пресет 1')
     for (const name of ['Включить в игре', 'Снимок из игры', 'Добавить новый пресет']) expect(beside(name), name).toBeTruthy()
     expect(screen.getByText('Пресеты').querySelector('.setting-help')).toBeTruthy()
-    expect(screen.getByLabelText('Монитор').tagName).toBe('SELECT')
-    expect(screen.getByLabelText('Монитор').parentElement!.querySelector('.setting-help')).toBeTruthy()
     for (const name of ['Вкл/выкл пресет', 'Сменить пресет']) expect(screen.getByText(name).querySelector('.setting-help'), name).toBeTruthy()
     fireEvent.click(screen.getByText('Добавить новый пресет'))
     for (const name of ['Обычная шкала', 'Сбросить всё', 'Подобрать по кадру', 'Сохранить пресет']) expect(beside(name), name).toBeTruthy()

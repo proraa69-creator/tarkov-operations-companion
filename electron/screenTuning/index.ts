@@ -3,17 +3,19 @@ import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'nod
 import { readdir, readFile, stat, writeFile, rename } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { app, ipcMain, nativeImage, powerMonitor, shell } from 'electron'
+import { fileURLToPath } from 'node:url'
+import { app, ipcMain, nativeImage, powerMonitor, shell, utilityProcess, type UtilityProcess } from 'electron'
 import { cleanProfile, isNeutral, screenTables, weakerTables, type ScreenProfile, type ScreenTables } from '../../src/screen/screenCurve.js'
 import { autoBankFraction, autoBankStep, BANK_COUNT, composeTables, SceneAdapter, type AdaptOptions, type FrameStats } from '../../src/screen/sceneAdapt.js'
 import { captureScreenRegion, foregroundDisplayMode, foregroundGame, isVirtualKeyDown, visibleGameRect, wasVirtualKeyPressed } from '../experimental/win32.js'
 import { bankFiles, bankName, bankReady, colorDisplays, colorFolder, currentDefault, presetBank, profilesAvailable, restoreDisplayProfile, setupScript, showStep, writeBank, type ColorDisplay } from './colorProfiles.js'
 import { startObs, stopObs, obsShow } from './obsSync.js'
 import { measure, type SceneJob, type SceneResult } from './sceneWorker.js'
-import { Worker } from 'node:worker_threads'
+import { ensureGuard } from './guard.js'
+import { appendStartLog } from '../startLog.js'
 import { screenshotsFolder } from '../experimental/positionTracker.js'
 import { displayAt, displayNames, gammaAvailable, readRamp, readVibrance, writeRamp, writeVibrance } from './display.js'
-import { activePreset, allPresets, backgroundFrameDue, presetShown, cleanSettings, cleanScene, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
+import { activePreset, allPresets, backgroundFrameDue, presetShown, cleanSettings, cleanScene, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, plausibleOriginal, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
 import { defaultRun, elevatedRunner, FIRST_STEPS, optimize, OPTIMIZE_ITEM_IDS, optimizeOpenTarget, optimizeStatus, parseOptimizeBackup, revert, type OptimizeBackup, type OptimizeItemId } from './optimizer.js'
 import { readPcInfo, type PcInfo } from './pcInfo.js'
 import { followGameFront } from '../gamePriority.js'
@@ -105,7 +107,11 @@ function rememberOriginals() {
   // HDR monitors: their own colour profile, put back at the next start after a crash
   const profiles = Object.fromEntries([...hdrShown].map(([name, state]) => [name, state.previous]))
   try {
-    if (Object.keys(value).length || originalVibrance != null || Object.keys(profiles).length) writeFileSync(restoreFile(), JSON.stringify({ ramps: value, vibrance: originalVibrance ?? null, profiles }))
+    if (Object.keys(value).length || originalVibrance != null || Object.keys(profiles).length) {
+      writeFileSync(restoreFile(), JSON.stringify({ ramps: value, vibrance: originalVibrance ?? null, profiles }))
+      // a crash puts the screen back at once (guard.ts), not only at the next start
+      if (process.platform === 'win32') ensureGuard(powershellExe(), restoreFile())
+    }
   } catch { /* the next start just finds nothing to restore */ }
 }
 
@@ -177,6 +183,8 @@ function cycleByKey() {
  * and the action runs only while the game's window is in front.
  */
 function pollKeys() {
+  // the game left the front (Alt+Tab, a click on another monitor) or came back: the screen follows at once
+  if ((foregroundGame() !== null) !== gameInFront) tick()
   for (const [name, action] of [['hotkey', toggleByKey], ['cycleKey', cycleByKey]] as const) {
     const keys = hotkeyKeys(settings[name])
     const down = Boolean(keys) && wasVirtualKeyPressed(keys!.vk)
@@ -193,10 +201,15 @@ function wanted(now: number): { profile: ScreenProfile; displays: string[] } | n
   if (editing && editing.until < now) editing = null
   const profile = editing?.profile ?? (presetOn() ? activePreset(settings) : null)
   if (!profile || (isNeutral(profile) && profile.vibrance === undefined)) return null
-  // Only into the game: while it is shown, on its monitor (or the one picked), never the desktop.
+  // Only into the game (owner, 03.12.2026: «сделай так что бы пресет работал только в игре, если два монитора, то только
+  // на экране с игрой»): while the game's window is in front, on the monitor it is on, never the desktop. The curve being
+  // tuned on the page is also shown while the game is only visible beside it.
+  if (!editing && !gameInFront) return null
+  // The inventory open in the raid: the screen as it is at once, the preset back when it closes (owner, 03.12.2026).
+  if (!editing && settings.scene.pauseInventory && inventory) return null
   const display = gameDisplay()
   if (!display) return null
-  return { profile, displays: [settings.display || display] }
+  return { profile, displays: [display] }
 }
 
 /** Writes `tables` (known by `key`) on these monitors' gamma ramps; `vibrance` is NVIDIA's (undefined: as it was). */
@@ -213,7 +226,7 @@ function apply(key: string, tables: ScreenTables, vibrance: number | undefined, 
   for (const name of [...originals.keys()]) if (!displays.includes(name)) restoreDisplay(name)
   let strength = 1
   for (const name of displays) {
-    if (!originals.has(name)) originals.set(name, readRamp(name))
+    if (!originals.has(name)) originals.set(name, plausibleOriginal(readRamp(name)))
     strength = Math.min(strength, writeStrongest(tables, originals.get(name) ?? null, (ramp) => {
       const done = writeRamp(name, ramp)
       if (done) written.set(name, ramp)
@@ -256,7 +269,7 @@ let sampleMs = 0
 let shownScene: { followed: string; tables: ScreenTables; fraction: number; key: string } | null = null
 /** What wanted() gave at the last tick: the scene loop shows it between the ticks. */
 let current: { profile: ScreenProfile; displays: string[] } | null = null
-const SCENE_MS = 100
+const SCENE_MS = 50
 
 /** A preset's own tables, kept while it is the one shown (the scene loop asks ten times a second). */
 let baseCache: { key: string; tables: ScreenTables } | null = null
@@ -301,8 +314,6 @@ function liveTables(profile: ScreenProfile, options: AdaptOptions | null) {
 let sceneVersion = 0
 /** The last measured scene, also while no preset follows it (kept warm while the preset is on and the game shown). */
 let warmStats: { stats: FrameStats; at: number } | null = null
-/** How the last frame was taken: keeping warm only where it is nearly free (DXGI). */
-let lastVia: 'dxgi' | 'gdi' | undefined
 
 /** The colour mode of each monitor, read again every few seconds (QueryDisplayConfig). */
 let colorInfo: { at: number; list: ColorDisplay[] } = { at: 0, list: [] }
@@ -406,66 +417,110 @@ function noteMeasure(result: SceneResult) {
   measuring = false
   if (result.same) return
   sampleMs = result.ms
+  const was = inventory
   inventory = result.inventory
-  if (result.via) lastVia = result.via
+  // the inventory opened or closed: the screen follows at once, not at the next tick
+  if (was !== inventory) safely(tick)
   if (result.stats) warmStats = { stats: result.stats, at: Date.now() }
 }
 
 /** One measurement waits for its answer before the next is asked. */
 let measuring = false
-let sceneWorker: Worker | null = null
-let workerAnswer: ((result: SceneResult) => void) | null = null
+let measuringSince = 0
+let sceneChild: UtilityProcess | null = null
+let childAnswer: ((result: SceneResult) => void) | null = null
+/** The copying process ended by itself this many times in this run: after a few, no more copies (the app stays up). */
+let childFailures = 0
+const CHILD_FAILURES_MAX = 3
+const NO_ANSWER: SceneResult = { stats: null, inventory: false, ms: 0 }
+
+function screenLog(line: string) {
+  try { appendStartLog(app.getPath('userData'), `screen: ${line}`) } catch { /* no log */ }
+}
 
 /**
- * The copy and its measuring run on a worker thread in the built app (sceneWorker.js next to this file, as the log parser's
- * worker); the sources the tests run measure in place.
+ * The copy and its measuring run in a process of their own in the built app (sceneWorker.js next to this file): a failure
+ * in the graphics driver ends that process, never the app. The sources the tests run measure in place.
  */
 function runMeasure(job: SceneJob): Promise<SceneResult> {
   if (!import.meta.url.endsWith('.js')) return Promise.resolve(measure(job))
-  if (!sceneWorker) {
+  if (childFailures >= CHILD_FAILURES_MAX) return Promise.resolve(NO_ANSWER)
+  if (!sceneChild) {
     try {
-      sceneWorker = new Worker(new URL('./sceneWorker.js', import.meta.url))
-      sceneWorker.on('message', (result: SceneResult) => { const answer = workerAnswer; workerAnswer = null; answer?.(result) })
-      sceneWorker.on('error', () => { const answer = workerAnswer; workerAnswer = null; sceneWorker = null; answer?.({ stats: null, inventory: false, ms: 0 }) })
-    } catch {
-      return Promise.resolve(measure(job))
+      const child = utilityProcess.fork(fileURLToPath(new URL('./sceneWorker.js', import.meta.url)), [], { serviceName: 'Raid OS screen', stdio: 'ignore' })
+      child.on('message', (result: SceneResult) => { const answer = childAnswer; childAnswer = null; answer?.(result) })
+      child.on('exit', (code) => {
+        if (sceneChild !== child) return
+        sceneChild = null
+        if (!stoppingChild) {
+          childFailures += 1
+          screenLog(`the copying process ended (code ${code}), ${childFailures} of ${CHILD_FAILURES_MAX}`)
+        }
+        const answer = childAnswer
+        childAnswer = null
+        answer?.(NO_ANSWER)
+      })
+      sceneChild = child
+    } catch (error) {
+      childFailures = CHILD_FAILURES_MAX
+      screenLog(`no copying process: ${error instanceof Error ? error.message : String(error)}`)
+      return Promise.resolve(NO_ANSWER)
     }
   }
   return new Promise((resolve) => {
-    workerAnswer = resolve
-    sceneWorker!.postMessage(job)
+    childAnswer = resolve
+    sceneChild!.postMessage(job)
   })
 }
+let stoppingChild = false
 
-/** The scene loop: a small copy of the game's screen a few times a second, the curve a step nearer each tick. */
+/**
+ * The scene loop. While the preset is on the game's screen (or waits for the inventory to close) the game's frame is
+ * looked at every SCENE_MS: the inventory turns it off and on at once (owner, 03.12.2026: «при включении инвентаря в
+ * рейде, пресет должен моментально выключаться»), and an «Авто» preset follows the scene at its own rate. The preset on
+ * and the game shown otherwise (menus, before the raid): once a second, so a preset that follows the scene starts right.
+ */
 function sceneTick() {
   const now = Date.now()
-  const options = current && gameRect ? sceneOptions(current.profile) : null
-  if (!options) {
-    // the preset on and the game shown (the menus, before the raid): the scene measured once a second, so a preset that
-    // follows it starts right; the duplication stays open meanwhile (DXGI: ~0.1 ms a look)
-    if (settings.enabled && gameRect && lastVia !== 'gdi' && !measuring && now - lastSampleAt >= 1000) {
-      lastSampleAt = now
-      measuring = true
-      void runMeasure({ rect: { ...gameRect }, zone: settings.scene.zone, pauseInventory: settings.scene.pauseInventory }).then(noteMeasure)
-    }
+  // an answer that never came (the copying process stuck): asked again
+  if (measuring && now - measuringSince > 3000) measuring = false
+  if (!gameRect || !gameInFront) {
+    inventory = false
     return
   }
-  if (!current || !gameRect) return
-  if (!measuring && now - lastSampleAt >= 1000 / settings.scene.rate) {
+  const options = current ? sceneOptions(current.profile) : null
+  // on the screen now, or held off only by the inventory
+  const live = Boolean(current) || (settings.scene.pauseInventory && inventory && !editing && presetOn(now) && Boolean(activePreset(settings)))
+  const every = live && settings.scene.pauseInventory ? SCENE_MS : options ? 1000 / settings.scene.rate : settings.enabled ? 1000 : 0
+  if (every && !measuring && now - lastSampleAt >= every) {
     lastSampleAt = now
-    const job: SceneJob = { rect: { ...gameRect }, zone: settings.scene.zone, pauseInventory: settings.scene.pauseInventory }
     measuring = true
+    measuringSince = now
+    const job: SceneJob = { rect: { ...gameRect }, zone: settings.scene.zone, pauseInventory: live && settings.scene.pauseInventory }
     void runMeasure(job).then((result) => {
       noteMeasure(result)
       const still = current && sceneOptions(current.profile)
-      if (result.stats && still) adapter.push(result.stats, still)
+      if (result.stats && still && now - lastPushAt >= 1000 / settings.scene.rate - 5) {
+        lastPushAt = now
+        adapter.push(result.stats, still)
+      }
     })
   }
+  if (!current || !options) return
   if (!inventory) adapter.step(Math.min(1, (now - lastStepAt) / 1000), options)
   lastStepAt = now
   show(current.profile, current.displays, now)
 }
+let lastPushAt = 0
+
+/** A loop's turn that fails is noted and let go: the loops, and the app, go on. */
+function safely(action: () => void) {
+  try { action() } catch (error) {
+    if (Date.now() - lastErrorAt > 10_000) screenLog(`error: ${error instanceof Error ? error.stack ?? error.message : String(error)}`.slice(0, 600))
+    lastErrorAt = Date.now()
+  }
+}
+let lastErrorAt = 0
 
 function tick() {
   const now = Date.now()
@@ -658,9 +713,9 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
   optimizeBackup = parseOptimizeBackup(readJson(optimizeFile()))
   if (process.platform === 'win32') {
     restoreLeftovers()
-    timer = setInterval(tick, TICK_MS)
-    keyTimer = setInterval(pollKeys, KEY_POLL_MS)
-    sceneTimer = setInterval(sceneTick, SCENE_MS)
+    timer = setInterval(() => safely(tick), TICK_MS)
+    keyTimer = setInterval(() => safely(pollKeys), KEY_POLL_MS)
+    sceneTimer = setInterval(() => safely(sceneTick), SCENE_MS)
   }
   startObs()
 
@@ -736,8 +791,9 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
 export function stopScreenTuning() {
   if (sceneTimer) clearInterval(sceneTimer)
   sceneTimer = null
-  void sceneWorker?.terminate().catch(() => 0)
-  sceneWorker = null
+  stoppingChild = true
+  sceneChild?.kill()
+  sceneChild = null
   stopObs()
   if (keyTimer) clearInterval(keyTimer)
   keyTimer = null

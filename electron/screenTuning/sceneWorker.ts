@@ -7,6 +7,10 @@ import { DxgiSampler } from './dxgiCapture.js'
  * «Подстройка под сцену»: the game's frame and its measuring, off the main process' thread. Through DXGI duplication
  * (dxgiCapture.ts: a fraction of a millisecond, nothing waits for the compositor); GDI only where duplication does not
  * work (a turned monitor, a remote session), as before.
+ *
+ * It runs in a process of its own (Electron's utility process, owner 03.12.2026: the app crashed while a preset was
+ * switched): the copy goes through the graphics driver, and a failure there must never take the app, and the screen it
+ * changed, down with it. A worker thread where no utility process exists.
  */
 
 export interface SceneJob { rect: { x: number; y: number; width: number; height: number }; zone: SceneZone; pauseInventory: boolean }
@@ -53,8 +57,11 @@ export function measure(job: SceneJob): SceneResult {
   return viaDxgi(job, started) ?? viaGdi(job, started)
 }
 
-parentPort?.on('message', (job: SceneJob) => {
-  let result: SceneResult
-  try { result = measure(job) } catch { result = { stats: null, inventory: false, ms: 0 } }
-  parentPort?.postMessage(result)
-})
+function answer(job: SceneJob): SceneResult {
+  try { return measure(job) } catch { return { stats: null, inventory: false, ms: 0 } }
+}
+
+/** Electron's utility process: its port to the app. */
+const utility = (process as unknown as { parentPort?: { on: (event: 'message', listener: (message: { data: SceneJob }) => void) => void; postMessage: (value: unknown) => void } }).parentPort
+if (utility) utility.on('message', (message) => utility.postMessage(answer(message.data)))
+else parentPort?.on('message', (job: SceneJob) => parentPort?.postMessage(answer(job)))
