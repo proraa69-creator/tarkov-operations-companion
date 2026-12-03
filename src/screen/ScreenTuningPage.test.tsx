@@ -116,6 +116,15 @@ describe('«Настройка экрана»', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ presetKey: { id: BUILT_IN_PRESETS[2]!.id, key: 'Alt+N' } }))
   })
 
+  it('the presets the player made get the key button too', async () => {
+    const own = { ...BUILT_IN_PRESETS[0]!, id: 'own-1', name: 'Мой пресет', builtIn: false, note: undefined }
+    api.state.mockResolvedValue({ ...VIEW, settings: { ...VIEW.settings, presetKeys: { 'own-1': 'F6' } }, presets: [...BUILT_IN_PRESETS, own] })
+    renderPage()
+    expect(await screen.findByText('Мой пресет')).toBeInTheDocument()
+    expect(screen.getAllByTitle('Назначить клавишу этому пресету')).toHaveLength(BUILT_IN_PRESETS.length)
+    expect(screen.getByText('F6')).toBeInTheDocument()
+  })
+
   it('«Добавить новый пресет» saves a new one under its name', async () => {
     renderPage()
     fireEvent.click(await screen.findByText('Добавить новый пресет'))

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gammaRamp, NEUTRAL, screenTables } from '../../src/screen/screenCurve'
-import { activePreset, allPresets, cleanSettings, composeRamp, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, MAX_PRESETS, nextPresetId, noteRaidResult, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, savePreset, writeStrongest, backgroundFrameDue, FRAME_IN_USE_MS, FRAME_IDLE_MS, sameRamp, plausibleOriginal, straightRamp } from './state'
+import { activePreset, allPresets, bindKey, cleanSettings, composeRamp, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, MAX_PRESETS, nextPresetId, noteRaidResult, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, savePreset, writeStrongest, backgroundFrameDue, FRAME_IN_USE_MS, FRAME_IDLE_MS, sameRamp, plausibleOriginal, straightRamp } from './state'
 import { BUILT_IN_PRESETS } from '../../src/screen/screenCurve'
 
 const BUILT_IN_DAYLIGHT = () => ({ ...BUILT_IN_PRESETS.find((preset) => preset.id === 'builtin-daylight')!, builtIn: undefined })
@@ -244,8 +244,7 @@ describe('the monitor\'s own ramp (owner, 03.12.2026)', () => {
 })
 
 describe('a key of its own for each preset (owner, 03.12.2026)', () => {
-  it('a key goes to one job only: taken from the toggle, the switch and another preset', async () => {
-    const { bindKey } = await import('./state')
+  it('a key goes to one job only: taken from the toggle, the switch and another preset', () => {
     let settings = cleanSettings({ hotkey: 'F8', cycleKey: 'F9' })
     settings = bindKey(settings, 'builtin-night-1', 'F1')
     settings = bindKey(settings, 'builtin-night-2', 'F1')
@@ -258,6 +257,13 @@ describe('a key of its own for each preset (owner, 03.12.2026)', () => {
     expect(settings.presetKeys['builtin-night-2']).toBeUndefined()
     settings = bindKey(settings, 'builtin-day-1', '')
     expect(settings.presetKeys).toEqual({})
+  })
+
+  it('a preset the player made keeps its key; deleted, the key goes', () => {
+    const saved = savePreset(DEFAULT_SETTINGS, { ...BUILT_IN_PRESETS[0]!, id: '', name: 'Мой' }, () => 'own-1')
+    const bound = cleanSettings(bindKey(saved.settings, saved.preset.id, 'F6'))
+    expect(bound.presetKeys).toEqual({ [saved.preset.id]: 'F6' })
+    expect(cleanSettings(deletePreset(bound, saved.preset.id)).presetKeys).toEqual({})
   })
 
   it('kept for presets on the list, valid keys, each once', () => {
