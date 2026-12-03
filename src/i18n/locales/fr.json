@@ -8505,5 +8505,19 @@
 "How much lamps, windows and the sky are toned down so they do not dazzle.": "De combien les lampes, les fenêtres et le ciel sont atténués pour ne pas éblouir.",
 "How much contrast is kept while the shadows rise.": "Quel contraste est conservé pendant que les ombres montent.",
 "How bright the dark part of the frame is brought up to. More is lighter in the dark.": "À quelle luminosité la partie sombre de l’image est amenée. Plus, c’est plus clair dans le noir.",
-"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "Vitesse de changement de l’image : rapide vers la lumière pour ne pas éblouir, douce vers le noir."
+"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "Vitesse de changement de l’image : rapide vers la lumière pour ne pas éblouir, douce vers le noir.",
+"Night 1": "Nuit 1",
+"Night 2": "Nuit 2",
+"Night 3": "Nuit 3",
+"Night 4": "Nuit 4",
+"Day 1": "Jour 1",
+"Day 2": "Jour 2",
+"Day 3": "Jour 3",
+"Night: soft, close to the game": "Nuit : doux, proche du jeu",
+"Night: lighter, the game’s colours": "Nuit : plus clair, couleurs du jeu",
+"Dark night: see far": "Nuit sombre : voir loin",
+"The darkest night and rooms": "Nuit la plus sombre et intérieurs",
+"Day: slightly livelier colours": "Jour : couleurs un peu plus vives",
+"Day: saturated": "Jour : saturé",
+"Day: lighter shadows and rooms": "Jour : ombres et pièces plus claires"
 }

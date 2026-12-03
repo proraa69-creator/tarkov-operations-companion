@@ -8505,5 +8505,19 @@
 "How much lamps, windows and the sky are toned down so they do not dazzle.": "灯、窗户和天空被压暗多少，以免刺眼。",
 "How much contrast is kept while the shadows rise.": "暗部提亮时保留多少对比度。",
 "How bright the dark part of the frame is brought up to. More is lighter in the dark.": "画面暗部被提亮到多亮。数值越大，暗处越亮。",
-"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "画面变化的速度：朝亮处快速变化以免刺眼，朝暗处平滑变化。"
+"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "画面变化的速度：朝亮处快速变化以免刺眼，朝暗处平滑变化。",
+"Night 1": "夜间 1",
+"Night 2": "夜间 2",
+"Night 3": "夜间 3",
+"Night 4": "夜间 4",
+"Day 1": "白天 1",
+"Day 2": "白天 2",
+"Day 3": "白天 3",
+"Night: soft, close to the game": "夜间：柔和，接近游戏",
+"Night: lighter, the game’s colours": "夜间：更亮，保留游戏色彩",
+"Dark night: see far": "暗夜：看得更远",
+"The darkest night and rooms": "最暗的夜晚和室内",
+"Day: slightly livelier colours": "白天：色彩稍微鲜活",
+"Day: saturated": "白天：饱和",
+"Day: lighter shadows and rooms": "白天：阴影和室内更亮"
 }

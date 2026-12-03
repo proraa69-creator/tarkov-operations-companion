@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  analyzeFrame, autoBankFraction, autoBankStep, autoFull, autoTarget, AUTO_BALANCED, BANK_COUNT, cleanAuto, cleanZone, curveTables,
+  analyzeFrame, autoBankFraction, autoBankStep, autoFull, autoMaxGain, autoTarget, AUTO_BALANCED, BANK_COUNT, cleanAuto, cleanZone, curveTables,
   daylightNow, DEFAULT_ZONE, evaluateCurve, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, type FrameStats,
 } from './sceneAdapt'
 import { BUILT_IN_PRESETS, cleanProfile, isNeutral, screenTables } from './screenCurve'
@@ -45,9 +45,29 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
   it('a dark frame lifts the shadows, a bright one leaves them', () => {
     const dark = autoTarget(stats({}), AUTO_BALANCED)
     const bright = autoTarget(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), AUTO_BALANCED)
-    expect(dark.lift).toBeGreaterThan(0.5)
-    expect(bright.lift).toBeLessThan(0.05)
-    expect(bright.rolloff).toBeGreaterThan(dark.rolloff)
+    expect(dark.gain!).toBeGreaterThan(1.5)
+    expect(bright.gain).toBe(1)
+    expect(isNeutralCurve(bright)).toBe(true)
+  })
+
+  it('night to day (owner, 03.12.2026): the gain falls as dawn comes, nothing outside in daylight', () => {
+    // the game's Customs at 3:00, 6:00, 6:30, 7:00, 15:00 (E:/SPT-photo/presets/frames, garages)
+    const series = [
+      stats({ p01: 0.025, shadow: 0.031, median: 0.036, highlight: 0.07, p99: 0.12 }),
+      stats({ p01: 0.028, shadow: 0.042, median: 0.051, highlight: 0.115, p99: 0.243 }),
+      stats({ p01: 0.03, shadow: 0.053, median: 0.069, highlight: 0.295, p99: 0.512 }),
+      stats({ p01: 0.037, shadow: 0.079, median: 0.11, highlight: 0.587, p99: 0.761 }),
+      stats({ p01: 0.063, shadow: 0.141, median: 0.319, highlight: 0.723, p99: 0.839 }),
+    ]
+    const gains = series.map((frame) => autoTarget(frame, AUTO_BALANCED).gain!)
+    for (let index = 1; index < gains.length; index += 1) expect(gains[index]!).toBeLessThanOrEqual(gains[index - 1]!)
+    expect(gains[0]).toBeGreaterThan(5)
+    expect(gains[4]).toBe(1)
+    // never past the preset's own limit, and the colours stay: every channel alike
+    expect(autoTarget(stats({ median: 0.01, p01: 0.005 }), AUTO_BALANCED).gain).toBeCloseTo(autoMaxGain(AUTO_BALANCED), 5)
+    const tables = curveTables(autoTarget(series[0]!, AUTO_BALANCED))
+    expect(Array.from(tables.r)).toEqual(Array.from(tables.b))
+    expect(tables.r[255]).toBeLessThanOrEqual(1)
   })
 
   it('daylight has a gap so it does not flicker', () => {
@@ -78,7 +98,7 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     adapter.push(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), options)
     expect(adapter.current).toEqual(adapter.target)
     adapter.push(stats({}), options)
-    expect(adapter.current.lift).toBeLessThan(adapter.target.lift)
+    expect(adapter.current.gain!).toBeLessThan(adapter.target.gain!)
   })
 
   it('a small change of the scene changes nothing (the dead band)', () => {
@@ -102,8 +122,7 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
 
   it('the HDR bank goes from the game as it is to the preset in full', () => {
     expect(isNeutralCurve(autoBankStep(AUTO_BALANCED, 0))).toBe(true)
-    expect(autoBankStep(AUTO_BALANCED, 35).lift).toBeCloseTo(autoFull(AUTO_BALANCED).lift, 5)
-    expect(autoBankStep(AUTO_BALANCED, BANK_COUNT - 1).night).toBeGreaterThan(0)
+    expect(autoBankStep(AUTO_BALANCED, BANK_COUNT - 1).gain).toBeCloseTo(autoFull(AUTO_BALANCED).gain!, 5)
     expect(autoBankFraction(NEUTRAL_CURVE, AUTO_BALANCED)).toBe(0)
     expect(autoBankFraction(autoBankStep(AUTO_BALANCED, 20), AUTO_BALANCED) * (BANK_COUNT - 1)).toBeCloseTo(20, 0)
   })

@@ -22,7 +22,7 @@ type Slider = { key: 'gamma' | 'shadows' | 'highlights' | 'contrast' | 'brightne
 
 /** An «Авто» preset's limits (src/screen/sceneAdapt.ts AutoParams). */
 const AUTO_SLIDERS: Array<{ key: keyof AutoParams; label: string; help: SettingHelpId; show: (value: number) => string }> = [
-  { key: 'lift', label: 'Подъём теней', help: 'autoLift', show: (value) => `${value}%` },
+  { key: 'lift', label: 'Подъём теней', help: 'autoLift', show: (value) => `×${(1 + value / 10).toFixed(1)}` },
   { key: 'gamma', label: 'Гамма до', help: 'autoGamma', show: (value) => (value / 100).toFixed(2) },
   { key: 'rolloff', label: 'Сдерживать яркое', help: 'autoRolloff', show: (value) => `${value}%` },
   { key: 'contrast', label: 'Контраст', help: 'autoContrast', show: (value) => `${value}%` },

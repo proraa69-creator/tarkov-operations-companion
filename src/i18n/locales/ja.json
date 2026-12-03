@@ -8503,5 +8503,19 @@
 "How much lamps, windows and the sky are toned down so they do not dazzle.": "ランプ、窓、空をどれだけ抑えて眩しさを防ぐかです。",
 "How much contrast is kept while the shadows rise.": "シャドウを持ち上げる間、コントラストをどれだけ保つかです。",
 "How bright the dark part of the frame is brought up to. More is lighter in the dark.": "画面の暗い部分をどの明るさまで引き上げるかです。大きいほど暗所が明るくなります。",
-"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "画面が変わる速さです。眩しくならないよう明るい方へは素早く、暗い方へはなめらかに。"
+"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "画面が変わる速さです。眩しくならないよう明るい方へは素早く、暗い方へはなめらかに。",
+"Night 1": "夜 1",
+"Night 2": "夜 2",
+"Night 3": "夜 3",
+"Night 4": "夜 4",
+"Day 1": "昼 1",
+"Day 2": "昼 2",
+"Day 3": "昼 3",
+"Night: soft, close to the game": "夜：控えめ、ゲームに近い",
+"Night: lighter, the game’s colours": "夜：明るめ、ゲームの色",
+"Dark night: see far": "暗い夜：遠くまで見える",
+"The darkest night and rooms": "最も暗い夜と屋内",
+"Day: slightly livelier colours": "昼：少し鮮やかな色",
+"Day: saturated": "昼：鮮やか",
+"Day: lighter shadows and rooms": "昼：影と屋内を明るく"
 }

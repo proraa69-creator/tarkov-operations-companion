@@ -351,6 +351,27 @@ export const BUILT_IN_PRESETS: ScreenProfile[] = [
       { x: 0.17, y: 0.34 }, { x: 0.24, y: 0.45 }, { x: 0.33, y: 0.56 }, { x: 0.45, y: 0.68 }, { x: 0.6, y: 0.8 }, { x: 0.8, y: 0.91 }, { x: 1, y: 0.98 },
     ],
   },
+  /**
+   * Night and day (owner, 03.12.2026: «сделай 4 разных пресета ночных… так, чтобы было видно ночью хорошо», «без пересветов,
+   * без сильной контрастности… без изменения цвета оригинального», «пресеты под дневные рейды… чуть-чуть более насыщенные»).
+   * Tuned on a night-to-day series of Customs frames from the game (E:/SPT-photo/presets): the game's night haze (six steps
+   * over black) taken off, the dark lifted ×3, ×5, ×8, ×11 with g·x/(1+(g−1)·x) — every channel alike, so the colours stay
+   * the game's, and lamps and the sky never reach white. The day ones change little: a touch of life in the colours.
+   */
+  { id: 'builtin-night-1', name: 'Ночь 1', builtIn: true, note: 'Ночь: мягко, ближе к игре', ...NEUTRAL, haze: 3, vibrance: 52,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0119 }, { x: 0.008, y: 0.0236 }, { x: 0.015, y: 0.0437 }, { x: 0.025, y: 0.0714 }, { x: 0.04, y: 0.1111 }, { x: 0.06, y: 0.1607 }, { x: 0.09, y: 0.2288 }, { x: 0.13, y: 0.3095 }, { x: 0.19, y: 0.413 }, { x: 0.27, y: 0.526 }, { x: 0.38, y: 0.6477 }, { x: 0.52, y: 0.7647 }, { x: 0.7, y: 0.875 }, { x: 0.85, y: 0.9444 }, { x: 1, y: 1 }] },
+  { id: 'builtin-night-2', name: 'Ночь 2', builtIn: true, note: 'Ночь: светлее, цвета как в игре', ...NEUTRAL, haze: 4, vibrance: 53,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0197 }, { x: 0.008, y: 0.0388 }, { x: 0.015, y: 0.0708 }, { x: 0.025, y: 0.1136 }, { x: 0.04, y: 0.1724 }, { x: 0.06, y: 0.2419 }, { x: 0.09, y: 0.3309 }, { x: 0.13, y: 0.4276 }, { x: 0.19, y: 0.5398 }, { x: 0.27, y: 0.649 }, { x: 0.38, y: 0.754 }, { x: 0.52, y: 0.8442 }, { x: 0.7, y: 0.9211 }, { x: 0.85, y: 0.9659 }, { x: 1, y: 1 }] },
+  { id: 'builtin-night-3', name: 'Ночь 3', builtIn: true, note: 'Тёмная ночь: видно далеко', ...NEUTRAL, haze: 5, vibrance: 54,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0311 }, { x: 0.008, y: 0.0606 }, { x: 0.015, y: 0.1086 }, { x: 0.025, y: 0.1702 }, { x: 0.04, y: 0.25 }, { x: 0.06, y: 0.338 }, { x: 0.09, y: 0.4417 }, { x: 0.13, y: 0.5445 }, { x: 0.19, y: 0.6524 }, { x: 0.27, y: 0.7474 }, { x: 0.38, y: 0.8306 }, { x: 0.52, y: 0.8966 }, { x: 0.7, y: 0.9492 }, { x: 0.85, y: 0.9784 }, { x: 1, y: 1 }] },
+  { id: 'builtin-night-4', name: 'Ночь 4', builtIn: true, note: 'Самая тёмная ночь и помещения', ...NEUTRAL, haze: 6, vibrance: 55,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0423 }, { x: 0.008, y: 0.0815 }, { x: 0.015, y: 0.1435 }, { x: 0.025, y: 0.22 }, { x: 0.04, y: 0.3143 }, { x: 0.06, y: 0.4125 }, { x: 0.09, y: 0.5211 }, { x: 0.13, y: 0.6217 }, { x: 0.19, y: 0.7207 }, { x: 0.27, y: 0.8027 }, { x: 0.38, y: 0.8708 }, { x: 0.52, y: 0.9226 }, { x: 0.7, y: 0.9625 }, { x: 0.85, y: 0.9842 }, { x: 1, y: 1 }] },
+  { id: 'builtin-day-1', name: 'День 1', builtIn: true, note: 'День: чуть живее цвета', ...NEUTRAL, vibrance: 57,
+    curve: [{ x: 0, y: 0 }, { x: 0.03, y: 0.034 }, { x: 0.08, y: 0.0868 }, { x: 0.15, y: 0.1587 }, { x: 0.25, y: 0.2607 }, { x: 0.37, y: 0.3838 }, { x: 0.5, y: 0.5174 }, { x: 0.63, y: 0.649 }, { x: 0.75, y: 0.7667 }, { x: 0.86, y: 0.8709 }, { x: 0.94, y: 0.945 }, { x: 1, y: 1 }] },
+  { id: 'builtin-day-2', name: 'День 2', builtIn: true, note: 'День: насыщенно', ...NEUTRAL, vibrance: 61,
+    curve: [{ x: 0, y: 0 }, { x: 0.03, y: 0.0362 }, { x: 0.08, y: 0.0901 }, { x: 0.15, y: 0.1628 }, { x: 0.25, y: 0.2661 }, { x: 0.37, y: 0.3916 }, { x: 0.5, y: 0.5282 }, { x: 0.63, y: 0.661 }, { x: 0.75, y: 0.7772 }, { x: 0.86, y: 0.8778 }, { x: 0.94, y: 0.9481 }, { x: 1, y: 1 }] },
+  { id: 'builtin-day-3', name: 'День 3', builtIn: true, note: 'День: светлее в тенях и комнатах', ...NEUTRAL, haze: 2, vibrance: 57,
+    curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0064 }, { x: 0.008, y: 0.0127 }, { x: 0.015, y: 0.0238 }, { x: 0.025, y: 0.0394 }, { x: 0.04, y: 0.0625 }, { x: 0.06, y: 0.0927 }, { x: 0.09, y: 0.1366 }, { x: 0.13, y: 0.1929 }, { x: 0.19, y: 0.2729 }, { x: 0.27, y: 0.3718 }, { x: 0.38, y: 0.4951 }, { x: 0.52, y: 0.6341 }, { x: 0.7, y: 0.7887 }, { x: 0.85, y: 0.9007 }, { x: 1, y: 1 }] },
   // «Авто» (owner, 03.12.2026): the tone follows the scene in the raid (src/screen/sceneAdapt.ts)
   { id: 'builtin-auto-balanced', name: 'Авто', builtIn: true, note: 'Сам подстраивается под сцену', ...NEUTRAL, auto: AUTO_BALANCED, vibrance: 62 },
   { id: 'builtin-auto-night', name: 'Авто: ночь', builtIn: true, note: 'Сильнее в темноте и ночью', ...NEUTRAL, auto: AUTO_NIGHT, vibrance: 58 },

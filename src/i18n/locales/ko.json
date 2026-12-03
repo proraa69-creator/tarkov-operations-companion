@@ -8503,5 +8503,19 @@
 "How much lamps, windows and the sky are toned down so they do not dazzle.": "램프, 창문, 하늘을 얼마나 낮춰서 눈부시지 않게 할지 정해요.",
 "How much contrast is kept while the shadows rise.": "그림자가 올라가는 동안 대비를 얼마나 유지할지 정해요.",
 "How bright the dark part of the frame is brought up to. More is lighter in the dark.": "화면의 어두운 부분을 얼마나 밝게 끌어올릴지 정해요. 클수록 어둠 속이 더 밝아져요.",
-"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "화면이 바뀌는 속도예요. 눈부시지 않게 밝은 쪽으로는 빠르게, 어두운 쪽으로는 부드럽게."
+"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "화면이 바뀌는 속도예요. 눈부시지 않게 밝은 쪽으로는 빠르게, 어두운 쪽으로는 부드럽게.",
+"Night 1": "밤 1",
+"Night 2": "밤 2",
+"Night 3": "밤 3",
+"Night 4": "밤 4",
+"Day 1": "낮 1",
+"Day 2": "낮 2",
+"Day 3": "낮 3",
+"Night: soft, close to the game": "밤: 부드럽게, 게임에 가깝게",
+"Night: lighter, the game’s colours": "밤: 더 밝게, 게임 색 그대로",
+"Dark night: see far": "어두운 밤: 멀리 보기",
+"The darkest night and rooms": "가장 어두운 밤과 실내",
+"Day: slightly livelier colours": "낮: 조금 더 생생한 색",
+"Day: saturated": "낮: 선명하게",
+"Day: lighter shadows and rooms": "낮: 그림자와 실내를 밝게"
 }

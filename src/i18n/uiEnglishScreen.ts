@@ -228,6 +228,7 @@ export const SCREEN_PHRASES: Array<[string, string]> = [
   // «Подстройка под сцену», HDR, OBS (owner, 03.12.2026)
   ['Авто: ночь', 'Auto: night'],
   ['Авто: мягко', 'Auto: soft'],
+  ['Ночь 1', 'Night 1'], ['Ночь 2', 'Night 2'], ['Ночь 3', 'Night 3'], ['Ночь 4', 'Night 4'], ['День 1', 'Day 1'], ['День 2', 'Day 2'], ['День 3', 'Day 3'], ['Ночь: мягко, ближе к игре', 'Night: soft, close to the game'], ['Ночь: светлее, цвета как в игре', 'Night: lighter, the game’s colours'], ['Тёмная ночь: видно далеко', 'Dark night: see far'], ['Самая тёмная ночь и помещения', 'The darkest night and rooms'], ['День: чуть живее цвета', 'Day: slightly livelier colours'], ['День: насыщенно', 'Day: saturated'], ['День: светлее в тенях и комнатах', 'Day: lighter shadows and rooms'],
   ['Сам подстраивается под сцену', 'Adjusts itself to the scene'],
   ['Сильнее в темноте и ночью', 'Stronger in the dark and at night'],
   ['Слабее, ближе к игре', 'Lighter, closer to the game'],

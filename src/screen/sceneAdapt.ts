@@ -35,9 +35,17 @@ export const AUTO_LIMITS: Record<keyof AutoParams, readonly [number, number]> = 
   lift: [0, 100], gamma: [100, 180], rolloff: [0, 100], contrast: [0, 50], target: [8, 28], attack: [60, 1000], release: [200, 3000],
 }
 
-export const AUTO_BALANCED: AutoParams = { lift: 75, gamma: 135, rolloff: 70, contrast: 26, target: 16, attack: 200, release: 1100 }
-export const AUTO_NIGHT: AutoParams = { lift: 95, gamma: 152, rolloff: 80, contrast: 24, target: 20, attack: 160, release: 950 }
-export const AUTO_SOFT: AutoParams = { lift: 50, gamma: 120, rolloff: 55, contrast: 20, target: 14, attack: 220, release: 1250 }
+/**
+ * Tuned on night-to-day series of the game (owner, 03.12.2026: «зашел в 3 ночи, и потихоньку начинает светлеть… пресет сам
+ * адаптируется»; «без пересветов, без сильной контрастности… без изменения цвета»): at 3:00 the dark is lifted about ×4,
+ * ×7 and ×10, at dawn less and less, in daylight outside not at all.
+ */
+export const AUTO_BALANCED: AutoParams = { lift: 60, gamma: 100, rolloff: 20, contrast: 0, target: 11, attack: 220, release: 1400 }
+export const AUTO_NIGHT: AutoParams = { lift: 100, gamma: 100, rolloff: 25, contrast: 0, target: 13, attack: 220, release: 1400 }
+export const AUTO_SOFT: AutoParams = { lift: 30, gamma: 100, rolloff: 15, contrast: 0, target: 8, attack: 220, release: 1400 }
+
+/** The strongest gain an «Авто» preset allows: its «Подъём теней» 0…100 % is ×1…×11. */
+export const autoMaxGain = (auto: AutoParams) => 1 + clamp(auto.lift, 0, 100) / 10
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, Number.isFinite(value) ? value : 0))
 
@@ -63,16 +71,21 @@ export interface CurveParams {
   anchor: number
   /** The night's narrow range stretched, 0…1.2. */
   night: number
+  /**
+   * The dark lifted this many times (1: not at all), the light held under white: g·x / (1 + (g − 1)·x). The «Авто» presets'
+   * main tone since 03.12.2026: every channel alike, so the game's colours stay, and nothing reaches white.
+   */
+  gain?: number
 }
 
-export const NEUTRAL_CURVE: CurveParams = { lift: 0, gamma: 1, rolloff: 0, contrast: 0, anchor: 0, night: 0 }
+export const NEUTRAL_CURVE: CurveParams = { lift: 0, gamma: 1, rolloff: 0, contrast: 0, anchor: 0, night: 0, gain: 1 }
 
 export const isNeutralCurve = (p: CurveParams) =>
-  p.lift < 0.002 && Math.abs(p.gamma - 1) < 0.002 && p.rolloff < 0.002 && p.contrast < 0.002 && p.anchor < 0.0005 && p.night < 0.002
+  p.lift < 0.002 && Math.abs(p.gamma - 1) < 0.002 && p.rolloff < 0.002 && p.contrast < 0.002 && p.anchor < 0.0005 && p.night < 0.002 && (p.gain ?? 1) < 1.002
 
 export const curveDelta = (a: CurveParams, b: CurveParams) => Math.max(
   Math.abs(a.lift - b.lift), Math.abs(a.gamma - b.gamma), Math.abs(a.rolloff - b.rolloff), Math.abs(a.contrast - b.contrast),
-  Math.abs(a.anchor - b.anchor) * 10, Math.abs(a.night - b.night),
+  Math.abs(a.anchor - b.anchor) * 10, Math.abs(a.night - b.night), Math.abs((a.gain ?? 1) - (b.gain ?? 1)) / 10,
 )
 
 function softBlackAnchor(x: number, anchor: number) {
@@ -88,6 +101,8 @@ function softBlackAnchor(x: number, anchor: number) {
 export function evaluateCurve(input: number, p: CurveParams): number {
   let x = clamp(input)
   if (p.anchor > 0.0001) x = softBlackAnchor(x, p.anchor)
+  const gain = p.gain ?? 1
+  if (gain > 1.0001) x = (gain * x) / (1 + (gain - 1) * x)
   if (p.night > 0.001) {
     const g = 1 + clamp(p.night, 0, 1.2) * 2.2
     const stretched = (g * x) / (1 + (g - 1) * x)
@@ -224,30 +239,32 @@ export function analyzeFrame(pixels: Uint8Array | Uint8ClampedArray, width: numb
   }
 }
 
-/** The curve an «Авто» preset wants for this frame. */
+/**
+ * The curve an «Авто» preset wants for this frame: the dark lifted just enough that the frame's middle tone comes up to
+ * «Тени поднимать до» (never more than the preset's «Подъём теней»), the game's own haze over black taken off first so
+ * black stays black, lamps and the sky held under white. A frame already that bright: nothing changes.
+ */
 export function autoTarget(stats: FrameStats, auto: AutoParams): CurveParams {
-  const maxLift = auto.lift / 100, maxGamma = auto.gamma / 100, maxRoll = auto.rolloff / 100, maxContrast = auto.contrast / 100
-  const target = auto.target / 100
-  const darkNeed = clamp((target - stats.shadow) / Math.max(0.05, target - 0.02))
-  const midNeed = clamp((0.24 - stats.median) / 0.2)
+  const maxGain = autoMaxGain(auto)
+  const want = clamp(auto.target / 100, 0.02, 0.6)
+  // the game's haze: its darkest tone, a few steps over black at night
+  const haze = clamp(stats.p01 - 0.002, 0, 0.024)
+  const middle = clamp((stats.median - haze) / (1 - haze), 0.004, 1)
+  const gain = clamp(middle >= want ? 1 : (want * (1 - middle)) / (middle * (1 - want)), 1, maxGain)
+  const share = maxGain > 1.01 ? (gain - 1) / (maxGain - 1) : 0
   const bright = Math.max(clamp((stats.highlight - 0.28) / 0.52), 0.75 * clamp((stats.p99 - 0.8) / 0.18))
-  const lift = maxLift * clamp(darkNeed * (1 - 0.22 * bright))
-  const gamma = 1 + (maxGamma - 1) * clamp(midNeed * (0.95 - 0.52 * bright))
-  const liftShare = maxLift > 0.01 ? lift / maxLift : 0
-  const rolloff = maxRoll * clamp(0.15 * liftShare + 0.85 * bright)
-  const contrast = maxContrast * clamp(0.75 + 0.25 * liftShare)
-  // the night's range stretched only when the whole frame is dark and narrow, with no lamp in it
-  const span = Math.max(0, stats.highlight - stats.p01)
-  const nightFactor = clamp((0.22 - stats.highlight) / 0.12) * clamp((0.14 - span) / 0.1)
-  const night = nightFactor * maxLift
-  const anchor = clamp(stats.p01 * (0.78 + 0.12 * nightFactor), 0, 0.022 + 0.046 * nightFactor) * clamp(lift / 0.4)
-  return { lift, gamma, rolloff, contrast, anchor, night }
+  return {
+    lift: 0, night: 0, gain,
+    anchor: haze * clamp((gain - 1) / 1.5),
+    gamma: 1 + (auto.gamma / 100 - 1) * share,
+    contrast: (auto.contrast / 100) * share,
+    rolloff: (auto.rolloff / 100) * clamp(0.3 * share + bright) * clamp((gain - 1) / 0.5),
+  }
 }
 
 /** An «Авто» preset at its full strength: what the preview shows without a frame, and the HDR bank's last step. */
 export function autoFull(auto: AutoParams): CurveParams {
-  const lift = auto.lift / 100
-  return { lift, gamma: auto.gamma / 100, rolloff: auto.rolloff / 100, contrast: auto.contrast / 100, anchor: 0.015 * clamp(lift / 0.6), night: 0 }
+  return { lift: 0, gamma: auto.gamma / 100, rolloff: auto.rolloff / 100, contrast: auto.contrast / 100, anchor: 0.018, night: 0, gain: autoMaxGain(auto) }
 }
 
 /**
@@ -343,7 +360,7 @@ export class SceneAdapter {
     this.strength = move(this.strength, this.strengthTarget, this.strengthTarget < this.strength ? fast : slow)
     if (!auto) return
     const c = this.current, t = this.target
-    const urgent = c.lift - t.lift >= 0.22 || t.rolloff - c.rolloff >= 0.25 || (this.anchored?.p99 ?? 0) >= 0.9
+    const urgent = c.lift - t.lift >= 0.22 || (c.gain ?? 1) - (t.gain ?? 1) >= 2 || t.rolloff - c.rolloff >= 0.25 || (this.anchored?.p99 ?? 0) >= 0.9
     const down = urgent ? fast : slow
     this.current = {
       lift: move(c.lift, t.lift, t.lift < c.lift ? down : slow),
@@ -352,6 +369,8 @@ export class SceneAdapter {
       contrast: move(c.contrast, t.contrast, t.contrast < c.contrast ? down : slow),
       anchor: move(c.anchor, t.anchor, t.anchor < c.anchor ? down : slow),
       night: move(c.night, t.night, t.night < c.night ? down : slow),
+      // less gain: towards light, quickly; more: back into the dark, slowly (dawn comes slowly by itself)
+      gain: move(c.gain ?? 1, t.gain ?? 1, (t.gain ?? 1) < (c.gain ?? 1) ? down : slow),
     }
   }
 }
@@ -431,34 +450,23 @@ export function inventoryFrom(read: (x: number, y: number) => [number, number, n
  */
 export const BANK_COUNT = 48
 export const BANK_NORMAL_MAX = 35
-const PERCEPTUAL = 1.25
 
-/** An «Авто» preset's curve at bank step `index`. */
+/**
+ * An «Авто» preset's curve at bank step `index`: steps 0…47 from the game as it is to its strongest gain, evenly in
+ * the eye's terms (log of the gain).
+ */
 export function autoBankStep(auto: AutoParams, index: number): CurveParams {
   const i = Math.round(clamp(index, 0, BANK_COUNT - 1))
-  const full = autoFull(auto)
   if (i === 0) return { ...NEUTRAL_CURVE }
-  if (i <= BANK_NORMAL_MAX) {
-    const t = Math.pow(i / BANK_NORMAL_MAX, PERCEPTUAL)
-    const lift = full.lift * t
-    return {
-      lift, gamma: 1 + (full.gamma - 1) * Math.pow(t, 0.92),
-      rolloff: full.rolloff * clamp(0.2 + 0.8 * t) * Math.min(1, t * 2.5),
-      contrast: full.contrast * clamp(0.55 + 0.45 * t) * Math.min(1, t * 3),
-      anchor: 0.012 * clamp(lift / 0.45), night: 0,
-    }
-  }
-  const u = (i - BANK_NORMAL_MAX) / (BANK_COUNT - 1 - BANK_NORMAL_MAX)
-  return { ...full, anchor: 0.012 + 0.008 * u, night: full.lift * u }
+  const full = autoFull(auto)
+  const t = i / (BANK_COUNT - 1)
+  const gain = Math.exp(Math.log(full.gain ?? 1) * t)
+  return { ...full, gain, anchor: 0.018 * clamp((gain - 1) / 1.5), gamma: 1 + (full.gamma - 1) * t, contrast: full.contrast * t, rolloff: full.rolloff * t }
 }
 
 /** Where an «Авто» curve sits in the bank, 0…1. */
 export function autoBankFraction(curve: CurveParams, auto: AutoParams): number {
   if (isNeutralCurve(curve)) return 0
-  const maxLift = auto.lift / 100, maxGamma = auto.gamma / 100
-  const normalCap = BANK_NORMAL_MAX / (BANK_COUNT - 1)
-  if (maxLift > 0.01 && curve.night > 0.005) return clamp(normalCap + (1 - normalCap) * clamp(curve.night / maxLift))
-  const liftShare = maxLift > 0.01 ? clamp(curve.lift / maxLift) : 0
-  const gammaShare = maxGamma - 1 > 0.01 ? clamp((curve.gamma - 1) / (maxGamma - 1)) : liftShare
-  return Math.pow(clamp(maxLift > 0.01 ? 0.72 * liftShare + 0.28 * gammaShare : gammaShare), 1 / PERCEPTUAL) * normalCap
+  const max = Math.log(autoMaxGain(auto))
+  return max > 0.001 ? clamp(Math.log(Math.max(1, curve.gain ?? 1)) / max) : 0
 }

@@ -8504,5 +8504,19 @@
 "How much lamps, windows and the sky are toned down so they do not dazzle.": "Lambaların, pencerelerin ve gökyüzünün göz almasın diye ne kadar kısıldığı.",
 "How much contrast is kept while the shadows rise.": "Gölgeler yükselirken ne kadar kontrast korunacağı.",
 "How bright the dark part of the frame is brought up to. More is lighter in the dark.": "Karenin karanlık kısmının hangi parlaklığa çıkarılacağı. Fazlası karanlıkta daha açık demek.",
-"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "Görüntünün ne kadar hızlı değiştiği: göz almasın diye ışığa doğru hızlı, karanlığa doğru yumuşak."
+"How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.": "Görüntünün ne kadar hızlı değiştiği: göz almasın diye ışığa doğru hızlı, karanlığa doğru yumuşak.",
+"Night 1": "Gece 1",
+"Night 2": "Gece 2",
+"Night 3": "Gece 3",
+"Night 4": "Gece 4",
+"Day 1": "Gündüz 1",
+"Day 2": "Gündüz 2",
+"Day 3": "Gündüz 3",
+"Night: soft, close to the game": "Gece: yumuşak, oyuna yakın",
+"Night: lighter, the game’s colours": "Gece: daha aydınlık, oyunun renkleri",
+"Dark night: see far": "Karanlık gece: uzağı gör",
+"The darkest night and rooms": "En karanlık gece ve iç mekânlar",
+"Day: slightly livelier colours": "Gündüz: biraz daha canlı renkler",
+"Day: saturated": "Gündüz: doygun",
+"Day: lighter shadows and rooms": "Gündüz: daha aydınlık gölgeler ve odalar"
 }
