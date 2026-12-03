@@ -13109,3 +13109,14 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   build's restore file with wrong «originals» moved aside (screen-tuning-restore.json.bad-20261203).
 - Quest photos: pass -q4 (gen_fix from the current data) started 18:10 for every map, quests only; frames go to
   E:/SPT-photo/approved/<map>/fix-q4, nothing integrated or uploaded.
+
+## 2026-12-03 (late) — screen presets: a key beside each preset (claude/tarkov-vision, c8c2e1b7)
+
+- Owner: «чтобы каждый пресет можно было поставить, забиндить кнопку любую. Прямо возле каждого пресета».
+- `settings.presetKeys` (id → key, electron/screenTuning/state.ts `bindKey`, `cleanPresetKeys`): the press in the game puts
+  that preset on, the same press while it is on turns it off. A key given to one job leaves the others (toggle, switch,
+  another preset). Button with a key icon in each preset's row (src/screen/PresetTriggers.tsx `PresetKeyButton`).
+- colorProfiles.ts takes the colour folder from `systemDirectory()` (systemPrograms test).
+- Tests: screen 60/60 + page 17/17, typecheck, eslint clean. Full run: 5 failures not from this change (linux updater tar
+  on Windows, appVersion path `E:\E:\`, AdminPanel sidebar text).
+- Test exe (owner, test build) on the desktop: «Raid OS тест подстройка экрана.exe». Not pushed, not released.
