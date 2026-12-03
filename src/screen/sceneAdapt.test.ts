@@ -4,6 +4,7 @@ import {
   daylightNow, DEFAULT_ZONE, evaluateCurve, INVENTORY_ROWS, inventoryFrom, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, type FrameStats,
 } from './sceneAdapt'
 import fixture from './fixtures/inventory-rows-20261204.json'
+import quickSlots from './fixtures/quick-slots-rows-20261204.json'
 import { BUILT_IN_PRESETS, cleanProfile, isNeutral, screenTables } from './screenCurve'
 
 /** A flat BGRA frame of one grey. */
@@ -116,7 +117,13 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     const width = 640, height = 360
     const pixels = flat(20, width, height)
     // one lit tab at the left of the top bar
-    for (let y = Math.round(height * 0.011); y < height * 0.038; y += 1) for (let x = Math.round(width * 0.01); x < width * 0.08; x += 1) pixels.fill(220, (y * width + x) * 4, (y * width + x) * 4 + 3)
+    const paint = (frame: Uint8Array, x0: number, x1: number, y0: number, y1: number, every = 1) => {
+      for (let y = Math.round(height * y0); y < height * y1; y += 1) for (let x = Math.round(width * x0); x < width * x1; x += every) frame.fill(220, (y * width + x) * 4, (y * width + x) * 4 + 3)
+    }
+    paint(pixels, 0.01, 0.08, 0.011, 0.038)
+    // without «Назад» at the top right it is not the inventory (the quick slots light one too)
+    expect(inventoryOpen(pixels, width, height)).toBe(false)
+    paint(pixels, 0.912, 0.955, 0.011, 0.034, 4)
     expect(inventoryOpen(pixels, width, height)).toBe(true)
     expect(inventoryOpen(flat(20, width, height), width, height)).toBe(false)
     // a lamp at the top edge of a dark room at night is not a tab: it reaches the edge of the screen
@@ -136,6 +143,14 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     expect(inventoryFrom(read(rgb))).toBe(true)
     // the same frame with the tab bar dimmed to the raid behind it: no inventory
     expect(inventoryFrom(read(Uint8Array.from(rgb, (value) => Math.round(value * 0.3))))).toBe(false)
+  })
+
+  it('the quick slots along the top in a raid are not the inventory (owner, 04.12.2026: the preset went off)', () => {
+    const rgb = Buffer.from(quickSlots.rgb, 'base64')
+    expect(inventoryFrom((x, y) => {
+      const at = (quickSlots.rows.indexOf(y) * quickSlots.columns + Math.min(quickSlots.columns - 1, Math.floor(x * quickSlots.columns))) * 3
+      return [rgb[at]! / 255, rgb[at + 1]! / 255, rgb[at + 2]! / 255]
+    })).toBe(false)
   })
 
   it('the HDR bank goes from the game as it is to the preset in full', () => {

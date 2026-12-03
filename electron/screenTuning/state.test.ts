@@ -132,10 +132,10 @@ describe('a preset turned on by hand is on the screen at once (owner, 11.11.2026
 // Owner, 04.12.2026: «пресет 1, 2, 3, 4, 5… их удали. Оставь только пресеты ночь и пресеты день… автомягко удали».
 describe('our presets: night, day and the two «Авто»', () => {
   it('the list', () => {
-    expect(allPresets(cleanSettings({})).map((preset) => preset.name)).toEqual(['Без изменений', 'Ночь 1', 'Ночь 2', 'Ночь 3', 'Ночь 4', 'День 1', 'День 2', 'День 3', 'Авто: день', 'Авто: день, тёмные помещения', 'Авто: ночь'])
+    expect(allPresets(cleanSettings({})).map((preset) => preset.name)).toEqual(['Без изменений', 'Ночь 1', 'Ночь 2', 'Ночь 3', 'Ночь 4', 'День 1', 'День 2', 'День 3', 'Авто'])
   })
 
-  it('the old ones are gone with what was kept of them; one that was on gives way to «Авто: ночь»', () => {
+  it('the old ones are gone with what was kept of them; one that was on gives way to «Авто»', () => {
     const stored = cleanSettings({
       activeId: 'builtin-bright-clean', presetKeys: { 'builtin-bright-clean': 'F6', 'builtin-night-2': 'F7' }, order: ['builtin-owner-bright', 'builtin-night-3'],
       builtIns: {
@@ -143,7 +143,7 @@ describe('our presets: night, day and the two «Авто»', () => {
         'builtin-bright-clean': { name: 'Ярко и чисто1' }, 'builtin-auto-soft': { hidden: true }, 'builtin-night-1': { name: 'Моя ночь' },
       },
     })
-    expect(stored.activeId).toBe('builtin-auto-night')
+    expect(stored.activeId).toBe('builtin-auto-balanced')
     expect(stored.builtIns).toEqual({ 'builtin-night-1': { name: 'Моя ночь' } })
     expect(stored.presetKeys).toEqual({ 'builtin-night-2': 'F7' })
     expect(stored.order).toEqual(['builtin-night-3'])

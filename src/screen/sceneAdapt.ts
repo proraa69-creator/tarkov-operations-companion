@@ -38,17 +38,11 @@ export const AUTO_LIMITS: Record<keyof AutoParams, readonly [number, number]> = 
 /**
  * Tuned on night-to-day series of the game (owner, 03.12.2026: «зашел в 3 ночи, и потихоньку начинает светлеть… пресет сам
  * адаптируется»; «без пересветов, без сильной контрастности… без изменения цвета»): at 3:00 the dark is lifted about ×4,
- * ×7 and ×10, at dawn less and less, in daylight outside not at all.
+ * ×7 and ×10, at dawn less and less, in daylight outside not at all. One «Авто» since 04.12.2026 (owner: «оставь только
+ * один, назови его просто авто»): the night, a dark room and the day are all this one; slower, so a window coming into
+ * view in a building never blinks the screen dark.
  */
-export const AUTO_BALANCED: AutoParams = { lift: 60, gamma: 100, rolloff: 20, contrast: 0, target: 11, attack: 220, release: 1400 }
-/**
- * «Авто: день, тёмные помещения» (owner, 04.12.2026: «днем картинка как на обычном автодень, но при входе в темные
- * помещения картинка автоматически становится ярче… когда выходишь на улицу, картинка сама становится под дневное
- * освещение»): outside in daylight the game as it is, a dark room brought up much further than «Авто: день», and the
- * step into the dark followed twice as fast.
- */
-export const AUTO_DAY_ROOMS: AutoParams = { lift: 90, gamma: 100, rolloff: 25, contrast: 0, target: 17, attack: 220, release: 700 }
-export const AUTO_NIGHT: AutoParams = { lift: 100, gamma: 100, rolloff: 25, contrast: 0, target: 13, attack: 220, release: 1400 }
+export const AUTO_BALANCED: AutoParams = { lift: 90, gamma: 100, rolloff: 25, contrast: 0, target: 13, attack: 600, release: 1800 }
 
 /** The strongest gain an «Авто» preset allows: its «Подъём теней» 0…100 % is ×1…×11. */
 export const autoMaxGain = (auto: AutoParams) => 1 + clamp(auto.lift, 0, 100) / 10
@@ -342,10 +336,10 @@ export class SceneAdapter {
     if (!changed && previous) {
       // the dead band: grass in the wind, the counter of frames, a look at the sky change nothing
       const day = (previous.median >= 0.14 || previous.highlight >= 0.45) && stats.p99 < 0.9
-      const moved = Math.abs(stats.shadow - previous.shadow) >= (day ? 0.026 : 0.01)
-        || Math.abs(stats.median - previous.median) >= (day ? 0.04 : 0.015)
-        || Math.abs(stats.highlight - previous.highlight) >= (day ? 0.08 : 0.02)
-        || Math.abs(stats.p99 - previous.p99) >= (day ? 0.12 : 0.03)
+      const moved = Math.abs(stats.shadow - previous.shadow) >= (day ? 0.026 : 0.015)
+        || Math.abs(stats.median - previous.median) >= (day ? 0.04 : 0.02)
+        || Math.abs(stats.highlight - previous.highlight) >= (day ? 0.08 : 0.05)
+        || Math.abs(stats.p99 - previous.p99) >= (day ? 0.12 : 0.08)
       if (!moved) return
       const candidate = autoTarget(stats, options.auto)
       if (day && curveDelta(candidate, this.target) < 0.075) return
@@ -367,7 +361,9 @@ export class SceneAdapter {
     this.strength = move(this.strength, this.strengthTarget, this.strengthTarget < this.strength ? fast : slow)
     if (!auto) return
     const c = this.current, t = this.target
-    const urgent = c.lift - t.lift >= 0.22 || (c.gain ?? 1) - (t.gain ?? 1) >= 2 || t.rolloff - c.rolloff >= 0.25 || (this.anchored?.p99 ?? 0) >= 0.9
+    // only a step out into daylight is followed fast; a window's glare in a building is not (owner, 04.12.2026: the screen
+    // blinked dark while moving inside)
+    const urgent = (c.gain ?? 1) - (t.gain ?? 1) >= 3 && (this.anchored?.median ?? 0) >= 0.12
     const down = urgent ? fast : slow
     this.current = {
       lift: move(c.lift, t.lift, t.lift < c.lift ? down : slow),
@@ -388,7 +384,9 @@ const move = (from: number, to: number, alpha: number) => Math.abs(to - from) < 
  * The inventory open in a raid: the bright tab bar along the top with one tab lit (a box: dark just over and under it)
  * and the dark header gap before «Назад», and no lit pill of the menus' bottom bar (that is the stash or the menus).
  * Read from the frame, never from a key (owner, 04.12.2026: the key may be another, and it is left by Esc or «Назад»); the
- * lit tab is told while the window still fades in.
+ * lit tab is told while the window still fades in. And «Назад» (or «Back»…) at the top right, white letters over dark: the
+ * quick slots shown along the top in a raid (a lit slot there too), the health at the bottom left and a quest done at the
+ * bottom right have none of it, and the preset stays (owner, 04.12.2026).
  * While it is open the picture keeps what it had: the bright window of the inventory does not darken the raid behind it.
  */
 export function inventoryOpen(pixels: Uint8Array | Uint8ClampedArray, width: number, height: number, bgra = true): boolean {
@@ -427,11 +425,13 @@ export function inventoryFrom(read: (x: number, y: number) => [number, number, n
         total += 1
       }
     }
-    if (bright / total >= 0.22) {
+    if (bright / total >= 0.3) {
       // a tab, not a lamp or the sky: dark just over and under it
-      let edge = 0
-      for (const row of [10, 11]) for (let column = 0; column < 10; column += 1) edge += pixel(x0 + (column + 0.5) * (x1 - x0) / 10, INVENTORY_ROWS[row]!).luma
-      if (edge / 20 > 0.3) return false
+      for (const row of [10, 11]) {
+        let edge = 0
+        for (let column = 0; column < 10; column += 1) edge += pixel(x0 + (column + 0.5) * (x1 - x0) / 10, INVENTORY_ROWS[row]!).luma
+        if (edge / 10 > 0.3) return false
+      }
       lit += 1
     } else if (sum / total <= 0.3 && bright / total < 0.15) dark += 1
   }
@@ -439,6 +439,14 @@ export function inventoryFrom(read: (x: number, y: number) => [number, number, n
   let gap = 0
   for (let row = 0; row < 5; row += 1) for (let column = 0; column < 12; column += 1) gap += pixel(0.72 + (column + 0.5) * 0.16 / 12, INVENTORY_ROWS[row]!).luma
   if (gap / 60 > 0.26) return false
+  // «Назад»: some white letters on a dark bar, dark under it
+  let letters = 0, under = 0
+  for (let column = 0; column < 20; column += 1) {
+    const x = 0.909 + (column + 0.5) * 0.049 / 20
+    for (let row = 0; row < 5; row += 1) if (pixel(x, INVENTORY_ROWS[row]!).luma >= 0.6) letters += 1
+    under += pixel(x, INVENTORY_ROWS[11]!).luma
+  }
+  if (letters / 100 < 0.04 || letters / 100 > 0.5 || under / 20 > 0.3) return false
   // the menus' bottom bar (stash, traders): one or two lit pills on a dark bar
   let pills = 0, darkBottom = 0
   for (let bucket = 0; bucket < 14; bucket += 1) {

@@ -7,7 +7,7 @@
  *
  * Imports end in .js: the main process compiles this file too.
  */
-import { autoFull, autoTarget, cleanAuto, composeTables, AUTO_BALANCED, AUTO_DAY_ROOMS, AUTO_NIGHT, type AutoParams, type FrameStats } from './sceneAdapt.js'
+import { autoFull, autoTarget, cleanAuto, composeTables, AUTO_BALANCED, type AutoParams, type FrameStats } from './sceneAdapt.js'
 
 export interface CurvePoint { x: number; y: number }
 
@@ -287,8 +287,8 @@ export function exposureCurve(knee: number, top = 255): CurvePoint[] {
 }
 
 /**
- * Our presets: «Без изменений», the night and day ones and the two «Авто» (owner, 04.12.2026: «пресеты… 1, 2, 3, 4, 5… их
- * удали. Оставь только пресеты ночь и пресеты день… авто-день, авто-ночь… автомягко удали»). Players make their own
+ * Our presets: «Без изменений», the night and day ones and one «Авто» (owner, 04.12.2026: «пресеты… 1, 2, 3, 4, 5… их
+ * удали. Оставь только пресеты ночь и пресеты день»; «оставь только один, назови его просто авто»). Players make their own
  * («Добавить новый пресет»).
  */
 export const BUILT_IN_PRESETS: ScreenProfile[] = [
@@ -315,10 +315,9 @@ export const BUILT_IN_PRESETS: ScreenProfile[] = [
   { id: 'builtin-day-3', name: 'День 3', builtIn: true, note: 'День: светлее в тенях и комнатах', ...NEUTRAL, haze: 2, vibrance: 57,
     curve: [{ x: 0, y: 0 }, { x: 0.004, y: 0.0064 }, { x: 0.008, y: 0.0127 }, { x: 0.015, y: 0.0238 }, { x: 0.025, y: 0.0394 }, { x: 0.04, y: 0.0625 }, { x: 0.06, y: 0.0927 }, { x: 0.09, y: 0.1366 }, { x: 0.13, y: 0.1929 }, { x: 0.19, y: 0.2729 }, { x: 0.27, y: 0.3718 }, { x: 0.38, y: 0.4951 }, { x: 0.52, y: 0.6341 }, { x: 0.7, y: 0.7887 }, { x: 0.85, y: 0.9007 }, { x: 1, y: 1 }] },
   // «Авто» (owner, 03.12.2026): the tone follows the scene in the raid (src/screen/sceneAdapt.ts) — the deeper the night,
-  // the stronger; towards dawn less and less; in daylight outside nothing. No setting by hand (owner, 04.12.2026).
-  { id: 'builtin-auto-balanced', name: 'Авто: день', builtIn: true, note: 'Сам подстраивается под сцену', ...NEUTRAL, auto: AUTO_BALANCED, vibrance: 62 },
-  { id: 'builtin-auto-day-rooms', name: 'Авто: день, тёмные помещения', builtIn: true, note: 'В тёмных помещениях сам ярче', ...NEUTRAL, auto: AUTO_DAY_ROOMS, vibrance: 62 },
-  { id: 'builtin-auto-night', name: 'Авто: ночь', builtIn: true, note: 'Сильнее в темноте и ночью', ...NEUTRAL, auto: AUTO_NIGHT, vibrance: 58 },
+  // the stronger; towards dawn less and less; a dark room lifted, in daylight outside nothing. No setting by hand, one «Авто»
+  // (owner, 04.12.2026).
+  { id: 'builtin-auto-balanced', name: 'Авто', builtIn: true, note: 'Сам подстраивается под сцену', ...NEUTRAL, auto: AUTO_BALANCED, vibrance: 58 },
 ]
 
 /** A profile read from storage or a page: every field in its range, unknown fields dropped. Null when it is not one. */

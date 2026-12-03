@@ -174,9 +174,13 @@ function cycleByKey() {
   change({ ...settings, activeId: nextPresetId(settings), enabled: true })
 }
 
-/** A preset's own key: that preset on; pressed again while it is on the screen, off. */
+/**
+ * A preset's own key turns that preset on and off (owner, 04.12.2026: «она должна включать и выключать этот пресет»):
+ * on while it is the one on, off — whether or not it is written on the monitor yet (an HDR monitor shows it through its
+ * colour profiles, not a written ramp, and the off never came there).
+ */
 function presetByKey(id: string) {
-  if (settings.enabled && settings.activeId === id && applied) { change({ ...settings, enabled: false }); return }
+  if (settings.enabled && settings.activeId === id) { change({ ...settings, enabled: false }); return }
   change({ ...settings, activeId: id, enabled: true })
 }
 
