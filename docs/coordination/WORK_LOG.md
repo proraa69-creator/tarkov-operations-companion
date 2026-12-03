@@ -13120,3 +13120,19 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Tests: screen 60/60 + page 17/17, typecheck, eslint clean. Full run: 5 failures not from this change (linux updater tar
   on Windows, appVersion path `E:\E:\`, AdminPanel sidebar text).
 - Test exe (owner, test build) on the desktop: «Raid OS тест подстройка экрана.exe». Not pushed, not released.
+
+## 2026-12-04 — screen presets: only night, day and «Авто»; inventory and «Авто» fixed in the built app (claude/tarkov-vision, 86cd9d16)
+
+- Owner: «пресет 1…5… удали», «автомягко удали», «автодень темные помещения», «паузы в инвентаре не работают», «stream obs
+  убери», the measured zone «как считаешь нужным».
+- Root cause of «пауза в инвентаре не работает»: the copying utility process aborted (code 134) on its first real frame —
+  `koffi.view` makes an external ArrayBuffer, which Electron forbids; tests run in Node, so they passed. Now
+  RtlMoveMemory into our own Buffer (dxgiCapture.ts). Checked in a throwaway Electron: 1.5 ms per frame, the owner's
+  inventory screenshot shown full screen is seen as the inventory.
+- Presets: «Без изменений», Ночь 1–4, День 1–3, «Авто: день», «Авто: день, тёмные помещения» (AUTO_DAY_ROOMS), «Авто: ночь».
+  Kept data of the removed ones is dropped; a removed active one → «Авто: ночь».
+- Inventory: the lit tab must be a box (dark rows over/under), threshold lower for the fade-in, scene loop 25 ms; fixture of
+  the owner's screenshot rows (src/screen/fixtures). Zone fixed: top 25 %, bottom 20 %, sides 10 %, no «Зоны замера».
+- «Стрим (OBS)» removed (ObsPanel, obs.ts, obsSync.ts, preload, help).
+- Tests: screen/scene/state/i18n/components/news 731/731, typecheck, eslint clean. Not pushed, not released. Not verified in a
+  real raid by the owner.
