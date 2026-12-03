@@ -20,8 +20,12 @@ export interface TrialFeatures { questTableScan: string | null; mapFloorWheel?: 
 const STORE_KEY = 'raidos.trialFeatures.v1'
 const PLAYER_SCAN_KEY = 'raidos.playerQuestScan.v1'
 const NONE: TrialFeatures = { questTableScan: null, mapFloorWheel: null }
-/** «Найти квесты по экрану»: this long, then off by itself (the player can stop it sooner with «Готово»). */
-export const PLAYER_SCAN_MINUTES = 30
+/**
+ * «Найти квесты по экрану»: on until the player presses «Готово», also across starts (owner, 04.12.2026: «включи всем
+ * доступ постоянный к сканированию квестов по кнопке»; it ended by itself after 30 minutes before). Ten years: never in
+ * practice, and every date stays a date.
+ */
+export const PLAYER_SCAN_MINUTES = 10 * 365 * 24 * 60
 
 function storage(): Storage | null {
   try { return typeof window === 'undefined' ? null : window.localStorage } catch { return null }
@@ -56,7 +60,7 @@ let playerScan: string | null = (() => {
 const listeners = new Set<() => void>()
 const notify = () => { for (const listener of listeners) listener() }
 
-/** «Найти квесты по экрану» on for PLAYER_SCAN_MINUTES from now. */
+/** «Найти квесты по экрану» on, until «Готово». */
 export function startPlayerQuestScan(now = Date.now()) {
   playerScan = new Date(now + PLAYER_SCAN_MINUTES * 60_000).toISOString()
   try { storage()?.setItem(PLAYER_SCAN_KEY, playerScan) } catch { /* kept for this start only */ }
