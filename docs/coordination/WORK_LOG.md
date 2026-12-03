@@ -13136,3 +13136,13 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - «Стрим (OBS)» removed (ObsPanel, obs.ts, obsSync.ts, preload, help).
 - Tests: screen/scene/state/i18n/components/news 731/731, typecheck, eslint clean. Not pushed, not released. Not verified in a
   real raid by the owner.
+
+## 2026-12-04 (later) — one «Авто», inventory vs quick slots, preset key off (claude/tarkov-vision, dda29639)
+
+- Owner after a test: the screen blinked dark moving inside buildings (windows), the quick slots along the top turned the
+  preset off, a preset's key did not turn it off.
+- One «Авто» (builtin-auto-balanced, lift 90, target 13, 600/1800 ms, night dead band wider, urgent only for a step out
+  into daylight); «Авто: день, тёмные помещения» and «Авто: ночь» removed. Inventory also needs «Назад» at the top right
+  and dark rows over and under the lit tab; fixture of the owner's quick-slots frame. presetByKey turns off whenever the
+  preset is the one on (HDR had no written ramp).
+- Tests 732/732, typecheck, eslint. Not pushed, not released, not verified in a raid.
