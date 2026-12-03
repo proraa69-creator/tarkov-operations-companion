@@ -5,8 +5,9 @@
  * and, in the PC app, becomes the display's gamma ramp (electron/screenTuning.ts) — the picture the player sees, never
  * the game: nothing is read from or written to the game process.
  *
- * No imports: the main process compiles this file too.
+ * Imports end in .js: the main process compiles this file too.
  */
+import { autoFull, autoTarget, cleanAuto, composeTables, AUTO_BALANCED, AUTO_NIGHT, AUTO_SOFT, type AutoParams, type FrameStats } from './sceneAdapt.js'
 
 export interface CurvePoint { x: number; y: number }
 
@@ -64,6 +65,11 @@ export interface ScreenProfile {
    * one part of the tones and leave the others — shadows (steps 0…9), darks (9…34), lights (34…95), highlights (95…255).
    */
   zones?: Zones
+  /**
+   * An «Авто» preset (src/screen/sceneAdapt.ts): its tone follows the scene in the raid within these limits, on top of the
+   * colour and filters above.
+   */
+  auto?: AutoParams
 }
 
 export interface Zones { shadows: number; darks: number; lights: number; highlights: number }
@@ -171,8 +177,15 @@ export interface ScreenTables {
   b: Float64Array
 }
 
-/** The profile as three tables of 256 steps (red, green, blue). */
-export function screenTables(profile: Omit<ScreenProfile, 'id' | 'name'>): ScreenTables {
+/**
+ * The profile as three tables of 256 steps (red, green, blue). An «Авто» preset's tone is the one it gives a frame with
+ * these `stats` (the raid now, or the preview's picture); without a frame, its full strength.
+ */
+export function screenTables(profile: Omit<ScreenProfile, 'id' | 'name'>, stats?: FrameStats | null): ScreenTables {
+  if (profile.auto) {
+    const { auto, ...rest } = profile
+    return composeTables(screenTables(rest), stats ? autoTarget(stats, auto) : autoFull(auto))
+  }
   const tone = toneFunction(profile)
   const temperature = clamp(profile.temperature, -1, 1), tint = clamp(profile.tint, -1, 1)
   // The main colour as a white balance: warm adds red and takes blue, tint takes green (magenta) or adds it.
@@ -241,6 +254,7 @@ export function weakerTables(tables: ScreenTables, amount: number): ScreenTables
 
 /** Whether the profile changes nothing on the screen. */
 export function isNeutral(profile: Omit<ScreenProfile, 'id' | 'name'>) {
+  if (profile.auto) return false
   const tables = screenTables(profile)
   return (['r', 'g', 'b'] as const).every((channel) => tables[channel].every((value, index) => Math.abs(value - index / 255) < 0.5 / 255))
 }
@@ -337,6 +351,10 @@ export const BUILT_IN_PRESETS: ScreenProfile[] = [
       { x: 0.17, y: 0.34 }, { x: 0.24, y: 0.45 }, { x: 0.33, y: 0.56 }, { x: 0.45, y: 0.68 }, { x: 0.6, y: 0.8 }, { x: 0.8, y: 0.91 }, { x: 1, y: 0.98 },
     ],
   },
+  // «Авто» (owner, 03.12.2026): the tone follows the scene in the raid (src/screen/sceneAdapt.ts)
+  { id: 'builtin-auto-balanced', name: 'Авто', builtIn: true, note: 'Сам подстраивается под сцену', ...NEUTRAL, auto: AUTO_BALANCED, vibrance: 62 },
+  { id: 'builtin-auto-night', name: 'Авто: ночь', builtIn: true, note: 'Сильнее в темноте и ночью', ...NEUTRAL, auto: AUTO_NIGHT, vibrance: 58 },
+  { id: 'builtin-auto-soft', name: 'Авто: мягко', builtIn: true, note: 'Слабее, ближе к игре', ...NEUTRAL, auto: AUTO_SOFT, vibrance: 56 },
 ]
 
 /** A profile read from storage or a page: every field in its range, unknown fields dropped. Null when it is not one. */
@@ -369,6 +387,7 @@ export function cleanProfile(value: unknown): ScreenProfile | null {
     ...(number('cast', 0) ? { cast: number('cast', 0) } : {}),
     ...(number('neutral', 0) ? { neutral: number('neutral', 0) } : {}),
     ...cleanZones(raw.zones),
+    ...(raw.auto ? { auto: cleanAuto(raw.auto) ?? undefined } : {}),
   }
 }
 

@@ -62,6 +62,8 @@ interface Gdi {
   createCompatibleBitmap: (dc: unknown, width: number, height: number) => unknown
   selectObject: (dc: unknown, object: unknown) => unknown
   bitBlt: (dc: unknown, x: number, y: number, width: number, height: number, source: unknown, sx: number, sy: number, rop: number) => boolean
+  stretchBlt: ((dc: unknown, x: number, y: number, width: number, height: number, source: unknown, sx: number, sy: number, sw: number, sh: number, rop: number) => boolean) | null
+  stretchMode: ((dc: unknown, mode: number) => number) | null
   getDIBits: (dc: unknown, bitmap: unknown, start: number, lines: number, bits: Uint8Array, info: Record<string, number>, usage: number) => number
   deleteObject: (object: unknown) => boolean
   deleteDC: (dc: unknown) => boolean
@@ -107,6 +109,8 @@ function win32() {
           createCompatibleBitmap: gdi32.func('void* __stdcall CreateCompatibleBitmap(void* hdc, int cx, int cy)'),
           selectObject: gdi32.func('void* __stdcall SelectObject(void* hdc, void* h)'),
           bitBlt: gdi32.func('bool __stdcall BitBlt(void* hdc, int x, int y, int cx, int cy, void* hdcSrc, int x1, int y1, uint32 rop)'),
+          stretchBlt: optional(() => gdi32.func('bool __stdcall StretchBlt(void* hdcDest, int xDest, int yDest, int wDest, int hDest, void* hdcSrc, int xSrc, int ySrc, int wSrc, int hSrc, uint32 rop)')),
+          stretchMode: optional(() => gdi32.func('int __stdcall SetStretchBltMode(void* hdc, int mode)')),
           getDIBits: gdi32.func('int __stdcall GetDIBits(void* hdc, void* hbm, uint32 start, uint32 cLines, _Out_ uint8_t* lpvBits, _Inout_ BITMAPINFO_EX* lpbmi, uint32 usage)'),
           deleteObject: gdi32.func('bool __stdcall DeleteObject(void* ho)'),
           deleteDC: gdi32.func('bool __stdcall DeleteDC(void* hdc)'),
@@ -401,6 +405,36 @@ const SRCCOPY = 0x00cc0020
  * full-screen desktopCapturer grab. Reads the composed desktop only; nothing touches the game process.
  * Null when unavailable (not Windows) or when Windows refused.
  */
+/**
+ * A small copy of part of the screen (`outWidth`×`outHeight`, BGRA), for measuring its brightness a few times a second
+ * («Подстройка под сцену», src/screen/sceneAdapt.ts): Windows shrinks it while copying, so only the small picture is read
+ * back. Every n-th pixel (COLORONCOLOR), as the measuring grid itself samples. Null when it cannot be copied.
+ */
+export function captureScreenSample(x: number, y: number, width: number, height: number, outWidth: number, outHeight: number): { width: number; height: number; data: Uint8Array } | null {
+  const gdi = win32()?.gdi
+  if (!gdi?.stretchBlt || width <= 0 || height <= 0 || outWidth <= 0 || outHeight <= 0) return null
+  const screenDC = gdi.getDC(null)
+  if (!screenDC) return null
+  const memoryDC = gdi.createCompatibleDC(screenDC)
+  const bitmap = memoryDC ? gdi.createCompatibleBitmap(screenDC, outWidth, outHeight) : null
+  const previous = memoryDC && bitmap ? gdi.selectObject(memoryDC, bitmap) : null
+  try {
+    if (!memoryDC || !bitmap) return null
+    gdi.stretchMode?.(memoryDC, 3) // COLORONCOLOR
+    if (!gdi.stretchBlt(memoryDC, 0, 0, outWidth, outHeight, screenDC, x, y, width, height, SRCCOPY)) return null
+    gdi.selectObject(memoryDC, previous)
+    const data = new Uint8Array(outWidth * outHeight * 4)
+    const info = { biSize: 40, biWidth: outWidth, biHeight: -outHeight, biPlanes: 1, biBitCount: 32, biCompression: 0, biSizeImage: 0, biXPelsPerMeter: 0, biYPelsPerMeter: 0, biClrUsed: 0, biClrImportant: 0, mask0: 0, mask1: 0, mask2: 0, mask3: 0 }
+    return gdi.getDIBits(memoryDC, bitmap, 0, outHeight, data, info, 0) === outHeight ? { width: outWidth, height: outHeight, data } : null
+  } catch {
+    return null
+  } finally {
+    if (bitmap) gdi.deleteObject(bitmap)
+    if (memoryDC) gdi.deleteDC(memoryDC)
+    gdi.releaseDC(null, screenDC)
+  }
+}
+
 export function captureScreenRegion(x: number, y: number, width: number, height: number): { width: number; height: number; data: Uint8Array } | null {
   const gdi = win32()?.gdi
   if (!gdi || width <= 0 || height <= 0) return null

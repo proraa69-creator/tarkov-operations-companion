@@ -1,14 +1,27 @@
 import type { ScreenProfile } from './screenCurve'
+import type { SceneZone } from './sceneAdapt'
 
 /** What the main process tells the «Настройка экрана» page (electron/screenTuning/index.ts). */
 export interface ScreenTuningView {
-  settings: { presets: ScreenProfile[]; activeId: string; enabled: boolean; autoOn?: boolean; display: string; hotkey: string; cycleKey: string; builtIns: Record<string, { name?: string; hidden?: boolean; profile?: ScreenProfile }>; order?: string[] }
+  settings: { presets: ScreenProfile[]; activeId: string; enabled: boolean; autoOn?: boolean; display: string; hotkey: string; cycleKey: string; builtIns: Record<string, { name?: string; hidden?: boolean; profile?: ScreenProfile }>; order?: string[]; scene?: SceneSettings; hdr?: boolean }
   /** Ours first (renamed, without the ones taken off the list), then the player's. */
   presets: ScreenProfile[]
   status: ScreenTuningStatus
   /** The last picture of the game the app has (taken while the game was shown). */
   frame: { at: number; source: 'game' | 'screenshot' } | null
 }
+
+/** «Подстройка под сцену» (src/screen/sceneAdapt.ts). */
+export interface SceneSettings { daylightOff: boolean; pauseInventory: boolean; zone: SceneZone; rate: number }
+
+/** What the scene looks like to the app now; null when the preset on the screen does not follow it. */
+export interface SceneStatus { shadow: number; median: number; highlight: number; strength: number; daylight: boolean; inventory: boolean; sampleMs: number }
+
+/** HDR on the preset's monitor: 'acm' — Windows' automatic colour management. `ready`: the profiles are made. */
+export interface HdrStatus { mode: 'sdr' | 'hdr' | 'acm'; ready: boolean; available: boolean; display: string; using: boolean }
+
+/** «Стрим (OBS)» (electron/screenTuning/obsSync.ts). */
+export interface ObsView { enabled: boolean; port: number; source: string; hasPassword: boolean; status: string; active: boolean }
 
 export interface ScreenTuningStatus {
   /** The monitors' gamma can be changed (Windows). */
@@ -38,6 +51,9 @@ export interface ScreenTuningStatus {
   keysOk: { hotkey: boolean; cycleKey: boolean }
   /** NVIDIA «Цифровая интенсивность» now, %; null without NVIDIA. */
   vibrance: number | null
+  /** Older windows send none. */
+  scene?: SceneStatus | null
+  hdr?: HdrStatus
 }
 
 /** 'own': a picture the player pasted or dropped onto «Настройка экрана» (src/screen/ownScreenshot.ts). */
@@ -95,7 +111,7 @@ export interface OptimizeStatus {
 
 export interface ScreenTuningApi {
   state: () => Promise<ScreenTuningView>
-  update: (patch: Partial<Pick<ScreenTuningView['settings'], 'activeId' | 'enabled' | 'autoOn' | 'display' | 'hotkey' | 'cycleKey'>>) => Promise<ScreenTuningView>
+  update: (patch: Partial<Pick<ScreenTuningView['settings'], 'activeId' | 'enabled' | 'autoOn' | 'display' | 'hotkey' | 'cycleKey' | 'hdr'>> & { scene?: Partial<SceneSettings> }) => Promise<ScreenTuningView>
   savePreset: (preset: ScreenProfile) => Promise<ScreenTuningView & { savedId: string }>
   renamePreset: (id: string, name: string) => Promise<ScreenTuningView>
   /** The player's own is deleted, one of ours taken off the list. */
@@ -115,6 +131,12 @@ export interface ScreenTuningApi {
   revertOptimize: () => Promise<{ done: string[]; restart?: boolean; status: OptimizeStatus }>
   /** A tip's button: the video card's app, or the maker's page. */
   openOptimizeTool?: (target: OptimizeOpenTarget) => Promise<boolean>
+  /** «Настроить HDR»: the colour profiles made once (Windows asks for the administrator). Absent in an older app. */
+  hdrSetup?: () => Promise<ScreenTuningView>
+  hdrRemove?: () => Promise<ScreenTuningView>
+  obsState?: () => Promise<ObsView>
+  obsUpdate?: (patch: Partial<{ enabled: boolean; port: number; source: string; password: string }>) => Promise<ObsView>
+  obsSources?: () => Promise<{ sources: string[]; settings: ObsView }>
 }
 
 export const screenApi = (): ScreenTuningApi | undefined => window.tarkovDesktop?.screen

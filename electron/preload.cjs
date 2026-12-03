@@ -147,6 +147,11 @@ contextBridge.exposeInMainWorld('tarkovDesktop', {
     optimize: (selection) => ipcRenderer.invoke('screen:optimize-apply', Array.isArray(selection) ? selection.map(String) : undefined),
     revertOptimize: () => ipcRenderer.invoke('screen:optimize-revert'),
     openOptimizeTool: (target) => ipcRenderer.invoke('screen:optimize-open', String(target ?? '')),
+    hdrSetup: () => ipcRenderer.invoke('screen:hdr-setup'),
+    hdrRemove: () => ipcRenderer.invoke('screen:hdr-remove'),
+    obsState: () => ipcRenderer.invoke('screen:obs-state'),
+    obsUpdate: (patch) => ipcRenderer.invoke('screen:obs-update', patch),
+    obsSources: () => ipcRenderer.invoke('screen:obs-sources'),
   },
   experimental: {
     getSettings: () => ipcRenderer.invoke('experimental:get-settings'),

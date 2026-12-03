@@ -173,3 +173,28 @@
 .optimize-confirm ul { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; }
 .optimize-confirm-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; }
 .optimize-confirm-actions .button { min-width: 96px; justify-content: center; }
+
+/* «Подстройка под сцену», HDR, OBS (owner, 03.12.2026) */
+.screen-zone { position: absolute; pointer-events: none; }
+.screen-zone i { position: absolute; background: rgb(0 0 0 / 58%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent); }
+.screen-zone i.is-hud { background: repeating-linear-gradient(45deg, rgb(0 0 0 / 45%) 0 6px, rgb(0 0 0 / 25%) 6px 12px); box-shadow: none; }
+.screen-scene { margin-top: 14px; padding-bottom: 14px; }
+.screen-scene .panel-header h2 { display: flex; align-items: center; gap: 8px; }
+.screen-scene .panel-header h2 svg { width: 18px; height: 18px; color: var(--brass); }
+.screen-scene-live { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.screen-scene-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 0 16px; }
+.screen-zone-edit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px 16px; align-items: end; margin: 12px 16px 0; padding: 12px; border-radius: 10px; background: var(--surf-1); }
+.screen-zone-edit .screen-hint { grid-column: 1 / -1; margin: 0; }
+.screen-hdr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 12px 16px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--brass) 40%, transparent); }
+.screen-hdr strong { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.screen-hdr strong svg { width: 17px; height: 17px; color: var(--brass); }
+.screen-hdr-row { display: inline-flex; align-items: center; gap: 12px; }
+.screen-hdr-row small { color: var(--text-dim); font-size: 12px; }
+.screen-obs { max-width: 720px; padding-bottom: 16px; }
+.screen-obs .panel-header h2 { display: flex; align-items: center; gap: 8px; }
+.screen-obs .panel-header h2 svg { width: 18px; height: 18px; color: var(--brass); }
+.screen-obs > .screen-hint, .screen-obs > .screen-switch { margin: 0 16px 12px; }
+.screen-obs-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; align-items: center; margin: 0 16px 14px; font-size: 13px; color: var(--text-muted); }
+.screen-obs-grid .input { max-width: 260px; }
+.screen-obs-source { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 900px) { .screen-zone-edit { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

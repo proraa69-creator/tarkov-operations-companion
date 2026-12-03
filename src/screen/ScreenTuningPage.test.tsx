@@ -55,16 +55,14 @@ describe('«Настройка экрана»', () => {
     await waitFor(() => expect(api.update).toHaveBeenCalledWith({ display: String.raw`\\.\DISPLAY2` }))
   })
 
-  it('the curve being tuned goes into the game at once; «Сохранить пресет» asks for a name and goes back to the list', async () => {
+  it('the curve being tuned goes into the game at once; «Сохранить пресет» saves an edited preset under its name, no question (owner, 03.12.2026)', async () => {
     renderPage()
     fireEvent.click((await screen.findAllByTitle('Настроить кривую'))[4]!)
     expect(screen.getByText('NVIDIA: цифровая интенсивность')).toBeInTheDocument()
     await waitFor(() => expect(api.edit).toHaveBeenCalledWith(expect.objectContaining({ curve: expect.any(Array) })))
     fireEvent.click(screen.getByText('Сохранить пресет'))
-    const name = screen.getByPlaceholderText('Название, например «Ночь на Таможне»')
-    fireEvent.change(name, { target: { value: 'Ночь на Таможне' } })
-    fireEvent.click(screen.getByText('Сохранить'))
-    await waitFor(() => expect(api.savePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ночь на Таможне', id: 'builtin-daylight' })))
+    expect(screen.queryByPlaceholderText('Название, например «Ночь на Таможне»')).toBeNull()
+    await waitFor(() => expect(api.savePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Пресет 4', id: 'builtin-daylight' })))
     expect(await screen.findByText('Пресеты')).toBeInTheDocument()
     await waitFor(() => expect(api.edit).toHaveBeenLastCalledWith(null))
   })

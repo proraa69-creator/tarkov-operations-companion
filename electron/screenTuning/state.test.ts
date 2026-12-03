@@ -144,7 +144,7 @@ describe('our presets named by number', () => {
     expect(pick(stored, 'builtin-owner-full-dark')).toMatchObject({ name: 'Пресет 1', gamma: 1.3, edited: true })
     expect(pick(stored, 'builtin-daylight')).toMatchObject({ name: 'Пресет 4', gamma: 1.2 })
     expect(pick(cleanSettings({}), 'builtin-bright-clean').name).toBe('Пресет 6')
-    expect(allPresets(cleanSettings({})).map((preset) => preset.name)).toEqual(['Без изменений', 'Пресет 1', 'Пресет 2', 'Пресет 3', 'Пресет 4', 'Пресет 5', 'Пресет 6'])
+    expect(allPresets(cleanSettings({})).map((preset) => preset.name)).toEqual(['Без изменений', 'Пресет 1', 'Пресет 2', 'Пресет 3', 'Пресет 4', 'Пресет 5', 'Пресет 6', 'Авто', 'Авто: ночь', 'Авто: мягко'])
   })
 
   it('a name the player gave stays, and tuning one under our name later does not keep that name', () => {

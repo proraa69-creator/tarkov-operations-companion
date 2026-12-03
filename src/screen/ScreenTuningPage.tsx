@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
-import { AlertTriangle, Camera, Plus, MonitorCog, Pencil, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Camera, Plus, MonitorCog, Pencil, Radio, RotateCcw, Save, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react'
 import { SettingHelp } from '../components/SettingHelp'
 import type { SettingHelpId } from '../components/settingHelpTexts'
 import { uiText } from '../i18n/renderText'
@@ -7,7 +7,10 @@ import { useLocale } from '../i18n/LocaleProvider'
 import { autoProfile } from './autoTune'
 import { BeforeAfter } from './BeforeAfter'
 import { CurveEditor, type CurveScale } from './CurveEditor'
+import { ObsPanel } from './ObsPanel'
 import { OptimizePanel } from './OptimizePanel'
+import { ScenePanel } from './ScenePanel'
+import { AUTO_LIMITS, type AutoParams } from './sceneAdapt'
 import { PresetTriggers } from './PresetTriggers'
 import { LIMITS, NEUTRAL, screenTables, type CurvePoint, type ScreenProfile, type Zones } from './screenCurve'
 import { screenApi, type ScreenFrame, type ScreenTuningView } from './screenApi'
@@ -16,6 +19,17 @@ import { useHoldToReorder } from './useHoldToReorder'
 import './screenTuning.css'
 
 type Slider = { key: 'gamma' | 'shadows' | 'highlights' | 'contrast' | 'brightness'; label: string; help: SettingHelpId; step: number; show: (value: number) => string }
+
+/** An «Авто» preset's limits (src/screen/sceneAdapt.ts AutoParams). */
+const AUTO_SLIDERS: Array<{ key: keyof AutoParams; label: string; help: SettingHelpId; show: (value: number) => string }> = [
+  { key: 'lift', label: 'Подъём теней', help: 'autoLift', show: (value) => `${value}%` },
+  { key: 'gamma', label: 'Гамма до', help: 'autoGamma', show: (value) => (value / 100).toFixed(2) },
+  { key: 'rolloff', label: 'Сдерживать яркое', help: 'autoRolloff', show: (value) => `${value}%` },
+  { key: 'contrast', label: 'Контраст', help: 'autoContrast', show: (value) => `${value}%` },
+  { key: 'target', label: 'Тени поднимать до', help: 'autoTarget', show: (value) => `${value}%` },
+  { key: 'attack', label: 'Реакция на свет', help: 'autoSpeed', show: (value) => `${value} ms` },
+  { key: 'release', label: 'Возврат в темноту', help: 'autoSpeed', show: (value) => `${value} ms` },
+]
 
 const percent = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value * 100)}`
 /** The zones of the curve, from black to white (src/screen/screenCurve.ts Zones). */
@@ -97,7 +111,9 @@ export function ScreenTuningPage() {
   const en = useLocale().locale === 'en'
   /** A sentence built from values: both languages here (the dictionary holds only fixed phrases). */
   const say = (ru: string, english: string) => en ? english : ru
-  const [tab, setTab] = useState<'screen' | 'pc'>('screen')
+  const [tab, setTab] = useState<'screen' | 'pc' | 'obs'>('screen')
+  /** «Зоны замера» open: the measured part is shown on the preview. */
+  const [zoneOpen, setZoneOpen] = useState(false)
   const [view, setView] = useState<ScreenTuningView | null>(null)
   const [frame, setFrame] = useState<ScreenFrame | null>(null)
   const [frameNote, setFrameNote] = useState('')
@@ -169,6 +185,10 @@ export function ScreenTuningPage() {
     if (!current) return current
     return { ...current, curve: points }
   })
+  /**
+   * A preset edited in place is saved under its name at once (owner, 03.12.2026: «при сохранении не нужно спрашивать,
+   * поменять имя или нет… А имя он может поменять отдельно»); only a new one asks for a name.
+   */
   const saveDraft = (name: string) => perform(async () => {
     if (!api || !draft) return
     const result = await api.savePreset({ ...draft, name, id: draft.id || 'new' })
@@ -217,7 +237,7 @@ export function ScreenTuningPage() {
     })()
     : view?.settings.enabled || draft ? uiText('Включится в рейде, когда окно игры на экране') : uiText('Выключено')
   const refusedHint = status?.available && (status.applied ? status.applied.strength <= 0 : view?.settings.enabled && lastRaid && lastRaid.strength <= 0)
-    ? uiText('Выключите HDR в Windows и фильтры NVIDIA для Таркова') : ''
+    ? uiText(status.hdr && status.hdr.mode !== 'sdr' && !status.hdr.ready && api.hdrSetup ? 'Нажмите «Настроить HDR» ниже' : 'Выключите HDR в Windows и фильтры NVIDIA для Таркова') : ''
 
   return (
     <div className="page screen-page">
@@ -230,11 +250,12 @@ export function ScreenTuningPage() {
         </div>
         <div className="segmented-filter screen-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'screen'} className={tab === 'screen' ? 'active' : ''} onClick={() => setTab('screen')}><MonitorCog aria-hidden="true" />{uiText('Экран')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'obs'} className={tab === 'obs' ? 'active' : ''} onClick={() => setTab('obs')}><Radio aria-hidden="true" />{uiText('Стрим (OBS)')}</button>
           <button type="button" role="tab" aria-selected={tab === 'pc'} className={tab === 'pc' ? 'active' : ''} onClick={() => setTab('pc')}>{uiText('Оптимизировать компьютер')}</button>
         </div>
       </header>
 
-      {tab === 'pc' ? <OptimizePanel /> : <>
+      {tab === 'pc' ? <OptimizePanel /> : tab === 'obs' ? <ObsPanel api={api} /> : <>
         <section className="panel screen-power">
           <span className="setting-help-with">
             <label className="screen-switch">
@@ -270,7 +291,7 @@ export function ScreenTuningPage() {
                 <span className="setting-help-with"><button type="button" className="button small" onClick={() => void takeFrame('game')}><Camera aria-hidden="true" />{uiText('Снимок из игры')}</button><SettingHelp id="screenFrame" /></span>
               </div>
             </div>
-            {shown && <BeforeAfter src={frame?.dataUrl ?? null} profile={shown} onPixels={onPixels} />}
+            {shown && <BeforeAfter src={frame?.dataUrl ?? null} profile={shown} onPixels={onPixels} zone={zoneOpen ? view?.settings.scene?.zone : null} sceneZone={view?.settings.scene?.zone} />}
             <p className="screen-frame-note">
               {frameNote ? uiText(frameNote) : frame?.source === 'own' ? uiText('Ваш скриншот. Перетащите линию, чтобы сравнить.') : frame ? say(`${frame.source === 'game' ? 'Кадр из игры' : 'Скриншот игры'}, ${ago(frame.at, false)}. Перетащите линию, чтобы сравнить.`, `${frame.source === 'game' ? 'A frame from the game' : 'A game screenshot'}, ${ago(frame.at, true)}. Drag the line to compare.`) : uiText('Когда вы в игре, приложение само берёт кадр раз в полминуты — откройте эту страницу после рейда или нажмите «Снимок из игры».')}
             </p>
@@ -310,16 +331,25 @@ export function ScreenTuningPage() {
                 </div>
                 <div className="screen-editor-body">
                   <div className="screen-editor-top">
-                    <span className="setting-help-with">
+                    {!draft.auto && <span className="setting-help-with">
                       <span className="segmented-filter screen-scale" role="group" aria-label={uiText('Шкала кривой')}>
                         <button type="button" className={curveScale === 'shadows' ? 'active' : ''} onClick={() => setCurveScale('shadows')}>{uiText('Тени крупно')}</button>
                         <button type="button" className={curveScale === 'linear' ? 'active' : ''} onClick={() => setCurveScale('linear')}>{uiText('Обычная шкала')}</button>
                       </span>
                       <SettingHelp id="screenScale" />
-                    </span>
+                    </span>}
                     {/* Everything back to a straight line: the curve, the sliders, the zones, the filters and NVIDIA (owner, 27.10.2026). */}
                     <span className="setting-help-with"><button type="button" className="button small ghost" onClick={() => setDraft((current) => current ? { ...current, ...NEUTRAL, channels: undefined, vibrance: undefined, haze: undefined, cast: undefined, zones: undefined } : current)}><RotateCcw aria-hidden="true" />{uiText('Сбросить всё')}</button><SettingHelp id="screenReset" /></span>
                   </div>
+                  {draft.auto ? (
+                    <div className="screen-filters">
+                      <strong>{uiText('Авто: пределы')}</strong>
+                      <p className="screen-hint">{uiText('В рейде кривая сама подстраивается под сцену в этих пределах. На кадре — как для этой картинки.')}</p>
+                      {AUTO_SLIDERS.map((slider) => (
+                        <TuneSlider key={slider.key} label={slider.label} help={slider.help} shown={slider.show(draft.auto![slider.key])} min={AUTO_LIMITS[slider.key][0]} max={AUTO_LIMITS[slider.key][1]} step={slider.key === 'attack' || slider.key === 'release' ? 10 : 1} value={draft.auto![slider.key]} onChange={(event) => change({ auto: { ...draft.auto!, [slider.key]: Number(event.target.value) } })} />
+                      ))}
+                    </div>
+                  ) : <>
                   <CurveEditor profile={draft} channel="all" scale={curveScale} onChange={setCurve} />
                   {/* The zones of the curve, as in Lightroom: each moves one part of the tones and leaves the rest (owner, 28.10.2026). */}
                   <div className="screen-filters">
@@ -331,6 +361,7 @@ export function ScreenTuningPage() {
                   {SLIDERS.map((slider) => (
                     <TuneSlider key={slider.key} label={slider.label} help={slider.help} shown={slider.show(draft[slider.key])} min={LIMITS[slider.key][0]} max={LIMITS[slider.key][1]} step={slider.step} value={draft[slider.key]} onChange={(event) => change({ [slider.key]: Number(event.target.value) })} />
                   ))}
+                  </>}
                   {/* Filters (owner, 27.10.2026: «фильтры, которые будут убирать… эффекты»): they work on the screen only. */}
                   <div className="screen-filters">
                     <strong>{uiText('Фильтры')}</strong>
@@ -346,8 +377,8 @@ export function ScreenTuningPage() {
                     </div>
                   )}
                   <div className="screen-editor-actions">
-                    <span className="setting-help-with"><button type="button" className="button" onClick={() => pixels.current && change({ channels: undefined, haze: undefined, cast: undefined, zones: undefined, ...autoProfile(pixels.current), vibrance: draft.vibrance })}><Sparkles aria-hidden="true" />{uiText('Подобрать по кадру')}</button><SettingHelp id="screenAuto" /></span>
-                    <span className="setting-help-with"><button type="button" className="button primary" onClick={() => setNaming({ kind: 'save' })}><Save aria-hidden="true" />{uiText('Сохранить пресет')}</button><SettingHelp id="screenSave" /></span>
+                    {!draft.auto && <span className="setting-help-with"><button type="button" className="button" onClick={() => pixels.current && change({ channels: undefined, haze: undefined, cast: undefined, zones: undefined, ...autoProfile(pixels.current), vibrance: draft.vibrance })}><Sparkles aria-hidden="true" />{uiText('Подобрать по кадру')}</button><SettingHelp id="screenAuto" /></span>}
+                    <span className="setting-help-with"><button type="button" className="button primary" onClick={() => draft.id ? void saveDraft(draft.name) : setNaming({ kind: 'save' })}><Save aria-hidden="true" />{uiText('Сохранить пресет')}</button><SettingHelp id="screenSave" /></span>
                   </div>
                   <p className="screen-hint">{uiText('Кривая: щёлкните, чтобы добавить точку, тяните её, двойной щелчок — убрать. Выбранную точку можно задать числами или двигать стрелками (Shift — быстрее). Пока вы настраиваете, игра на экране меняется сразу.')}</p>
                 </div>
@@ -356,6 +387,7 @@ export function ScreenTuningPage() {
             {error && <p className="screen-warning is-error"><AlertTriangle aria-hidden="true" />{uiText(error)}</p>}
           </aside>
         </div>
+        <ScenePanel api={api} view={view} onView={setView} perform={perform} zoneOpen={zoneOpen} onZoneOpen={setZoneOpen} />
       </>}
 
       {naming?.kind === 'save' && draft && <NameDialog title="Название пресета" initial={draft.name} onCancel={() => setNaming(null)} onSave={(name) => void saveDraft(name)} />}

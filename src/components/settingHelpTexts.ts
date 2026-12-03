@@ -256,6 +256,59 @@ export const SETTING_HELP = {
     ru: 'Добавляет в пресет цифровую интенсивность из драйвера NVIDIA: пока пресет работает, цвета насыщеннее. Потом драйвер возвращается к прежней.',
     en: 'Adds NVIDIA digital vibrance to the preset: colours are richer while the preset works. Then the driver goes back to its own value.',
   },
+  // «Подстройка под сцену», HDR, OBS (owner, 03.12.2026)
+  screenScene: {
+    ru: 'Несколько раз в секунду приложение замеряет яркость кадра игры и плавно меняет картинку под сцену. Работает с пресетами «Авто» и с «Не менять днём».',
+    en: 'A few times a second the app measures the brightness of the game frame and smoothly adjusts the picture to the scene. Works with the «Auto» presets and with «Leave daytime alone».',
+  },
+  screenDaylight: {
+    ru: 'Днём на улице пресет плавно уходит, и картинка как в игре. В помещении и ночью возвращается.',
+    en: 'Outdoors in daylight the preset fades out and the picture is as in the game. Indoors and at night it comes back.',
+  },
+  screenInventory: {
+    ru: 'Пока в рейде открыт инвентарь, картинка не меняется: яркое окно инвентаря не затемняет рейд.',
+    en: 'While the inventory is open in a raid the picture stays as it is: the bright inventory window does not darken the raid.',
+  },
+  screenRate: {
+    ru: 'Как часто замерять кадр. Больше — быстрее реакция, меньше — меньше нагрузка. Обычно хватает 4.',
+    en: 'How often the frame is measured. More reacts faster, fewer costs less. 4 is usually enough.',
+  },
+  screenZone: {
+    ru: 'Какая часть кадра замеряется. Небо сверху и оружие снизу лучше не учитывать. Углы с HUD игры не учитываются всегда.',
+    en: 'Which part of the frame is measured. The sky at the top and the weapon at the bottom are best left out. The HUD corners of the game are never counted.',
+  },
+  screenHdr: {
+    ru: 'С HDR Windows не даёт менять гамму. Тогда пресет идёт через цветовые профили Windows. Их нужно установить один раз, с правами администратора.',
+    en: 'With HDR on, Windows does not let the gamma change. The preset then goes through Windows colour profiles. They are installed once, with administrator rights.',
+  },
+  screenObs: {
+    ru: 'Зрители видят игру без пресета. С этой настройкой тот же пресет ставится фильтром на источник в OBS.',
+    en: 'Viewers see the game without the preset. With this on, the same preset goes onto the OBS source as a filter.',
+  },
+  autoLift: {
+    ru: 'Насколько сильно можно поднимать самые тёмные места.',
+    en: 'How far the darkest places may be lifted.',
+  },
+  autoGamma: {
+    ru: 'Насколько можно осветлять средние тона в темноте.',
+    en: 'How far the mid-tones may be brightened in the dark.',
+  },
+  autoRolloff: {
+    ru: 'Насколько приглушать лампы, окна и небо, чтобы они не слепили.',
+    en: 'How much lamps, windows and the sky are toned down so they do not dazzle.',
+  },
+  autoContrast: {
+    ru: 'Сколько контраста сохранять, пока тени поднимаются.',
+    en: 'How much contrast is kept while the shadows rise.',
+  },
+  autoTarget: {
+    ru: 'До какой яркости поднимать тёмную часть кадра. Больше — светлее в темноте.',
+    en: 'How bright the dark part of the frame is brought up to. More is lighter in the dark.',
+  },
+  autoSpeed: {
+    ru: 'Как быстро картинка меняется: при свете — быстро, чтобы не слепило, в темноте — плавно.',
+    en: 'How fast the picture changes: quickly towards light so it does not dazzle, smoothly into the dark.',
+  },
   screenSaturation: {
     ru: 'Насколько сочные цвета, пока работает этот пресет. 50% — обычное значение драйвера.',
     en: 'How rich the colours are while this preset works. 50% is the driver\'s usual value.',

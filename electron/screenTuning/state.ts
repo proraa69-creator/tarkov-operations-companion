@@ -1,4 +1,5 @@
 import { BUILT_IN_PRESETS, cleanProfile, gammaRamp, weakerTables, type ScreenProfile, type ScreenTables } from '../../src/screen/screenCurve.js'
+import { cleanZone, DEFAULT_ZONE, type SceneZone } from '../../src/screen/sceneAdapt.js'
 
 /**
  * What «Настройка экрана» keeps (screen-tuning.json in the app's data folder): the player's own presets, the chosen one,
@@ -35,6 +36,38 @@ export interface ScreenTuningSettings {
    * или вниз»); [] — ours first, then the player's own. A preset not in it (new, or one of ours put back) goes at the end.
    */
   order: string[]
+  /** «Подстройка под сцену» (src/screen/sceneAdapt.ts, owner 03.12.2026). */
+  scene: SceneSettings
+  /**
+   * With HDR (or Windows' automatic colour management) on, the preset goes through Windows colour profiles made once for
+   * the monitor («Настроить HDR»), as Windows refuses a gamma ramp then (report 223). On by default; it works only once
+   * the profiles are made.
+   */
+  hdr: boolean
+}
+
+export interface SceneSettings {
+  /** «Не менять днём»: a bright daytime scene shows the game's own picture. */
+  daylightOff: boolean
+  /** «Пауза в инвентаре»: the picture stands still while the inventory is open in a raid. */
+  pauseInventory: boolean
+  /** The measured part of the screen (margins). */
+  zone: SceneZone
+  /** How many times a second the screen is measured, 1…8. */
+  rate: number
+}
+
+export const DEFAULT_SCENE: SceneSettings = { daylightOff: false, pauseInventory: true, zone: DEFAULT_ZONE, rate: 4 }
+
+export function cleanScene(value: unknown): SceneSettings {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const rate = Math.round(Number(raw.rate))
+  return {
+    daylightOff: raw.daylightOff === true,
+    pauseInventory: raw.pauseInventory !== false,
+    zone: cleanZone(raw.zone),
+    rate: Number.isFinite(rate) ? Math.min(8, Math.max(1, rate)) : DEFAULT_SCENE.rate,
+  }
 }
 
 export interface BuiltInChange {
@@ -43,7 +76,7 @@ export interface BuiltInChange {
   profile?: ScreenProfile
 }
 
-export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', builtIns: {}, order: [] }
+export const DEFAULT_SETTINGS: ScreenTuningSettings = { presets: [], activeId: 'builtin-daylight', enabled: false, autoOn: false, display: '', hotkey: '', cycleKey: '', builtIns: {}, order: [], scene: DEFAULT_SCENE, hdr: true }
 
 /** Modifiers and one key: «F8», «Ctrl+Shift+L», «Alt+Num5»… (what the page records, in Electron's accelerator spelling). */
 const HOTKEY = /^(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-9]|2[0-4])|[A-Z0-9]|num[0-9]|Insert|Delete|Home|End|PageUp|PageDown)$/
@@ -112,7 +145,7 @@ export function cleanSettings(value: unknown): ScreenTuningSettings {
   const cycleKey = key(raw.cycleKey) === hotkey ? '' : key(raw.cycleKey)
   const known = new Set([...BUILT_IN_PRESETS.map((preset) => preset.id), ...presets.map((preset) => preset.id)])
   const order = cleanOrder(raw.order, known)
-  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, builtIns, order }
+  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, builtIns, order, scene: cleanScene(raw.scene), hdr: raw.hdr !== false }
   const ids = new Set(allPresets(result).map((preset) => preset.id))
   const fallback = allPresets(result)[0]?.id ?? BUILT_IN_PRESETS[0]!.id
   result.activeId = typeof raw.activeId === 'string' && ids.has(raw.activeId) ? raw.activeId : ids.has(DEFAULT_SETTINGS.activeId) ? DEFAULT_SETTINGS.activeId : fallback

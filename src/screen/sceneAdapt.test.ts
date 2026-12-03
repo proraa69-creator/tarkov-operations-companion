@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest'
+import {
+  analyzeFrame, autoBankFraction, autoBankStep, autoFull, autoTarget, AUTO_BALANCED, BANK_COUNT, cleanAuto, cleanZone, curveTables,
+  daylightNow, DEFAULT_ZONE, evaluateCurve, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, type FrameStats,
+} from './sceneAdapt'
+import { BUILT_IN_PRESETS, cleanProfile, isNeutral, screenTables } from './screenCurve'
+
+/** A flat BGRA frame of one grey. */
+const flat = (value: number, width = 320, height = 180) => {
+  const pixels = new Uint8Array(width * height * 4)
+  for (let at = 0; at < pixels.length; at += 4) { pixels[at] = value; pixels[at + 1] = value; pixels[at + 2] = value; pixels[at + 3] = 255 }
+  return pixels
+}
+
+const stats = (patch: Partial<FrameStats>): FrameStats => ({ p01: 0.01, shadow: 0.04, median: 0.06, highlight: 0.12, p99: 0.2, mean: 0.07, count: 1000, ...patch })
+
+describe('scene adaptation (owner, 03.12.2026)', () => {
+  it('measures a frame inside its zone: the HUD corners and the margins are not counted', () => {
+    const width = 320, height = 180
+    const pixels = flat(10, width, height)
+    // a bright sky in the top 30 %: outside the default zone
+    for (let y = 0; y < height * 0.25; y += 1) for (let x = 0; x < width; x += 1) pixels.fill(250, (y * width + x) * 4, (y * width + x) * 4 + 3)
+    const found = analyzeFrame(pixels, width, height)!
+    expect(found.median).toBeCloseTo(10 / 255, 2)
+    expect(found.p99).toBeLessThan(0.1)
+    const whole = analyzeFrame(pixels, width, height, { top: 0, bottom: 0, left: 0, right: 0 })!
+    expect(whole.p99).toBeGreaterThan(0.9)
+  })
+
+  it('keeps the zone sensible: no side past 45 %, at least a fifth of the frame left', () => {
+    expect(cleanZone({ top: 0.9, bottom: 0.9 })).toEqual({ top: 0.4, bottom: 0.4, left: 0, right: 0 })
+    expect(cleanZone(null)).toEqual(DEFAULT_ZONE)
+  })
+
+  it('the curve keeps black black and white white, and never falls', () => {
+    const full = autoFull(AUTO_BALANCED)
+    expect(evaluateCurve(0, full)).toBeCloseTo(0, 2)
+    expect(evaluateCurve(1, full)).toBeLessThanOrEqual(1)
+    const table = curveTables(full).g
+    for (let index = 1; index < 256; index += 1) expect(table[index]!).toBeGreaterThanOrEqual(table[index - 1]!)
+    // the dark tones go up
+    expect(table[12]!).toBeGreaterThan(12 / 255 * 1.5)
+  })
+
+  it('a dark frame lifts the shadows, a bright one leaves them', () => {
+    const dark = autoTarget(stats({}), AUTO_BALANCED)
+    const bright = autoTarget(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), AUTO_BALANCED)
+    expect(dark.lift).toBeGreaterThan(0.5)
+    expect(bright.lift).toBeLessThan(0.05)
+    expect(bright.rolloff).toBeGreaterThan(dark.rolloff)
+  })
+
+  it('daylight has a gap so it does not flicker', () => {
+    expect(daylightNow(stats({ median: 0.2 }), false)).toBe(true)
+    expect(daylightNow(stats({ median: 0.15 }), true)).toBe(true)
+    expect(daylightNow(stats({ median: 0.1, shadow: 0.05 }), true)).toBe(false)
+  })
+
+  it('moves smoothly, and «Не менять днём» fades an ordinary preset out in daylight', () => {
+    const adapter = new SceneAdapter()
+    const options = { auto: null, daylightOff: true }
+    adapter.reset(options)
+    adapter.push(stats({ median: 0.3, shadow: 0.2 }), options)
+    expect(adapter.strengthTarget).toBe(0)
+    adapter.step(0.1, options)
+    expect(adapter.strength).toBeGreaterThan(0)
+    expect(adapter.strength).toBeLessThan(1)
+    for (let i = 0; i < 40; i += 1) adapter.step(0.1, options)
+    expect(adapter.strength).toBeLessThan(0.01)
+  })
+
+  it('a small change of the scene changes nothing (the dead band)', () => {
+    const adapter = new SceneAdapter()
+    const options = { auto: AUTO_BALANCED, daylightOff: false }
+    adapter.reset(options)
+    adapter.push(stats({}), options)
+    const target = adapter.target
+    adapter.push(stats({ shadow: 0.045 }), options)
+    expect(adapter.target).toBe(target)
+  })
+
+  it('sees the inventory: the lit tab along the top and no bottom bar of the menus', () => {
+    const width = 640, height = 360
+    const pixels = flat(20, width, height)
+    // one lit tab at the left of the top bar
+    for (let y = 0; y < height * 0.04; y += 1) for (let x = Math.round(width * 0.01); x < width * 0.08; x += 1) pixels.fill(220, (y * width + x) * 4, (y * width + x) * 4 + 3)
+    expect(inventoryOpen(pixels, width, height)).toBe(true)
+    expect(inventoryOpen(flat(20, width, height), width, height)).toBe(false)
+  })
+
+  it('the HDR bank goes from the game as it is to the preset in full', () => {
+    expect(isNeutralCurve(autoBankStep(AUTO_BALANCED, 0))).toBe(true)
+    expect(autoBankStep(AUTO_BALANCED, 35).lift).toBeCloseTo(autoFull(AUTO_BALANCED).lift, 5)
+    expect(autoBankStep(AUTO_BALANCED, BANK_COUNT - 1).night).toBeGreaterThan(0)
+    expect(autoBankFraction(NEUTRAL_CURVE, AUTO_BALANCED)).toBe(0)
+    expect(autoBankFraction(autoBankStep(AUTO_BALANCED, 20), AUTO_BALANCED) * (BANK_COUNT - 1)).toBeCloseTo(20, 0)
+  })
+
+  it('an «Авто» preset is a preset like the others: kept, cleaned, never neutral', () => {
+    const auto = BUILT_IN_PRESETS.find((preset) => preset.id === 'builtin-auto-balanced')!
+    expect(isNeutral(auto)).toBe(false)
+    expect(cleanProfile({ ...auto, auto: { ...auto.auto, lift: 500 } })!.auto!.lift).toBe(100)
+    expect(cleanAuto({})).toEqual(AUTO_BALANCED)
+    // with a bright frame it does almost nothing, with a dark one it lifts
+    const bright = screenTables(auto, stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 })).g
+    const dark = screenTables(auto, stats({})).g
+    expect(dark[10]!).toBeGreaterThan(bright[10]!)
+  })
+})

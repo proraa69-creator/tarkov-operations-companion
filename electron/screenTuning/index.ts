@@ -1,13 +1,19 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { readdir, readFile, stat, writeFile, rename } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { app, ipcMain, nativeImage, powerMonitor, shell } from 'electron'
-import { cleanProfile, isNeutral, screenTables, type ScreenProfile } from '../../src/screen/screenCurve.js'
+import { cleanProfile, isNeutral, screenTables, weakerTables, type ScreenProfile, type ScreenTables } from '../../src/screen/screenCurve.js'
+import { autoBankFraction, autoBankStep, BANK_COUNT, composeTables, curveDelta, SceneAdapter, type AdaptOptions, type CurveParams } from '../../src/screen/sceneAdapt.js'
 import { captureScreenRegion, foregroundDisplayMode, foregroundGame, isVirtualKeyDown, visibleGameRect, wasVirtualKeyPressed } from '../experimental/win32.js'
+import { bankFiles, bankName, bankReady, colorDisplays, colorFolder, currentDefault, presetBank, profilesAvailable, restoreDisplayProfile, setupScript, showStep, writeBank, type ColorDisplay } from './colorProfiles.js'
+import { startObs, stopObs, obsShow } from './obsSync.js'
+import { measure, type SceneJob, type SceneResult } from './sceneWorker.js'
+import { Worker } from 'node:worker_threads'
 import { screenshotsFolder } from '../experimental/positionTracker.js'
 import { displayAt, displayNames, gammaAvailable, readRamp, readVibrance, writeRamp, writeVibrance } from './display.js'
-import { activePreset, allPresets, backgroundFrameDue, presetShown, cleanSettings, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
+import { activePreset, allPresets, backgroundFrameDue, presetShown, cleanSettings, cleanScene, DEFAULT_SETTINGS, deletePreset, hotkeyKeys, nextPresetId, noteRaidResult, REFUSED_RETRY_MS, renamePreset, reorderPresets, restoreBuiltIns, revertBuiltIn, sameRamp, savePreset, writeStrongest, type RaidResult, type ScreenTuningSettings } from './state.js'
 import { defaultRun, elevatedRunner, FIRST_STEPS, optimize, OPTIMIZE_ITEM_IDS, optimizeOpenTarget, optimizeStatus, parseOptimizeBackup, revert, type OptimizeBackup, type OptimizeItemId } from './optimizer.js'
 import { readPcInfo, type PcInfo } from './pcInfo.js'
 import { followGameFront } from '../gamePriority.js'
@@ -32,13 +38,14 @@ const optimizeFile = () => join(app.getPath('userData'), 'pc-optimize-backup.jso
 let settings: ScreenTuningSettings = DEFAULT_SETTINGS
 let timer: NodeJS.Timeout | null = null
 let keyTimer: NodeJS.Timeout | null = null
+let sceneTimer: NodeJS.Timeout | null = null
 /** Each monitor's own ramp from before the app changed it. */
 const originals = new Map<string, Uint16Array | null>()
 /** The ramp the app last wrote to each monitor: a rewrite is skipped while the monitor still has it (report 227). */
 const written = new Map<string, Uint16Array>()
 let originalVibrance: number | null | undefined
 /** What is on the screen now. */
-let applied: { key: string; displays: string[]; strength: number; at: number } | null = null
+let applied: { key: string; displays: string[]; strength: number; at: number; vibrance: string } | null = null
 /**
  * The curve being edited on the page, live in the game in place of the chosen preset (owner, 27.10.2026: «в режиме
  * реального времени в игре прям должно меняться»), until the page lets go or it runs out.
@@ -95,15 +102,21 @@ function saveSettings() {
 
 function rememberOriginals() {
   const value = Object.fromEntries([...originals].filter(([, ramp]) => ramp).map(([name, ramp]) => [name, Array.from(ramp!)]))
+  // HDR monitors: their own colour profile, put back at the next start after a crash
+  const profiles = Object.fromEntries([...hdrShown].map(([name, state]) => [name, state.previous]))
   try {
-    if (Object.keys(value).length || originalVibrance != null) writeFileSync(restoreFile(), JSON.stringify({ ramps: value, vibrance: originalVibrance ?? null }))
+    if (Object.keys(value).length || originalVibrance != null || Object.keys(profiles).length) writeFileSync(restoreFile(), JSON.stringify({ ramps: value, vibrance: originalVibrance ?? null, profiles }))
   } catch { /* the next start just finds nothing to restore */ }
 }
 
 /** A ramp left on the screen by a copy that did not close properly. */
 function restoreLeftovers() {
-  const saved = readJson(restoreFile()) as { ramps?: Record<string, number[]>; vibrance?: number | null } | null
+  const saved = readJson(restoreFile()) as { ramps?: Record<string, number[]>; vibrance?: number | null; profiles?: Record<string, string | null> } | null
   if (!saved) return
+  for (const [name, previous] of Object.entries(saved.profiles ?? {})) {
+    const display = colorDisplays().find((entry) => entry.source.toUpperCase() === name.toUpperCase())
+    if (display) restoreDisplayProfile(display, typeof previous === 'string' ? previous : null)
+  }
   for (const [name, values] of Object.entries(saved.ramps ?? {})) {
     if (Array.isArray(values) && values.length === 768) writeRamp(name, Uint16Array.from(values))
   }
@@ -119,6 +132,7 @@ function restoreDisplay(name: string) {
 }
 
 function restoreAll() {
+  restoreHdr()
   for (const name of [...originals.keys()]) restoreDisplay(name)
   if (originalVibrance != null) writeVibrance(originalVibrance)
   originalVibrance = undefined
@@ -185,10 +199,10 @@ function wanted(now: number): { profile: ScreenProfile; displays: string[] } | n
   return { profile, displays: [settings.display || display] }
 }
 
-function apply(profile: ScreenProfile, displays: string[], now: number) {
-  const key = JSON.stringify([profile, displays])
+/** Writes `tables` (known by `key`) on these monitors' gamma ramps; `vibrance` is NVIDIA's (undefined: as it was). */
+function apply(key: string, tables: ScreenTables, vibrance: number | undefined, displays: string[], now: number) {
   if (applied?.key === key) {
-    // The same preset on the same monitors: written again only when the game (exclusive full screen) put its own ramp
+    // The same picture on the same monitors: written again only when the game (exclusive full screen) put its own ramp
     // back, and a refused one only now and then (state.ts REFUSED_RETRY_MS).
     if (now - applied.at < (applied.strength > 0 ? REWRITE_MS : REFUSED_RETRY_MS)) return
     if (applied.strength > 0 && displays.every((name) => sameRamp(written.get(name), readRamp(name)))) {
@@ -197,7 +211,6 @@ function apply(profile: ScreenProfile, displays: string[], now: number) {
     }
   }
   for (const name of [...originals.keys()]) if (!displays.includes(name)) restoreDisplay(name)
-  const tables = screenTables(profile)
   let strength = 1
   for (const name of displays) {
     if (!originals.has(name)) originals.set(name, readRamp(name))
@@ -207,16 +220,187 @@ function apply(profile: ScreenProfile, displays: string[], now: number) {
       return done
     }))
   }
-  const changed = !applied || applied.key !== key
-  if (changed && profile.vibrance !== undefined) {
+  const vibranceKey = JSON.stringify(vibrance ?? null)
+  const changed = !applied || applied.vibrance !== vibranceKey
+  if (changed && vibrance !== undefined) {
     if (originalVibrance === undefined) originalVibrance = readVibrance()
-    if (originalVibrance !== null) writeVibrance(profile.vibrance)
+    if (originalVibrance !== null) writeVibrance(vibrance)
   } else if (changed && originalVibrance != null) {
     writeVibrance(originalVibrance)
     originalVibrance = undefined
   }
-  if (changed) rememberOriginals()
-  applied = { key, displays, strength, at: now }
+  if (!applied || applied.key !== key) rememberOriginals()
+  applied = { key, displays, strength, at: now, vibrance: vibranceKey }
+}
+
+/**
+ * «Подстройка под сцену» (src/screen/sceneAdapt.ts): what the adapter follows for this preset, or null — the preset as it
+ * is, no copies of the screen (report 227: nothing is copied for a player who does not use it). While a curve is tuned,
+ * an «Авто» one still follows the scene, an ordinary one is shown as it is.
+ */
+function sceneOptions(profile: ScreenProfile): AdaptOptions | null {
+  const options: AdaptOptions = { auto: profile.auto ?? null, daylightOff: !editing && settings.scene.daylightOff }
+  return options.auto || options.daylightOff ? options : null
+}
+
+const adapter = new SceneAdapter()
+/** The preset and options the adapter follows now. */
+let adapterFor = ''
+let lastSampleAt = 0
+let lastStepAt = 0
+/** The inventory was open at the last look: the picture stands still. */
+let inventory = false
+/** How long the last small copy of the screen took, ms (shown on the page). */
+let sampleMs = 0
+/** The curve and strength last written, so a change smaller than a step is not written again. */
+let shownScene: { curve: CurveParams; strength: number; key: string } | null = null
+/** What wanted() gave at the last tick: the scene loop shows it between the ticks. */
+let current: { profile: ScreenProfile; displays: string[] } | null = null
+const SCENE_MS = 150
+
+/** The tables to show now, their key, and the share of the HDR bank (0…1). */
+function liveTables(profile: ScreenProfile, options: AdaptOptions | null) {
+  if (!options) return { tables: screenTables(profile), key: JSON.stringify(profile), fraction: 1 }
+  const followed = JSON.stringify([profile, options])
+  if (followed !== adapterFor) { adapter.reset(options); adapterFor = followed; shownScene = null; lastStepAt = Date.now() }
+  const curve = adapter.current, strength = adapter.strength
+  // changes smaller than this are not written (0.002 of the curve)
+  if (!shownScene || curveDelta(curve, shownScene.curve) >= 0.002 || Math.abs(strength - shownScene.strength) >= 0.004) {
+    shownScene = { curve: { ...curve }, strength, key: JSON.stringify([followed, Math.round(strength * 1000), Object.values(curve).map((value) => Math.round(value * 1000))]) }
+  }
+  const { curve: kept, strength: keptStrength } = shownScene
+  let tables = profile.auto ? composeTables(screenTables({ ...profile, auto: undefined }), kept) : screenTables(profile)
+  if (keptStrength < 0.999) tables = weakerTables(tables, keptStrength)
+  const fraction = (profile.auto ? autoBankFraction(kept, profile.auto) : 1) * keptStrength
+  return { tables, key: shownScene.key, fraction }
+}
+
+/** The colour mode of each monitor, read again every few seconds (QueryDisplayConfig). */
+let colorInfo: { at: number; list: ColorDisplay[] } = { at: 0, list: [] }
+const colorOf = (name: string) => {
+  if (Date.now() - colorInfo.at > 5000) colorInfo = { at: Date.now(), list: process.platform === 'win32' ? colorDisplays() : [] }
+  return colorInfo.list.find((display) => display.source.toUpperCase() === name.toUpperCase()) ?? null
+}
+
+/** The monitor goes through the HDR profiles: HDR or colour management on, the profiles made, the switch on. */
+function hdrRoute(name: string): ColorDisplay | null {
+  if (!settings.hdr || process.platform !== 'win32' || !profilesAvailable()) return null
+  const display = colorOf(name)
+  return display?.advancedColor && bankReady(display.source) ? display : null
+}
+
+/** Each HDR monitor's profile before ours, the step shown and the preset its bank holds. */
+const hdrShown = new Map<string, { display: ColorDisplay; previous: string | null; index: number; at: number; baked: string; bakedAt: number }>()
+
+/** The bank's steps for this preset: the game as it is … the preset in full (an «Авто» one: its curve's steps). */
+function bankSteps(profile: ScreenProfile): (index: number) => ScreenTables {
+  if (!profile.auto) return presetBank(screenTables(profile))
+  const base = screenTables({ ...profile, auto: undefined })
+  const auto = profile.auto
+  return (index) => composeTables(base, autoBankStep(auto, index))
+}
+
+/** Shows the preset on an HDR monitor at `fraction` of its bank; false when Windows refused. */
+function applyHdr(profile: ScreenProfile, display: ColorDisplay, fraction: number, now: number): boolean {
+  let state = hdrShown.get(display.source)
+  if (!state) {
+    state = { display, previous: currentDefault(display), index: -1, at: 0, baked: '', bakedAt: 0 }
+    hdrShown.set(display.source, state)
+    rememberOriginals()
+  }
+  // NVIDIA's vibrance works in HDR too; without it the profile's colour matrix gives the preset's saturation
+  const matrixVibrance = readVibrance() === null ? profile.vibrance : undefined
+  const bakeKey = JSON.stringify([profile, display.hdr, Math.round(display.sdrWhiteNits), matrixVibrance ?? null])
+  if (state.baked !== bakeKey && now - state.bakedAt >= 300) {
+    try {
+      writeBank(colorFolder(), display, bankSteps(profile), matrixVibrance)
+      state.baked = bakeKey
+      state.bakedAt = now
+      // Windows reads a profile again only when it is switched to: another step and back
+      if (state.index >= 0) { showStep(display, state.index ? state.index - 1 : 1); showStep(display, state.index) }
+    } catch {
+      return false
+    }
+  }
+  const raw = Math.min(1, Math.max(0, fraction)) * (BANK_COUNT - 1)
+  if (state.index >= 0 && (now - state.at < 50 || Math.abs(raw - state.index) < 0.78)) return true
+  const next = Math.round(raw)
+  if (next === state.index) return true
+  const done = showStep(display, next)
+  if (done) state.index = next
+  state.at = now
+  return done
+}
+
+function restoreHdr(source?: string) {
+  for (const [name, state] of [...hdrShown]) {
+    if (source && name !== source) continue
+    restoreDisplayProfile(state.display, state.previous)
+    hdrShown.delete(name)
+  }
+}
+
+/** The preset on its monitors now: HDR ones through the profiles, the others through the gamma ramp. */
+function show(profile: ScreenProfile, displays: string[], now: number) {
+  const options = sceneOptions(profile)
+  const live = liveTables(profile, options)
+  const hdr = displays.map((name) => [name, hdrRoute(name)] as const)
+  const ramps = hdr.filter(([, display]) => !display).map(([name]) => name)
+  for (const name of [...hdrShown.keys()]) if (!hdr.some(([, display]) => display?.source === name)) restoreHdr(name)
+  let hdrStrength = 1
+  for (const [, display] of hdr) if (display && !applyHdr(profile, display, live.fraction, now)) hdrStrength = 0
+  apply(live.key, live.tables, profile.vibrance, ramps, now)
+  if (applied && ramps.length < displays.length) applied.strength = ramps.length ? Math.min(applied.strength, hdrStrength) : hdrStrength
+  obsShow(live.key, live.tables, profile.vibrance)
+}
+
+/** One measurement waits for its answer before the next is asked. */
+let measuring = false
+let sceneWorker: Worker | null = null
+let workerAnswer: ((result: SceneResult) => void) | null = null
+
+/**
+ * The copy and its measuring run on a worker thread in the built app (sceneWorker.js next to this file, as the log parser's
+ * worker); the sources the tests run measure in place.
+ */
+function runMeasure(job: SceneJob): Promise<SceneResult> {
+  if (!import.meta.url.endsWith('.js')) return Promise.resolve(measure(job))
+  if (!sceneWorker) {
+    try {
+      sceneWorker = new Worker(new URL('./sceneWorker.js', import.meta.url))
+      sceneWorker.on('message', (result: SceneResult) => { const answer = workerAnswer; workerAnswer = null; answer?.(result) })
+      sceneWorker.on('error', () => { const answer = workerAnswer; workerAnswer = null; sceneWorker = null; answer?.({ stats: null, inventory: false, ms: 0 }) })
+    } catch {
+      return Promise.resolve(measure(job))
+    }
+  }
+  return new Promise((resolve) => {
+    workerAnswer = resolve
+    sceneWorker!.postMessage(job)
+  })
+}
+
+/** The scene loop: a small copy of the game's screen a few times a second, the curve a step nearer each tick. */
+function sceneTick() {
+  if (!current || !gameRect) return
+  const options = sceneOptions(current.profile)
+  if (!options) return
+  const now = Date.now()
+  if (!measuring && now - lastSampleAt >= 1000 / settings.scene.rate) {
+    lastSampleAt = now
+    const job: SceneJob = { rect: { ...gameRect }, zone: settings.scene.zone, pauseInventory: settings.scene.pauseInventory }
+    measuring = true
+    void runMeasure(job).then((result) => {
+      measuring = false
+      sampleMs = result.ms
+      inventory = result.inventory
+      const still = current && sceneOptions(current.profile)
+      if (result.stats && still) adapter.push(result.stats, still)
+    })
+  }
+  if (!inventory) adapter.step(Math.min(1, (now - lastStepAt) / 1000), options)
+  lastStepAt = now
+  show(current.profile, current.displays, now)
 }
 
 function tick() {
@@ -226,8 +410,9 @@ function tick() {
   followGameFront(gameInFront, undefined, appProcessIds)
   gameRect = visibleGameRect()
   const target = wanted(now)
-  if (target) apply(target.profile, target.displays, now)
-  else if (applied || originals.size) restoreAll()
+  current = target
+  if (target) show(target.profile, target.displays, now)
+  else if (applied || originals.size || hdrShown.size) { restoreAll(); obsShow(null, null) }
   // what the raid had, kept for the page once the app is in front (the curve being tuned does not count)
   raidResult = noteRaidResult(raidResult, target && !editing && applied ? { name: target.profile.name, strength: applied.strength } : null, now)
   // report 227: the whole game screen copied only for a player who uses this page, and for anyone else outside raids, rarely
@@ -295,7 +480,77 @@ function status() {
     on: presetOn(),
     keysOk: { ...keysOk },
     vibrance: readVibrance(),
+    scene: sceneStatus(),
+    hdr: hdrStatus(),
   }
+}
+
+/** What «Подстройка под сцену» sees now (for the page): null when the preset on the screen does not follow the scene. */
+function sceneStatus() {
+  const options = current ? sceneOptions(current.profile) : null
+  const stats = adapter.stats
+  if (!options || !stats) return null
+  return {
+    shadow: Math.round(stats.shadow * 1000) / 10, median: Math.round(stats.median * 1000) / 10, highlight: Math.round(stats.highlight * 1000) / 10,
+    strength: Math.round(adapter.strength * 100), daylight: adapter.daylight, inventory, sampleMs,
+  }
+}
+
+/** HDR on the monitor the preset goes on: the mode, and whether the profiles are made. */
+function hdrStatus() {
+  const name = settings.display || gameDisplay() || displayNames()[0] || ''
+  const display = name ? colorOf(name) : null
+  if (!display) return { mode: 'sdr' as const, ready: false, available: profilesAvailable(), display: name, using: false }
+  const ready = bankReady(display.source)
+  return { mode: display.hdr ? 'hdr' as const : display.advancedColor ? 'acm' as const : 'sdr' as const, ready, available: profilesAvailable(), display: display.source, using: hdrShown.has(display.source) }
+}
+
+/** The account the profiles are made for (the setup runs as administrator, maybe another account). */
+async function userSid() {
+  const text = await defaultRun(powershellExe(), ['-NoProfile', '-NonInteractive', '-Command', '[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value']).catch(() => '')
+  return /^S-1-[\d-]+$/.test(text.trim()) ? text.trim() : ''
+}
+
+/**
+ * «Настроить HDR»: the profiles of every monitor with HDR or colour management on are made by the app in a temporary
+ * folder, then copied into Windows' colour folder once, as administrator (Windows asks). After it the app switches them
+ * as the player's own account.
+ */
+async function setupHdr() {
+  colorInfo = { at: 0, list: [] }
+  const displays = colorDisplays().filter((display) => display.advancedColor)
+  if (!displays.length) throw new Error('HDR в Windows выключен: включите его в «Параметры → Дисплей», затем нажмите ещё раз.')
+  const sid = await userSid()
+  if (!sid) throw new Error('Не удалось узнать учётную запись Windows.')
+  const folder = join(tmpdir(), `raidos-hdr-${randomUUID()}`)
+  try {
+    const profile = activePreset(settings)
+    const files: string[] = []
+    for (const display of displays) {
+      writeBank(folder, display, bankSteps(profile), readVibrance() === null ? profile.vibrance : undefined)
+      for (let index = 0; index < BANK_COUNT; index += 1) files.push(bankName(display.source, index))
+    }
+    const result = await elevatedRunner(defaultRun)(setupScript(folder, files, sid))
+    if (!result?.done) throw new Error('Windows не дал прав администратора: профили не установлены.')
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+  colorInfo = { at: 0, list: [] }
+  tick()
+  return view()
+}
+
+/** «Убрать HDR-профили»: the monitors as they were, our files out of Windows' colour folder (as administrator). */
+async function removeHdr() {
+  restoreHdr()
+  for (const display of colorDisplays()) restoreDisplayProfile(display, null)
+  const files = bankFiles()
+  if (files.length) {
+    const result = await elevatedRunner(defaultRun)(setupScript('', files, '', true))
+    if (!result?.done) throw new Error('Windows не дал прав администратора: профили остались.')
+  }
+  tick()
+  return view()
 }
 
 function view() {
@@ -341,7 +596,9 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
     restoreLeftovers()
     timer = setInterval(tick, TICK_MS)
     keyTimer = setInterval(pollKeys, KEY_POLL_MS)
+    sceneTimer = setInterval(sceneTick, SCENE_MS)
   }
+  startObs()
 
   ipcMain.handle('screen:state', () => view())
   ipcMain.handle('screen:update', (_event, patch: unknown) => {
@@ -354,8 +611,12 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
       ...('display' in raw ? { display: String(raw.display ?? '') } : {}),
       ...('cycleKey' in raw ? { cycleKey: String(raw.cycleKey ?? '') } : {}),
       ...('hotkey' in raw ? { hotkey: String(raw.hotkey ?? '') } : {}),
+      ...('scene' in raw ? { scene: cleanScene({ ...settings.scene, ...(raw.scene && typeof raw.scene === 'object' ? raw.scene : {}) }) } : {}),
+      ...('hdr' in raw ? { hdr: raw.hdr === true } : {}),
     })
   })
+  ipcMain.handle('screen:hdr-setup', () => setupHdr())
+  ipcMain.handle('screen:hdr-remove', () => removeHdr())
   ipcMain.handle('screen:save-preset', (_event, preset: unknown) => {
     const result = savePreset(settings, preset, () => `own-${randomUUID()}`)
     editing = null
@@ -409,6 +670,11 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
 
 /** The app closes: the screen as it was. */
 export function stopScreenTuning() {
+  if (sceneTimer) clearInterval(sceneTimer)
+  sceneTimer = null
+  void sceneWorker?.terminate().catch(() => 0)
+  sceneWorker = null
+  stopObs()
   if (keyTimer) clearInterval(keyTimer)
   keyTimer = null
   if (timer) clearInterval(timer)
