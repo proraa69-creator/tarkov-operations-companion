@@ -13089,3 +13089,4 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Tests: src/screen + electron/screenTuning 157/157; full suite: the rest fail the same on clean release/production here (appUpdate.ownerExe tmp path, staleServer). Typecheck and eslint clean.
 - Owner test exe (TEST_BUILD) on the desktop: «Raid OS тест подстройка экрана.exe», starts.
 - Risks: HDR profiles not tried on a real HDR monitor (this PC has none); OBS not tried against a running OBS; a release needs playerNews/updateHistory rows.
+- Optimization (25a0c4a7): frame via DXGI duplication on the worker (~1 ms, 0.1 ms unchanged; GDI 10–20 ms), gamma written only on a visible change, scene loop 100 ms, a preset starts right at once, HDR bank written in parts. Test exe rebuilt on the desktop, starts.
