@@ -7,7 +7,7 @@ import { useTarkovData, useTarkovDataStatus } from '../data/DataProvider'
 import { useAppState } from '../state/AppState'
 import { ageText, formatPrice, timeAgo } from '../shared/format'
 import { FleaItemDetail } from '../components/FleaItemDetail'
-import { displayPrice, fleaRenewedAt } from '../domain/itemPrices'
+import { displayPrice, fleaRenewedAt, onlyOffFlea } from '../domain/itemPrices'
 import type { Item } from '../domain/types'
 import { buildKeyDoorIndex, isKeyItem } from '../data/keyDoors'
 import { KeyDoorsButton } from '../components/KeyDoorsButton'
@@ -81,6 +81,9 @@ export function FleaMarketPage() {
     if (tab === 'ammo' && caliber !== 'Все калибры' && item.caliber !== caliber) return false
     return matchesSearchQuery(query, item.name, item.shortName, uiText(item.name), uiText(item.shortName))
   }).map((item) => ({ item, best: displayPrice(item, state.raidMode), renewedAt: renewedAtOf(item) }))
+    // Banned from the flea with no offer there: not something to buy here (a player's report, 02.12.2026: «есть предметы которые
+    // просто так на барахолке не купишь, к примеру фигурка чвк за 6 престиж, деньги прапора на терминал»). Kept in «Избранное».
+    .filter(({ item, best }) => tab === 'favorites' || !onlyOffFlea(item, best))
     .sort((a, b) => tab === 'ammo' ? (b.item.penetration ?? 0) - (a.item.penetration ?? 0) : (b.best?.price ?? 0) - (a.best?.price ?? 0)), // eslint-disable-next-line react-hooks/exhaustive-deps -- renewedAtOf reads `live`, which `items` already follows
     [caliber, items, query, state.favoriteItemIds, state.raidMode, tab])
 
