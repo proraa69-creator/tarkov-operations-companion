@@ -13191,3 +13191,20 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   and dark rows over and under the lit tab; fixture of the owner's quick-slots frame. presetByKey turns off whenever the
   preset is the one on (HDR had no written ramp).
 - Tests 732/732, typecheck, eslint. Not pushed, not released, not verified in a raid.
+
+## 2026-12-04 — Release 0.6.0.364 (urgent, owner's word) — claude/release-364 → release/production 75f363bb
+
+- Owner: «выпускай обновление по готовности, не жди 13:00». Merged: claude/quest-photos-all, claude/report-288-290,
+  claude/site-intro-name-half, claude/site-seo, 93a5db69 (claude/intro-quality: flare zones card, the preset editor's sliders
+  scroll beside the picture), claude/tarkov-vision (screen presets, inventory, one «Авто», preset keys, no OBS, no scene block).
+- Also: «Борей» hand-overs counted once across a fork of routes in a row (storyItemNeeds); «Ревизия. Маяк» six photos back at
+  their places; «Найти квесты по экрану» on until «Готово» (owner: permanent for everyone).
+- playerNews: the owner's three lines (11 languages); updateHistory with reports 286, 287, 288, 290.
+- Gate: three red runs before green — the news test (NEWS[0] newer than the running version: package.json/lock/site
+  version had been left out of the release commit), then green run 47201028805. `systemctl start raidos-release.service`
+  21:11 UTC, version.json 0.6.0-364 at 21:23 UTC, /api/health 200.
+- Not in it (others' or waiting for a word): map-tips-style, containers-story, phone-raid-timer, email-proof,
+  owner-second-factor, overview-editor-lock, update-download-resume, admin-apps.
+- Support (player, PvP): quests restored on the server from the 02.12 backup's mirror (24.11 state) — quest_events with
+  times just after his reset and the mirror merged; before-state saved in /root/raidos-restore-*-20261204.json on the VPS.
+  Cause: a new PC on 04.12 while the old one had sent nothing since 24.11.
