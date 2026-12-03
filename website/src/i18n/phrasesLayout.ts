@@ -25,6 +25,8 @@ export const LAYOUT_PHRASES: ReadonlyArray<readonly [string, string]> = [
   // Page titles (App.tsx).
   ['Raid OS — приложение для Таркова (Escape from Tarkov): квесты, карты, цены', 'Raid OS — the Escape from Tarkov app: quests, maps, prices'],
   ['Скачать Raid OS для Windows — приложение для Таркова', 'Download Raid OS for Windows — the Escape from Tarkov app'],
+  ['Квесты Escape from Tarkov — трекер квестов Таркова | Raid OS', 'Escape from Tarkov quests — Tarkov quest tracker | Raid OS'],
+  ['Карты Таркова — интерактивные карты Escape from Tarkov | Raid OS', 'Tarkov maps — interactive Escape from Tarkov maps | Raid OS'],
   ['О нас — Raid OS', 'About — Raid OS'], ['Вход — Raid OS', 'Sign in — Raid OS'],
   ['Регистрация — Raid OS', 'Sign up — Raid OS'], ['Восстановление пароля — Raid OS', 'Password reset — Raid OS'], ['Личный кабинет — Raid OS', 'My account — Raid OS'], 
   ['Реквизиты и документы — Raid OS', 'Details and documents — Raid OS'], ['Публичная оферта — Raid OS', 'Public offer — Raid OS'],
@@ -36,6 +38,10 @@ export const LAYOUT_PHRASES: ReadonlyArray<readonly [string, string]> = [
     'Raid OS is an independent Escape from Tarkov (EFT) companion for Windows: quests from the game logs, maps with routes, your position on the map from screenshots, item prices in raid, the path to Kappa, Gunsmith, bosses and squads. PvP, PvE and Season kept apart.'],
   ['Скачайте Raid OS для Windows — приложение для Таркова (Escape from Tarkov): квесты, карты, позиция на карте, цены предметов в рейде и путь к Каппе. Установка не нужна, обновляется сам при запуске.',
     'Download Raid OS for Windows, the Escape from Tarkov companion: quests, maps, your position on the map, item prices in raid and the path to Kappa. No installation needed; it updates itself at launch.'],
+  ['Квесты Таркова (Escape from Tarkov) в Raid OS: прогресс заданий обновляется сам, точки квестов на карте, план рейда, путь к Каппе и «Оружейник». PvP, PvE и Сезон — отдельно.',
+    'Tarkov (Escape from Tarkov) quests in Raid OS: quest progress updates by itself, quest points on the map, a raid plan, the path to Kappa and Gunsmith. PvP, PvE and Season kept apart.'],
+  ['Карты Таркова (Escape from Tarkov) в Raid OS: Таможня, Лес, Развязка, Берег, Резерв, Маяк, Улицы Таркова, Завод, Лаборатория и другие — по этажам, с выходами, точками квестов и вашей позицией.',
+    'Tarkov (Escape from Tarkov) maps in Raid OS: Customs, Woods, Interchange, Shoreline, Reserve, Lighthouse, Streets of Tarkov, Factory, The Lab and more, floor by floor, with exits, quest points and your position.'],
   ['Raid OS сделан игроками Escape from Tarkov для игроков: наша миссия, честная игра и как с нами связаться.',
     'Raid OS is made by Escape from Tarkov players for players: our mission, fair play and how to reach us.'],
 ]

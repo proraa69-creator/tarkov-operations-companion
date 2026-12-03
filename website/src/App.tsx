@@ -7,6 +7,7 @@ import { AdminPage } from './pages/AdminPage'
 import { AppLoginPage } from './pages/AppLoginPage'
 import { CabinetPage } from './pages/CabinetPage'
 import { DownloadPage } from './pages/DownloadPage'
+import { MapsPage, QuestsPage } from './pages/GuidePages'
 import { HomePage } from './pages/HomePage'
 import { AppPrivacyPage, LegalPage, PrivacyPage } from './pages/LegalPage'
 import { SupportPage } from './pages/SupportPage'
@@ -41,6 +42,8 @@ export function App() {
       <Route path="support" element={<SupportPage />} />
       <Route element={<SiteLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="quests" element={<QuestsPage />} />
+        <Route path="maps" element={<MapsPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="download" element={<DownloadPage />} />
         <Route path="login" element={<LoginPage />} />

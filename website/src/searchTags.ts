@@ -12,11 +12,13 @@ const SITE = 'https://raidos.app'
 export const DESCRIPTIONS: Record<string, string> = {
   '/': 'Raid OS — независимое приложение для Таркова (Escape from Tarkov, EFT) на Windows: квесты из логов игры, карты с маршрутом, позиция на карте по скриншоту, цены предметов в рейде, путь к Каппе, «Оружейник», боссы и отряд. PvP, PvE и Сезон — отдельно.',
   '/download': 'Скачайте Raid OS для Windows — приложение для Таркова (Escape from Tarkov): квесты, карты, позиция на карте, цены предметов в рейде и путь к Каппе. Установка не нужна, обновляется сам при запуске.',
+  '/quests': 'Квесты Таркова (Escape from Tarkov) в Raid OS: прогресс заданий обновляется сам, точки квестов на карте, план рейда, путь к Каппе и «Оружейник». PvP, PvE и Сезон — отдельно.',
+  '/maps': 'Карты Таркова (Escape from Tarkov) в Raid OS: Таможня, Лес, Развязка, Берег, Резерв, Маяк, Улицы Таркова, Завод, Лаборатория и другие — по этажам, с выходами, точками квестов и вашей позицией.',
   '/about': 'Raid OS сделан игроками Escape from Tarkov для игроков: наша миссия, честная игра и как с нами связаться.',
 }
 
 /** Open to search engines; accounts, admin, invitations and unknown addresses are not (also public/robots.txt). */
-const INDEXED = new Set(['/', '/download', '/about', '/legal', ...LEGAL_DOCUMENTS.map((document) => `/legal/${document.slug}`)])
+const INDEXED = new Set(['/', '/download', '/quests', '/maps', '/about', '/legal', ...LEGAL_DOCUMENTS.map((document) => `/legal/${document.slug}`)])
 /** Pages with an English version, each language at its own address (the documents are in Russian only). */
 const BILINGUAL = new Set(Object.keys(DESCRIPTIONS))
 
@@ -29,7 +31,7 @@ function headTag(selector: string, create: () => HTMLElement, attributes: Record
 }
 
 /** Every site language has its own address for search engines (`?lang=de` …, src/i18n/index.ts addressLocale). */
-const HREFLANGS = ['ru', 'en', 'de', 'ja', 'zh', 'pl', 'es', 'pt', 'fr', 'ko', 'tr']
+export const HREFLANGS = ['ru', 'en', 'de', 'ja', 'zh', 'pl', 'es', 'pt', 'fr', 'ko', 'tr']
 
 export function updateSearchTags(pathname: string, search = window.location.search) {
   const indexed = INDEXED.has(pathname)
