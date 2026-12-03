@@ -22,6 +22,8 @@ const ZONES: Record<string, [number, number]> = {
 const PHOTO_ZONE: Record<string, string> = {
   b5951639ee801fe8: 'qlight_mark_vech1', '9dc2cf810c6c240c': 'qlight_mark_vech2', eaa4b08a83b3af47: 'qlight_mark_vech6',
   '8bc9e81e9f245f7c': 'qlight_mark_vech3', '37bd9007373f176d': 'qlight_mark_vech4', f3d63cbfcaf028d6: 'qlight_mark_vech5',
+  // our frames of the first BRDM and the first Stryker, matched to their guide photos (02.12.2026)
+  '702d4475497dd1ff': 'qlight_mark_vech1', '6d4e49a2fc5618a7': 'qlight_mark_vech3',
 }
 
 const quest = (guide as unknown as { quests: Record<string, { photos: Array<{ id: string; objectiveId?: string }> }> }).quests[QUEST]!

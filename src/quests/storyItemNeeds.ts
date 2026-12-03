@@ -31,24 +31,35 @@ export function storyHandovers(chapterId: string): StageItem[] {
   const data = STORY_GUIDE_DATA.find((chapter) => chapter.id === chapterId)
   if (!data) return []
   const out: StageItem[] = []
-  const routed = new Map<number, Map<string, Map<string, StoryGuideItem>>>()
+  // The routes of a fork: a run of stages one after another that all belong to a route (a stage for everyone ends it).
+  // Since report 290 the routes of «Борей» go one after the other (7, 8–9, 10–12), not side by side on one stage.
+  type Fork = Map<string, Map<string, StageItem>>
+  const forks: Fork[] = []
+  let fork: Fork | null = null
+  let lastStage = -Infinity
   for (const objective of data.objectives) {
     if (objective.stage == null || objective.optional) continue
+    if (!objective.branch) { if (objective.stage !== lastStage) fork = null }
+    else {
+      if (!fork) { fork = new Map(); forks.push(fork) }
+      if (!fork.has(objective.branch)) fork.set(objective.branch, new Map())
+    }
+    lastStage = objective.stage
     for (const item of objective.items ?? []) {
       if (item.role !== 'handover' || item.optional || !item.id || MONEY.has(item.id)) continue
-      if (!objective.branch) { out.push({ stage: objective.stage, item }); continue }
-      const branches = routed.get(objective.stage) ?? new Map<string, Map<string, StoryGuideItem>>()
-      const items = branches.get(objective.branch) ?? new Map<string, StoryGuideItem>()
-      items.set(item.id, item)
-      branches.set(objective.branch, items)
-      routed.set(objective.stage, branches)
+      if (!objective.branch || !fork) { out.push({ stage: objective.stage, item }); continue }
+      const items = fork.get(objective.branch)!
+      if (!items.has(item.id)) items.set(item.id, { stage: objective.stage, item })
     }
   }
-  // The routes of a stage: an item in every one of them (at least two) is needed whatever the route.
-  for (const [stage, branches] of routed) {
-    if (branches.size < 2) continue
-    const all = [...branches.values()]
-    for (const [id, item] of all[0]!) if (all.every((items) => items.has(id))) out.push({ stage, item })
+  // An item on every route of a fork (at least two) is needed whatever the route: once, at its first stage.
+  for (const routes of forks) {
+    if (routes.size < 2) continue
+    const all = [...routes.values()]
+    for (const [id, first] of all[0]!) {
+      if (!all.every((items) => items.has(id))) continue
+      out.push({ stage: Math.min(...all.map((items) => items.get(id)!.stage)), item: first.item })
+    }
   }
   return out.sort((a, b) => a.stage - b.stage)
 }

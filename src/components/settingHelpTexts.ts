@@ -253,22 +253,6 @@ export const SETTING_HELP = {
     en: 'Adds NVIDIA digital vibrance to the preset: colours are richer while the preset works. Then the driver goes back to its own value.',
   },
   // «Подстройка под сцену», HDR, OBS (owner, 03.12.2026)
-  screenScene: {
-    ru: 'Несколько раз в секунду приложение замеряет яркость кадра игры и плавно меняет картинку под сцену. Работает с пресетами «Авто» и с «Не менять днём».',
-    en: "A few times a second the app measures the game frame's brightness and smoothly fits the picture to the scene. Works with «Auto» presets and «Leave daytime alone».",
-  },
-  screenDaylight: {
-    ru: 'Днём на улице пресет плавно уходит, и картинка как в игре. В помещении и ночью возвращается.',
-    en: 'Outdoors in daylight the preset fades out and the picture is as in the game. Indoors and at night it comes back.',
-  },
-  screenInventory: {
-    ru: 'Пока в рейде открыт инвентарь, пресет выключен. Закрыли — снова включён.',
-    en: 'While the inventory is open in a raid the preset is off. Close it and the preset is back on.',
-  },
-  screenRate: {
-    ru: 'Как часто замерять кадр. Больше — быстрее реакция, меньше — меньше нагрузка. Обычно хватает 4.',
-    en: 'How often the frame is measured. More reacts faster, fewer costs less. 4 is usually enough.',
-  },
   screenHdr: {
     ru: 'С HDR Windows не даёт менять гамму. Тогда пресет идёт через цветовые профили Windows. Их нужно установить один раз, с правами администратора.',
     en: 'With HDR on, Windows does not let the gamma change. The preset then goes through Windows colour profiles. They are installed once, with administrator rights.',
