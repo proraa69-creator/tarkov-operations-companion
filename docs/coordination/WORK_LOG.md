@@ -13081,3 +13081,11 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   «Есть в схроне» под названием, «Бартер» значком у цены; серая рамка иконок обрезана (object-view-box 2.5 %, как «Сбор
   на рейд»); в «Ключах в схроне» ключи без нужных квестов — блоком «Больше не нужны» с «Больше не нужен для квеста».
   Тесты QuestKeysPage 25/25, quests + i18n + история 297/297; снято в браузере на 1250 и 390 px.
+
+## 2026-12-03: Claude, «Настройка экрана»: подстройка под сцену, авто-пресеты, HDR, OBS
+
+- Branch `claude/tarkov-vision` (from release/production 3a64fcdd), commit 703fab1e and the log entry; not pushed, not released.
+- Files: `src/screen/{sceneAdapt,ScenePanel,ObsPanel,BeforeAfter,ScreenTuningPage,screenCurve,screenApi}.ts(x)`, `electron/screenTuning/{index,state,colorProfiles,mhc2,obs,obsSync,sceneWorker}.ts`, `electron/experimental/win32.ts` (captureScreenSample), `electron/preload.{ts,cjs}`, help texts, English and 9 locale files.
+- Tests: src/screen + electron/screenTuning 157/157; full suite: the rest fail the same on clean release/production here (appUpdate.ownerExe tmp path, staleServer). Typecheck and eslint clean.
+- Owner test exe (TEST_BUILD) on the desktop: «Raid OS тест подстройка экрана.exe», starts.
+- Risks: HDR profiles not tried on a real HDR monitor (this PC has none); OBS not tried against a running OBS; a release needs playerNews/updateHistory rows.
