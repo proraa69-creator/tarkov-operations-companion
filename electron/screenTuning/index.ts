@@ -277,6 +277,9 @@ let lastSampleAt = 0
 let lastStepAt = 0
 /** The inventory was open at the last look: the picture stands still. */
 let inventory = false
+/** Looks in a row that saw the inventory otherwise than `inventory`; INVENTORY_LOOKS of them turn it. */
+let inventoryVotes = 0
+const INVENTORY_LOOKS = 2
 /** How long the last small copy of the screen took, ms (shown on the page). */
 let sampleMs = 0
 /** The curve and strength last written, so a change smaller than a step is not written again. */
@@ -430,10 +433,14 @@ function noteMeasure(result: SceneResult) {
   measuring = false
   if (result.same) return
   sampleMs = result.ms
-  const was = inventory
-  inventory = result.inventory
-  // the inventory opened or closed: the screen follows at once, not at the next tick
-  if (was !== inventory) safely(tick)
+  // the inventory opened or closed: two looks in a row (50 ms) say so, then the screen follows at once; one odd frame
+  // (a window fading, a flash) does not turn the preset off and on (a player, 04.12.2026: «экран то темнеет, то светлеет»)
+  if (result.inventory === inventory) inventoryVotes = 0
+  else if (++inventoryVotes >= INVENTORY_LOOKS) {
+    inventoryVotes = 0
+    inventory = result.inventory
+    safely(tick)
+  }
   if (result.stats) warmStats = { stats: result.stats, at: Date.now() }
 }
 
@@ -499,6 +506,7 @@ function sceneTick() {
   if (measuring && now - measuringSince > 3000) measuring = false
   if (!gameRect || !gameInFront) {
     inventory = false
+    inventoryVotes = 0
     return
   }
   const options = current ? sceneOptions(current.profile) : null
