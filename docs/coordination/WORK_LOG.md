@@ -13191,3 +13191,12 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   and dark rows over and under the lit tab; fixture of the owner's quick-slots frame. presetByKey turns off whenever the
   preset is the one on (HDR had no written ramp).
 - Tests 732/732, typecheck, eslint. Not pushed, not released, not verified in a raid.
+
+## 2026-12-04 — report 285: «Ключ от операционной» on Lighthouse (Claude)
+
+- Commits: 29597f26 (spot + photo), ad8a993c (release 0.6.0.365, updateHistory `reports: [285]`), pushed to `release/production`
+  at ~10:00 Bangkok for the 13:00 window (owner: «Да, в выпуск»).
+- Files: `src/data/extraKeySpots.ts`, `src/assets/key-spots/lighthouse-operating-room-key.webp`, version files, `src/data/updateHistory.json`.
+- Spot x 53.52, y 5.78, z -643.03 (SPT looseLoot spot 1.6 m ahead of the screenshot's camera). No player news row (data only).
+- Tests: src/data, src/maps, src/news, updateHistory green; typecheck green; appVersion fails locally only (E:\E:\ path), as for 364.
+- Not verified: the point in the running app; the GitHub gate of ad8a993c.
