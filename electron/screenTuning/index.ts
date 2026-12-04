@@ -280,6 +280,22 @@ let inventory = false
 /** Looks in a row that saw the inventory otherwise than `inventory`; INVENTORY_LOOKS of them turn it. */
 let inventoryVotes = 0
 const INVENTORY_LOOKS = 2
+const INVENTORY_CLOSED_LOOKS = 10
+/** The preset's turns off and on by the inventory, for the start log: a few a minute at most, the count of the rest. */
+let inventoryTurns: number[] = []
+let frontTurns: number[] = []
+function noteFront(inFront: boolean) {
+  const now = Date.now()
+  frontTurns = frontTurns.filter((at) => now - at < 60_000)
+  frontTurns.push(now)
+  if (frontTurns.length <= 6) screenLog(`game ${inFront ? 'in front: preset on' : 'not in front: preset off'} (${frontTurns.length} in a minute)`)
+}
+function noteInventory(open: boolean) {
+  const now = Date.now()
+  inventoryTurns = inventoryTurns.filter((at) => now - at < 60_000)
+  inventoryTurns.push(now)
+  if (inventoryTurns.length <= 6) screenLog(`inventory ${open ? 'open: preset off' : 'closed: preset on'} (${inventoryTurns.length} in a minute)`)
+}
 /** How long the last small copy of the screen took, ms (shown on the page). */
 let sampleMs = 0
 /** The curve and strength last written, so a change smaller than a step is not written again. */
@@ -433,12 +449,14 @@ function noteMeasure(result: SceneResult) {
   measuring = false
   if (result.same) return
   sampleMs = result.ms
-  // the inventory opened or closed: two looks in a row (50 ms) say so, then the screen follows at once; one odd frame
-  // (a window fading, a flash) does not turn the preset off and on (a player, 04.12.2026: «экран то темнеет, то светлеет»)
+  // the inventory opened: two looks in a row (50 ms) say so, then the screen follows at once; closed: a quarter of a second
+  // without it. One odd frame (a window fading, a flash), or a look that misses the open inventory, does not turn the
+  // preset off and on (a player, 04.12.2026, «Ночь 1»: «экран то темнеет, то светлеет»)
   if (result.inventory === inventory) inventoryVotes = 0
-  else if (++inventoryVotes >= INVENTORY_LOOKS) {
+  else if (++inventoryVotes >= (inventory ? INVENTORY_CLOSED_LOOKS : INVENTORY_LOOKS)) {
     inventoryVotes = 0
     inventory = result.inventory
+    noteInventory(inventory)
     safely(tick)
   }
   if (result.stats) warmStats = { stats: result.stats, at: Date.now() }
@@ -545,7 +563,10 @@ let lastErrorAt = 0
 
 function tick() {
   const now = Date.now()
+  const wasInFront = gameInFront
   gameInFront = foregroundGame() !== null
+  // the game left the front (another window, an overlay): the preset goes off; noted, so a blinking screen can be told
+  if (wasInFront !== gameInFront && settings.enabled) noteFront(gameInFront)
   // The app runs below normal priority while the game is in front (electron/gamePriority.ts): all of its processes.
   followGameFront(gameInFront, undefined, appProcessIds)
   gameRect = visibleGameRect()
