@@ -64,16 +64,3 @@ describe('HDR profiles (owner, 03.12.2026)', () => {
     expect(setupScript('', ['a.icm'], '', true)).toContain('Remove-Item')
   })
 })
-
-describe('the screen guard (owner, 03.12.2026)', () => {
-  it('waits for the app, then puts back the ramps and vibrance the file holds, by the monitor\'s number', async () => {
-    const { guardScript } = await import('./guard')
-    const script = guardScript(4242, String.raw`C:\Users\Игрок\it's\screen-tuning-restore.json`)
-    expect(script).toContain('GetProcessById(4242)')
-    expect(script).toContain('WaitForExit()')
-    expect(script).toContain(String.raw`'C:\Users\Игрок\it''s\screen-tuning-restore.json'`)
-    // Windows PowerShell 5.1 loses the backslashes of «\\.\DISPLAY1» in the file's keys: the name is made again
-    expect(script).toContain(String.raw`'\\.\DISPLAY' + $Matches[1]`)
-    expect(script).toContain('[RaidOsScreenGuard]::Vibrance')
-  })
-})

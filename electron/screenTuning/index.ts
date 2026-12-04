@@ -10,7 +10,6 @@ import { autoBankFraction, autoBankStep, BANK_COUNT, composeTables, SceneAdapter
 import { captureScreenRegion, foregroundDisplayMode, foregroundGame, isVirtualKeyDown, visibleGameRect, wasVirtualKeyPressed } from '../experimental/win32.js'
 import { bankFiles, bankName, bankReady, colorDisplays, colorFolder, currentDefault, presetBank, profilesAvailable, restoreDisplayProfile, setupScript, showStep, writeBank, type ColorDisplay } from './colorProfiles.js'
 import { measure, type SceneJob, type SceneResult } from './sceneWorker.js'
-import { ensureGuard } from './guard.js'
 import { appendStartLog } from '../startLog.js'
 import { screenshotsFolder } from '../experimental/positionTracker.js'
 import { displayAt, displayNames, gammaAvailable, readRamp, readVibrance, writeRamp, writeVibrance } from './display.js'
@@ -107,9 +106,9 @@ function rememberOriginals() {
   const profiles = Object.fromEntries([...hdrShown].map(([name, state]) => [name, state.previous]))
   try {
     if (Object.keys(value).length || originalVibrance != null || Object.keys(profiles).length) {
+      // a crash: the screen is put back at the next start (restoreLeftovers). No hidden PowerShell waits for the crash any more:
+      // antiviruses took it for a trojan and ended it, the app with it, as a preset was switched on (a player, 04.12.2026)
       writeFileSync(restoreFile(), JSON.stringify({ ramps: value, vibrance: originalVibrance ?? null, profiles }))
-      // a crash puts the screen back at once (guard.ts), not only at the next start
-      if (process.platform === 'win32') ensureGuard(powershellExe(), restoreFile())
     }
   } catch { /* the next start just finds nothing to restore */ }
 }
