@@ -13200,3 +13200,14 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Spot x 53.52, y 5.78, z -643.03 (SPT looseLoot spot 1.6 m ahead of the screenshot's camera). No player news row (data only).
 - Tests: src/data, src/maps, src/news, updateHistory green; typecheck green; appVersion fails locally only (E:\E:\ path), as for 364.
 - Not verified: the point in the running app; the GitHub gate of ad8a993c.
+
+## 2026-12-04 — release 0.6.0.366: screen presets, reports 296 and 297 (Claude)
+
+- Published at once on the owner's word («Выпускай обновление с новостями»): release/production 538f67c9, version.json 0.6.0-366.
+- Screen: «Авто» reads the median of the last five looks (025381c7); the inventory turns the preset off after two looks and
+  back after ten (ffdad6dd), each turn and each loss of the game's front written to the start log. A player on «Ночь 1»
+  saw the screen darken and lighten; the cause is not confirmed (no data from that PC).
+- Report 296: exit cards «Где включить», lever cards list their exits with floors (src/maps/PowerLink.tsx, powerSwitches exitIds).
+- Report 297: raid needs take the objectives past the quest's own transit (raidMapsByTransit).
+- Player news: three rows in 11 languages. The gate's TradingPage age test was flaky (1 vs 2 minutes): now accepts either.
+- Not verified in the game: the presets, the transit quest needs.
