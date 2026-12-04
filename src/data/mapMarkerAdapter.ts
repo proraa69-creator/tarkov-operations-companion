@@ -18,7 +18,7 @@ import { BATTLE_PASS_DOCUMENT_ITEM_IDS, BATTLE_PASS_DOCUMENT_KINDS, BATTLE_PASS_
 import { heightRange, markerFloor, markerPosition, outlineToLatLng, pointHeight } from './mapProjection'
 import { resolveSupplementArea, supplementBossesFor, supplementChanceText, type LiveBossZone } from './bossSpawnSupplement'
 import { adaptMapTransits, questTransitPoints, questTransitTexts } from './questTransits'
-import { POWER_SWITCHES } from './powerSwitches'
+import { POWER_SWITCHES, powerSwitchesOfExit } from './powerSwitches'
 import { minesRemoved } from './removedMines'
 import { SCAV_TWIN_SUFFIX } from '../domain/mapLayers'
 
@@ -164,6 +164,8 @@ function adaptExtracts(map: GameMap, rawMap: JsonRecord, items: Map<string, Item
     const place = pmcOfSamePlace ?? extract
     const base = baseMarker(map, `extract-${text(place.id, String(index))}`, place.position, place.outline, place.top, place.bottom)
     if (!base) return []
+    // the levers that turn it on, drawn on the map: the exit's card shows where they are (report 296)
+    const levers = powerSwitchesOfExit(text(extract.id), [...strings(extract.switches), text(extract.switch)]).map((id) => `${map.id}-switch-${id}`)
     const mark = (faction: 'pmc' | 'scav' | 'coop', scavTwin: boolean): MapMarker => {
       const factionLabel = faction === 'pmc' ? 'Выход ЧВК' : faction === 'scav' ? 'Выход Диких' : 'Совместный выход'
       return {
@@ -176,7 +178,8 @@ function adaptExtracts(map: GameMap, rawMap: JsonRecord, items: Map<string, Item
         title: localizeMapCopy(text(extract.name, factionLabel)),
         description: extractDescription(faction, extract, items),
         meta: factionLabel,
-        requiresPower: strings(extract.switches).length > 0 || Boolean(text(extract.switch)),
+        requiresPower: strings(extract.switches).length > 0 || Boolean(text(extract.switch)) || levers.length > 0,
+        ...(levers.length ? { powerSwitchIds: levers } : {}),
         requiresCoop: faction === 'coop',
         source: 'json.tarkov.dev/maps',
       }
