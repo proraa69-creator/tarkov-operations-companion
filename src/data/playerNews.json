@@ -1,5 +1,53 @@
 [
   {
+    "version": "0.6.0.366",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "improved",
+        "ru": "Оптимизировали работу пресетов экрана: картинка не мигает",
+        "en": "Optimized the screen presets: the picture no longer blinks",
+        "de": "Bildschirm-Voreinstellungen optimiert: das Bild flackert nicht mehr",
+        "ja": "画面プリセットを最適化：画面がちらつかなくなりました",
+        "zh": "优化了屏幕预设：画面不再闪烁",
+        "pl": "Zoptymalizowaliśmy presety ekranu: obraz już nie miga",
+        "es": "Optimizamos los preajustes de pantalla: la imagen ya no parpadea",
+        "pt": "Otimizamos as predefinições de tela: a imagem não pisca mais",
+        "fr": "Préréglages d’écran optimisés : l’image ne clignote plus",
+        "ko": "화면 프리셋 최적화: 화면이 더 이상 깜박이지 않습니다",
+        "tr": "Ekran ön ayarları iyileştirildi: görüntü artık yanıp sönmüyor"
+      },
+      {
+        "kind": "added",
+        "ru": "Карты: у выхода видно, где рубильник, который его включает, и на каком он этаже",
+        "en": "Maps: an extract shows where the switch that turns it on is, and on which floor",
+        "de": "Karten: ein Ausgang zeigt, wo der Schalter ist, der ihn einschaltet, und auf welcher Etage",
+        "ja": "マップ：脱出地点を起動するスイッチの場所と階が表示されます",
+        "zh": "地图：出口会显示开启它的开关在哪里、在哪一层",
+        "pl": "Mapy: przy wyjściu widać, gdzie jest przełącznik, który je włącza, i na którym piętrze",
+        "es": "Mapas: la salida muestra dónde está el interruptor que la activa y en qué planta",
+        "pt": "Mapas: a saída mostra onde fica o interruptor que a ativa e em que andar",
+        "fr": "Cartes : une sortie indique où se trouve l’interrupteur qui l’active, et à quel étage",
+        "ko": "지도: 탈출구를 켜는 스위치의 위치와 층이 표시됩니다",
+        "tr": "Haritalar: çıkışı açan şalterin yeri ve hangi katta olduğu görünür"
+      },
+      {
+        "kind": "improved",
+        "ru": "Квесты с переходом между картами: в требованиях рейда сразу всё для обеих карт",
+        "en": "Quests with a transit between maps: the raid requirements list everything for both maps at once",
+        "de": "Aufgaben mit Übergang zwischen Karten: die Raid-Anforderungen zeigen alles für beide Karten auf einmal",
+        "ja": "マップ間の移動があるタスク：レイドの必要品に両方のマップ分がまとめて表示されます",
+        "zh": "需要跨地图转移的任务：突袭需求会一次列出两张地图所需的全部物品",
+        "pl": "Zadania z przejściem między mapami: wymagania rajdu od razu obejmują obie mapy",
+        "es": "Misiones con tránsito entre mapas: los requisitos de la incursión muestran todo para ambos mapas a la vez",
+        "pt": "Missões com transição entre mapas: os requisitos da incursão mostram tudo para os dois mapas de uma vez",
+        "fr": "Quêtes avec transit entre cartes : les besoins du raid listent tout pour les deux cartes à la fois",
+        "ko": "맵 간 이동이 있는 퀘스트: 레이드 준비물에 두 맵에 필요한 것이 한 번에 표시됩니다",
+        "tr": "Haritalar arası geçişli görevler: baskın gereksinimlerinde iki harita için her şey birlikte görünür"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.364",
     "date": "2026-12-03",
     "items": [
