@@ -8520,5 +8520,11 @@
 "The darkest night and rooms": "En karanlık gece ve iç mekânlar",
 "Day: slightly livelier colours": "Gündüz: biraz daha canlı renkler",
 "Day: saturated": "Gündüz: doygun",
-"Day: lighter shadows and rooms": "Gündüz: daha aydınlık gölgeler ve odalar"
+"Day: lighter shadows and rooms": "Gündüz: daha aydınlık gölgeler ve odalar",
+"Turned on by a switch": "Bir şalterle açılır",
+"Where to turn on": "Nerede açılır",
+"The exit and the switch are on different floors": "Çıkış ve şalter farklı katlarda",
+"Turns on the exits": "Çıkışları açar",
+"Turns on the exit": "Çıkışı açar",
+"To the exit": "Çıkışa git"
 }

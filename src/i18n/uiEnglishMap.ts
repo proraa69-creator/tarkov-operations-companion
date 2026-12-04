@@ -1,6 +1,9 @@
 /** English for texts the app builds itself (map markers, tooltips, rewards, hideout). */
 export const MAP_PHRASES: Array<[string, string]> = [
   ['Совместный выход.', 'Co-op extract.'],
+  // An exit's levers and a lever's exits (src/maps/PowerLink.tsx, report 296)
+  ['Включается рубильником', 'Turned on by a switch'], ['Где включить', 'Where to turn on'], ['Выход и рубильник на разных этажах', 'The exit and the switch are on different floors'],
+  ['Включает выходы', 'Turns on the exits'], ['Включает выход', 'Turns on the exit'], ['К выходу', 'To the exit'],
   // stationary weapons and their fire zone (src/components/StationaryWeaponZones.tsx, report №89)
   ['АГС-30', 'AGS-30'], ['Утёс', 'Utyos'], ['Стационарное вооружение на локации.', 'A stationary weapon of the location.'],
   // The rooms over the map (src/components/MapRoomMarks.tsx, src/data/mapRoomSigns.ts) and the Labyrinth's keys and tools.
