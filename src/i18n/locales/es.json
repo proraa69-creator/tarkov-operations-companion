@@ -8527,5 +8527,19 @@
 "The exit and the switch are on different floors": "La salida y el interruptor están en plantas distintas",
 "Turns on the exits": "Activa las salidas",
 "Turns on the exit": "Activa la salida",
-"To the exit": "A la salida"
+"To the exit": "A la salida",
+"BTR comes out in": "El BTR sale en",
+"BTR is coming out": "El BTR está saliendo",
+"BTR is on the map": "El BTR está en el mapa",
+"BTR stands": "El BTR está en",
+"leaves": "sale",
+"BTR drives to": "El BTR va a",
+"until": "hasta",
+"Take a screenshot near the BTR": "Haz una captura junto al BTR",
+"No BTR road nearby": "No hay ruta del BTR cerca",
+"From the BTR departures in the game logs and your marks": "Según las salidas del BTR en los registros del juego y tus marcas",
+"BTR near me": "BTR cerca",
+"Take a screenshot when the BTR is near you, looking the way it drives": "Haz una captura con el BTR cerca, mirando hacia donde va",
+"BTR is here": "El BTR está aquí",
+"Since the BTR left": "Desde que salió el BTR"
 }

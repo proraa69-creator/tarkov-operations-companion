@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import type { RaidMode } from '../src/domain/types.js'
 import { buildScanResult, explicitModesWin, identityScanResult, parseLogTime, readLogSignalsFrom, type LogSignal, type LogSummaryOptions, type ModeLogScanResult } from '../src/import/eftLogTimeline.js'
 import { raidEventsFromText, raidStateFromEvents, type RaidLogEvent, type RaidState } from '../src/import/raidState.js'
+import { btrDeparturesFromText, distinctDepartures } from '../src/import/btrLog.js'
+import { canonicalMapId } from '../src/data/mapIds.js'
 import { logSliceParser } from './logParser.js'
 import { parseScreenshotBindingAt } from '../src/overlay/gameKeys.js'
 
@@ -156,6 +158,17 @@ const raidReader: LogReader<{ events: RaidLogEvent[] }, RaidLogEvent[]> = {
 
 const signalCache = new Map<string, Followed<{ signals: LogSignal[]; gatewayMode?: RaidMode }, LogSignal[]>>()
 const raidCache = new Map<string, Followed<{ events: RaidLogEvent[] }, RaidLogEvent[]>>()
+/** The output logs' BTR departures (src/import/btrLog.ts), followed like the raid's lines. */
+const btrReader: LogReader<{ times: number[] }, number[]> = {
+  init: () => ({ times: [] }),
+  clone: (state) => ({ times: [...state.times] }),
+  feed(state, bytes, from, to) { for (const time of btrDeparturesFromText(withoutLastBreak(bytes.toString('utf8', from, to)))) state.times.push(time) },
+  finish: (state, open) => open ? [...state.times, ...btrDeparturesFromText(open)] : [...state.times],
+  same: sameItems,
+}
+const btrCache = new Map<string, Followed<{ times: number[] }, number[]>>()
+/** The maps with a BTR (src/data/btrRoutes.json). */
+const BTR_MAPS = new Set(['woods', 'streets-of-tarkov'])
 let lastScan: { root: string; folders: number; trusted: ScanOptions['trustedQuestIds']; inputs: Array<LogSignal[] | undefined>; result: ModeLogScanResult } | null = null
 
 /**
@@ -274,7 +287,15 @@ async function raidStateNow(root: string): Promise<RaidState> {
   const files = (await relevantLogs(folder)).filter((file) => /(application|notifications)[^\\/]*\.log$/i.test(file))
   const events = await Promise.all(files.map(async (file) => await follow(file, raidCache, raidReader) ?? []))
   forgetOthers(raidCache, root, new Set(files))
-  return raidStateFromEvents(events)
+  const state = raidStateFromEvents(events)
+  // the BTR's departures, only in a raid on a map with a BTR: the output log is the game's largest
+  const map = state.location ? canonicalMapId(state.location) : undefined
+  if (!state.inRaid || !state.since || !map || !BTR_MAPS.has(map)) return state
+  const outputs = (await relevantLogs(folder)).filter((file) => /output[^\\/]*\.log$/i.test(file))
+  const times = (await Promise.all(outputs.map(async (file) => await follow(file, btrCache, btrReader) ?? []))).flat()
+  forgetOthers(btrCache, root, new Set(outputs))
+  const departures = distinctDepartures(times.filter((time) => time >= state.since!))
+  return departures.length ? { ...state, btrDepartures: departures } : state
 }
 
 /** Drops kept logs under `root` that are gone or no longer read (older launches for the raid state). */

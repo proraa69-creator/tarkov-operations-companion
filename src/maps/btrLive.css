@@ -1,0 +1,12 @@
+/* The BTR in the raid's clock and on the map (maps/BtrLive.tsx, report 298). */
+.map-raid-clock-line.is-btr { color: #d6c27a; }
+.map-raid-clock-line.is-btr.is-guess { color: #b8ab7c; }
+.map-raid-clock-line.is-btr > span { white-space: nowrap; }
+.btr-mark-near { margin-left: 2px; padding: 1px 7px; border: 1px solid rgb(214 194 122 / 45%); border-radius: 6px; background: rgb(214 194 122 / 12%);
+  color: #e6d79c; font: inherit; font-size: 10.5px; cursor: pointer; }
+.btr-mark-near:hover { background: rgb(214 194 122 / 24%); }
+.btr-stop-mark { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
+.btr-live-marker { background: none; border: 0; }
+.btr-live-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(28 30 18 / 92%); color: #f0dc8a;
+  border: 2px solid #d6c27a; box-shadow: 0 0 0 3px rgb(214 194 122 / 25%), 0 0 14px rgb(214 194 122 / 55%); }
+.btr-live-marker.is-guess .btr-live-dot { opacity: 0.7; border-style: dashed; box-shadow: none; }

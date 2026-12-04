@@ -11,6 +11,9 @@ import { formatCountdown } from '../restock/restock'
 import { RAID_LATE_MS, setExitsListOn, setExitsListOpen, setRaidClockOn, useExitsListOn, useExitsListOpen, useRaidClockOn, type RaidExitRow } from './raidInfoSettings'
 import { clampSpot, storedSpot, useCarry, type Spot } from '../components/movableSpot'
 import './raidInfo.css'
+import { BtrClockLine } from './BtrLive'
+import type { BtrLive } from './btrState'
+import type { PlayerPosition } from '../overlay/screenshotPosition'
 
 /** Where «Выходы» was carried (report 258): pixels from the map's top left; none — under «Ключи». */
 export const exitsSpot = storedSpot('raidos-map-exits-spot-v1')
@@ -29,7 +32,7 @@ function useNow(interval = 1000) {
  * minutes. As on the Overview (overview/InfoStatCard.tsx): while the raid loads, or on a map whose time is not known, the time
  * since it began.
  */
-export function MapRaidClock({ maps }: { maps: readonly Pick<GameMap, 'id' | 'name' | 'raidTime'>[] }) {
+export function MapRaidClock({ maps, btr, player }: { maps: readonly Pick<GameMap, 'id' | 'name' | 'raidTime'>[]; btr?: BtrLive; player?: PlayerPosition | null }) {
   const now = useNow(1000)
   const clocks = tarkovClocks(now)
   const local = useRaidState()
@@ -58,6 +61,7 @@ export function MapRaidClock({ maps }: { maps: readonly Pick<GameMap, 'id' | 'na
           <strong className="mono">{countsDown ? (timer.left! > 0 ? formatCountdown(timer.left!) : uiText('время вышло')) : formatCountdown(timer.elapsed)}</strong>
         </div>
       )}
+      {btr && <BtrClockLine live={btr} player={player} />}
     </div>
   )
 }

@@ -8527,5 +8527,19 @@
 "The exit and the switch are on different floors": "出口和开关在不同楼层",
 "Turns on the exits": "开启这些出口",
 "Turns on the exit": "开启此出口",
-"To the exit": "前往出口"
+"To the exit": "前往出口",
+"BTR comes out in": "BTR 出动倒计时",
+"BTR is coming out": "BTR 正在出动",
+"BTR is on the map": "BTR 在地图上",
+"BTR stands": "BTR 停在",
+"leaves": "出发",
+"BTR drives to": "BTR 驶向",
+"until": "直到",
+"Take a screenshot near the BTR": "在 BTR 附近截图",
+"No BTR road nearby": "附近没有 BTR 路线",
+"From the BTR departures in the game logs and your marks": "根据游戏日志中的 BTR 出发和你的标记",
+"BTR near me": "BTR 在我旁边",
+"Take a screenshot when the BTR is near you, looking the way it drives": "BTR 在附近时，朝它行驶的方向截图",
+"BTR is here": "BTR 在这里",
+"Since the BTR left": "BTR 离开后"
 }

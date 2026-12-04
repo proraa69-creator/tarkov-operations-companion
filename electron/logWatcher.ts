@@ -272,7 +272,7 @@ export function createLogWatcher(deps: LogWatcherDeps): LogWatcher {
     // with: the window hears of it too, or it draws the screenshot's dot on whatever map is open (owner, 20.10.2026: the
     // Factory position showed on Customs).
     // Whose raid it is (a PMC's or a Scav's, src/import/raidState.ts) is named by a line after the raid's start too.
-    const moved = next.location !== raid.location || next.since !== raid.since || next.begun !== raid.begun || next.side !== raid.side
+    const moved = next.location !== raid.location || next.since !== raid.since || next.begun !== raid.begun || next.side !== raid.side || (next.btrDepartures?.length ?? 0) !== (raid.btrDepartures?.length ?? 0)
     raid = next
     // The raid is over: the minimap and the other raid signs no longer hold the quest scanner back.
     if (changed && !next.inRaid) deps.onRaidOver?.()

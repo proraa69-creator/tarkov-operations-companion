@@ -8525,5 +8525,19 @@
 "The exit and the switch are on different floors": "탈출구와 스위치는 다른 층에 있습니다",
 "Turns on the exits": "탈출구를 켭니다",
 "Turns on the exit": "탈출구를 켭니다",
-"To the exit": "탈출구로"
+"To the exit": "탈출구로",
+"BTR comes out in": "BTR 출발까지",
+"BTR is coming out": "BTR 출발 중",
+"BTR is on the map": "BTR 맵에 있음",
+"BTR stands": "BTR 정차",
+"leaves": "출발",
+"BTR drives to": "BTR 이동 중:",
+"until": "까지",
+"Take a screenshot near the BTR": "BTR 근처에서 스크린샷을 찍으세요",
+"No BTR road nearby": "근처에 BTR 도로가 없습니다",
+"From the BTR departures in the game logs and your marks": "게임 로그의 BTR 출발과 표시 기준",
+"BTR near me": "BTR 근처",
+"Take a screenshot when the BTR is near you, looking the way it drives": "BTR이 가까이 있을 때 진행 방향을 보며 스크린샷을 찍으세요",
+"BTR is here": "BTR 여기",
+"Since the BTR left": "BTR 출발 후"
 }

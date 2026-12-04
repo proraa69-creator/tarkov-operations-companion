@@ -1,6 +1,8 @@
 /** English for texts the app builds itself (map markers, tooltips, rewards, hideout). */
 export const MAP_PHRASES: Array<[string, string]> = [
   ['Совместный выход.', 'Co-op extract.'],
+  // The BTR live (src/maps/BtrLive.tsx, report 298)
+  ['БТР выедет через', 'BTR comes out in'], ['БТР выезжает', 'BTR is coming out'], ['С отъезда БТР', 'Since the BTR left'], ['БТР на карте', 'BTR is on the map'], ['БТР стоит', 'BTR stands'], ['отъезд', 'leaves'], ['БТР едет к', 'BTR drives to'], ['до', 'until'], ['Сделайте скриншот рядом с БТР', 'Take a screenshot near the BTR'], ['Рядом нет дороги БТР', 'No BTR road nearby'], ['По времени отъездов БТР из логов игры и вашим отметкам', 'From the BTR departures in the game logs and your marks'], ['БТР рядом', 'BTR near me'], ['Сделайте скриншот, когда БТР рядом и смотрите туда, куда он едет', 'Take a screenshot when the BTR is near you, looking the way it drives'], ['БТР здесь', 'BTR is here'],
   // An exit's levers and a lever's exits (src/maps/PowerLink.tsx, report 296)
   ['Включается рубильником', 'Turned on by a switch'], ['Где включить', 'Where to turn on'], ['Выход и рубильник на разных этажах', 'The exit and the switch are on different floors'],
   ['Включает выходы', 'Turns on the exits'], ['Включает выход', 'Turns on the exit'], ['К выходу', 'To the exit'],

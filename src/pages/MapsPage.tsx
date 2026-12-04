@@ -149,6 +149,8 @@ import { MapSkillTimer, MapSkillTimerSettings } from '../components/MapSkillTime
 import { useSkillTimerEnabled } from '../components/skillTimer'
 import { ArmoredTrainBanner, ArmoredTrainSetting } from '../maps/ArmoredTrainTimer'
 import { MapExitsButton, MapRaidClock, MapRaidInfoSettings } from '../maps/MapRaidInfo'
+import { BtrMapMarker, BtrStopMarkButton } from '../maps/BtrLive'
+import { useBtrLive } from '../maps/btrState'
 import { raidExitRows, useExitsListOn, useRaidClockOn } from '../maps/raidInfoSettings'
 
 type MarkerStyle = 'realistic' | 'minimal' | 'modern'
@@ -685,6 +687,9 @@ export function MapsPage() {
   // «Этаж по скриншоту»: the floor the player is on. Declared after the reset above — effects run in order, so on
   // opening the map (or a new screenshot) the player's floor wins; a floor picked by hand stays until the next one.
   const player = useLivePlayer(activeMap.id, activeMap.bounds)
+  // the BTR of the current raid (report 298): the clock's line, its point on the map, «БТР здесь» on its stops
+  const btr = useBtrLive()
+  const btrPlayer = player.source === 'desktop' && player.onThisMap ? player.position : null
   // The PC: the map of the current raid opens by itself with each new position (the phone does it in PhoneMapsPage).
   useFollowRaidMap(player, activeMap.id, !bossPlacement.active && !questEditor.active)
   const playerOnFloor = useAutoFloor(activeMap, player.onThisMap ? player.position : null, setFloor, !bossPlacement.active && !questEditor.active)
@@ -1475,7 +1480,7 @@ export function MapsPage() {
         {/* Under it the time in Tarkov and what is left of the raid (report 239, «Оставшееся время рейда» in «Настройки карты»). */}
         {!mobile && <div className="map-deferred">
           <div className="map-deferred-row">{skillTimerOn && <MapSkillTimer />}<DeferredQuestsButton className="map-tool" count={deferredRows.length} onOpen={() => setDeferredOpen(true)} /></div>
-          {raidClockOn && !worldOpen && <MapRaidClock maps={data.maps} />}
+          {raidClockOn && !worldOpen && <MapRaidClock maps={data.maps} btr={btr} player={btrPlayer} />}
         </div>}
         {/* The phone: «Устранения» under its HUD button (the PC has it as a tab of the right panel). */}
         {mobile && killsOpen && killList.length > 0 && (
@@ -1534,6 +1539,7 @@ export function MapsPage() {
           <SquadSketchLines sketches={squadLive.sketches} mapId={activeMap.id} />
           <MapSketchLayer sketch={sketch} />
           {featureEnabled('raidRoute') && <RaidRouteLayer route={route} />}
+          <BtrMapMarker live={btr} mapId={activeMap.id} />
           <LivePlayerMarker player={player} />
           <SquadMateMarkers mates={squadLive.positions} mapId={activeMap.id} />
           <FriendQuestMarkers points={squadQuests.points} />
@@ -1816,6 +1822,7 @@ export function MapsPage() {
                       ? <SpotLoot key={selectedMarker.id} itemIds={selectedMarker.lootIds} items={itemsById} />
                       : selectedMarker.description && !repeatsTitle(selectedMarker.description, selectedMarker.title) && <p className="dim">{uiText(selectedMarker.description)}</p>}
               {selectedMarker.spotPhotos?.length ? <SpotPhotos key={`${selectedMarker.id}-photos`} photos={selectedMarker.spotPhotos} /> : null}
+              {markerLayerId(selectedMarker) === 'btr' && btr.mapId === activeMap.id ? <BtrStopMarkButton live={btr} position={selectedMarker.position} /> : null}
               <PowerLink marker={selectedMarker} markers={plottedMarkers} floorOf={(marker) => extractFloor(marker.id, locale) ?? uiText(floorLabel(marker, baseFloor))} onShow={showPowerLink} />
               {lockedPoint(selectedMarker) ? <LockedNote rooms={roomsOf(selectedMarker)} items={itemsById} /> : null}
               {selectedMarker.hint && (selectedMarker.hint.title || selectedMarker.hint.text || selectedMarker.hint.items?.length || selectedMarker.hint.photoIds?.length) ? <PointHintLine hint={{ title: selectedMarker.hint.title, text: selectedMarker.hint.text, items: selectedMarker.hint.items, photoIds: selectedMarker.hint.photoIds }} /> : null}

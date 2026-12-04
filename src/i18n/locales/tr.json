@@ -8526,5 +8526,19 @@
 "The exit and the switch are on different floors": "Çıkış ve şalter farklı katlarda",
 "Turns on the exits": "Çıkışları açar",
 "Turns on the exit": "Çıkışı açar",
-"To the exit": "Çıkışa git"
+"To the exit": "Çıkışa git",
+"BTR comes out in": "BTR çıkışına",
+"BTR is coming out": "BTR çıkıyor",
+"BTR is on the map": "BTR haritada",
+"BTR stands": "BTR duruyor",
+"leaves": "kalkış",
+"BTR drives to": "BTR şuraya gidiyor",
+"until": "kadar",
+"Take a screenshot near the BTR": "BTR’nin yanında ekran görüntüsü alın",
+"No BTR road nearby": "Yakında BTR yolu yok",
+"From the BTR departures in the game logs and your marks": "Oyun kayıtlarındaki BTR kalkışlarına ve işaretlerinize göre",
+"BTR near me": "BTR yanımda",
+"Take a screenshot when the BTR is near you, looking the way it drives": "BTR yakındayken gittiği yöne bakarak ekran görüntüsü alın",
+"BTR is here": "BTR burada",
+"Since the BTR left": "BTR ayrılalı"
 }

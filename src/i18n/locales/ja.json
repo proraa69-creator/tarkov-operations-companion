@@ -8525,5 +8525,19 @@
 "The exit and the switch are on different floors": "脱出地点とスイッチは別の階にあります",
 "Turns on the exits": "これらの脱出地点を起動",
 "Turns on the exit": "この脱出地点を起動",
-"To the exit": "脱出地点へ"
+"To the exit": "脱出地点へ",
+"BTR comes out in": "BTRの出発まで",
+"BTR is coming out": "BTR出発中",
+"BTR is on the map": "BTRはマップ上",
+"BTR stands": "BTR停車中",
+"leaves": "出発",
+"BTR drives to": "BTRの行き先",
+"until": "まで",
+"Take a screenshot near the BTR": "BTRの近くでスクリーンショットを撮ってください",
+"No BTR road nearby": "近くにBTRの道はありません",
+"From the BTR departures in the game logs and your marks": "ゲームログのBTR出発とあなたのマークから",
+"BTR near me": "BTRが近く",
+"Take a screenshot when the BTR is near you, looking the way it drives": "BTRが近くにいるとき、進む方向を見てスクリーンショットを撮ってください",
+"BTR is here": "BTRはここ",
+"Since the BTR left": "BTR出発から"
 }

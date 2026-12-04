@@ -8527,5 +8527,19 @@
 "The exit and the switch are on different floors": "Wyjście i przełącznik są na różnych piętrach",
 "Turns on the exits": "Włącza wyjścia",
 "Turns on the exit": "Włącza wyjście",
-"To the exit": "Do wyjścia"
+"To the exit": "Do wyjścia",
+"BTR comes out in": "BTR wyjedzie za",
+"BTR is coming out": "BTR wyjeżdża",
+"BTR is on the map": "BTR jest na mapie",
+"BTR stands": "BTR stoi",
+"leaves": "odjazd",
+"BTR drives to": "BTR jedzie do",
+"until": "do",
+"Take a screenshot near the BTR": "Zrób zrzut ekranu przy BTR",
+"No BTR road nearby": "W pobliżu nie ma drogi BTR",
+"From the BTR departures in the game logs and your marks": "Według odjazdów BTR w logach gry i twoich oznaczeń",
+"BTR near me": "BTR obok mnie",
+"Take a screenshot when the BTR is near you, looking the way it drives": "Zrób zrzut, gdy BTR jest blisko, patrząc w kierunku jazdy",
+"BTR is here": "BTR jest tutaj",
+"Since the BTR left": "Od odjazdu BTR"
 }

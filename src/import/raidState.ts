@@ -21,6 +21,8 @@ export interface RaidState {
    *    own profile, so another id is read as the Scav (no Scav raid in the logs seen so far: inferred, not seen).
    */
   side?: RaidSide
+  /** The BTR's departures from its stops in this raid (ms, the game's output log: src/import/btrLog.ts), Woods and Streets. */
+  btrDepartures?: number[]
 }
 
 export type RaidSide = 'pmc' | 'savage'
