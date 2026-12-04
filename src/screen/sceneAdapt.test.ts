@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   analyzeFrame, autoBankFraction, autoBankStep, autoFull, autoMaxGain, autoTarget, AUTO_BALANCED, BANK_COUNT, cleanAuto, cleanZone, curveTables,
-  daylightNow, DEFAULT_ZONE, evaluateCurve, INVENTORY_ROWS, inventoryFrom, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, type FrameStats,
+  daylightNow, DEFAULT_ZONE, evaluateCurve, INVENTORY_ROWS, inventoryFrom, inventoryOpen, isNeutralCurve, NEUTRAL_CURVE, SceneAdapter, SETTLE_FRAMES, type FrameStats,
 } from './sceneAdapt'
 import fixture from './fixtures/inventory-rows-20261204.json'
 import quickSlots from './fixtures/quick-slots-rows-20261204.json'
@@ -84,6 +84,9 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     adapter.reset(options)
     adapter.push(stats({}), options)
     expect(adapter.strength).toBe(1)
+    // daylight held for a moment (one frame of it is not the scene)
+    adapter.push(stats({ median: 0.3, shadow: 0.2 }), options)
+    expect(adapter.strengthTarget).toBe(1)
     adapter.push(stats({ median: 0.3, shadow: 0.2 }), options)
     expect(adapter.strengthTarget).toBe(0)
     adapter.step(0.1, options)
@@ -100,7 +103,25 @@ describe('scene adaptation (owner, 03.12.2026)', () => {
     adapter.push(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), options)
     expect(adapter.current).toEqual(adapter.target)
     adapter.push(stats({}), options)
+    adapter.push(stats({}), options)
     expect(adapter.current.gain!).toBeLessThan(adapter.target.gain!)
+  })
+
+  it('one frame or two of another scene change nothing; the scene held does (a player, 04.12.2026: «то темнеет, то светлеет»)', () => {
+    const adapter = new SceneAdapter()
+    const options = { auto: AUTO_BALANCED, daylightOff: false }
+    adapter.reset(options)
+    for (let i = 0; i < SETTLE_FRAMES; i += 1) adapter.push(stats({}), options)
+    const night = adapter.target
+    // a look at the sky, a flash: back to the dark at once
+    adapter.push(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), options)
+    adapter.push(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), options)
+    adapter.push(stats({}), options)
+    expect(adapter.target).toBe(night)
+    // out into the light and staying there
+    for (let i = 0; i < 3; i += 1) adapter.push(stats({ shadow: 0.3, median: 0.45, highlight: 0.85, p99: 0.97, p01: 0.1 }), options)
+    expect(adapter.target).not.toBe(night)
+    expect(adapter.target.gain!).toBeLessThan(night.gain!)
   })
 
   it('a small change of the scene changes nothing (the dead band)', () => {

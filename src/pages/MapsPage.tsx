@@ -127,6 +127,7 @@ import { spotIsNeeded, useNeededLootIds, useNeededSpawnsOnly } from '../maps/nee
 import { closeNearbyKeys, foldNearbyKeys, nearbyKeys, useNearbyKeysClosedFor, useNearbyKeysFoldedFor, useNearbyKeysOn } from '../maps/nearbyKeys'
 import { setQuestKeyFavorite, useQuestKeyFavorites } from '../quests/questKeyFavorites'
 import { SpotPhotos } from '../maps/SpotPhotos'
+import { PowerLink } from '../maps/PowerLink'
 import { LockedNote } from '../maps/LockedNote'
 import { behindLockedDoor, lockedRooms, lockedRoomsAt } from '../data/mapRoomSigns'
 import { keysOfPoint, neededKeysOf, pointObjectiveId, questKeysOfPoint, questKeysOnMap, setNeededKeysOnly, useNeededKeysOnly } from '../maps/neededKeys'
@@ -1205,6 +1206,14 @@ export function MapsPage() {
     return floors.size === 1 ? [...floors][0] : baseFloor
   }
 
+  // «Где включить» / «К выходу» (report 296): the lever or the exit, its floor, its layer shown, the map flown to it.
+  const showPowerLink = (marker: MapMarker) => {
+    const layerId = markerLayerId(marker)
+    if (state.hiddenMarkerLayers.includes(layerId)) state.toggleMarkerLayer(layerId)
+    flyAsked.current = marker.id
+    setSelectedMarker(marker)
+    setFloor(marker.floor ?? baseFloor)
+  }
   const showMarker = (marker: MapMarker, one = false) => {
     setSelectedMarker(marker)
     if (marker.questId && marker.source !== 'quest-info') setFloor(questPointFloor(marker, one))
@@ -1807,6 +1816,7 @@ export function MapsPage() {
                       ? <SpotLoot key={selectedMarker.id} itemIds={selectedMarker.lootIds} items={itemsById} />
                       : selectedMarker.description && !repeatsTitle(selectedMarker.description, selectedMarker.title) && <p className="dim">{uiText(selectedMarker.description)}</p>}
               {selectedMarker.spotPhotos?.length ? <SpotPhotos key={`${selectedMarker.id}-photos`} photos={selectedMarker.spotPhotos} /> : null}
+              <PowerLink marker={selectedMarker} markers={plottedMarkers} floorOf={(marker) => extractFloor(marker.id, locale) ?? uiText(floorLabel(marker, baseFloor))} onShow={showPowerLink} />
               {lockedPoint(selectedMarker) ? <LockedNote rooms={roomsOf(selectedMarker)} items={itemsById} /> : null}
               {selectedMarker.hint && (selectedMarker.hint.title || selectedMarker.hint.text || selectedMarker.hint.items?.length || selectedMarker.hint.photoIds?.length) ? <PointHintLine hint={{ title: selectedMarker.hint.title, text: selectedMarker.hint.text, items: selectedMarker.hint.items, photoIds: selectedMarker.hint.photoIds }} /> : null}
               {selectedMarker.hint && (selectedMarker.hint.requiredItems?.length || selectedMarker.hint.conditions) ? <MarkerHintBlock hint={{ requiredItems: selectedMarker.hint.requiredItems, conditions: selectedMarker.hint.conditions }} /> : null}

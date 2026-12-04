@@ -434,6 +434,8 @@ export interface MapMarker {
   extractFaction?: ExtractFaction
   source?: string
   requiresPower?: boolean
+  /** An exit's levers drawn on the map (their marker ids, `<map>-switch-<tarkov.dev id>`): «Где включить» on its card (report 296). */
+  powerSwitchIds?: string[]
   requiresItem?: boolean
   requiresCoop?: boolean
   meta?: string

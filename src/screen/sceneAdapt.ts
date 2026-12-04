@@ -288,6 +288,23 @@ export interface AdaptOptions {
  * Follows the scene: `push` each measured frame, `step` each tick. For an «Авто» preset
  * the curve moves; for an ordinary one its strength, 1 (all of it) or 0 (the game as it is, in daylight).
  */
+/** How many of the last frames the scene is read from (their median): at four looks a second, a second and a quarter. */
+export const SETTLE_FRAMES = 5
+
+/** Each measure's median over the frames: what most of them saw. */
+export function settled(frames: readonly FrameStats[]): FrameStats {
+  if (frames.length === 1) return frames[0]!
+  const middle = (pick: (frame: FrameStats) => number) => {
+    const values = frames.map(pick).sort((a, b) => a - b)
+    return values[Math.floor((values.length - 1) / 2)]!
+  }
+  return {
+    p01: middle((frame) => frame.p01), shadow: middle((frame) => frame.shadow), median: middle((frame) => frame.median),
+    highlight: middle((frame) => frame.highlight), p99: middle((frame) => frame.p99), mean: middle((frame) => frame.mean),
+    count: frames[frames.length - 1]!.count,
+  }
+}
+
 export class SceneAdapter {
   current: CurveParams = { ...NEUTRAL_CURVE }
   target: CurveParams = { ...NEUTRAL_CURVE }
@@ -299,9 +316,12 @@ export class SceneAdapter {
   private last: FrameStats | null = null
   /** The first frame after a reset is shown at once, not slid into (a preset switched on starts as it should be). */
   private primed = false
+  /** The last frames looked at, newest last (SETTLE_FRAMES). */
+  private recent: FrameStats[] = []
 
   reset(options?: AdaptOptions) {
     this.primed = false
+    this.recent = []
     this.anchored = null
     this.last = null
     this.daylight = false
@@ -316,7 +336,12 @@ export class SceneAdapter {
   get stats() { return this.last }
 
   push(stats: FrameStats, options: AdaptOptions) {
-    this.follow(stats, options)
+    // the scene as it stands, not one frame of it: a look at the sky or the ground, a muzzle flash, one frame do not pump
+    // the picture (a player, 04.12.2026: «экран то темнеет, то светлеет»); the median of the last frames moves only once
+    // most of them agree, half a second at four looks a second
+    this.recent.push(stats)
+    if (this.recent.length > SETTLE_FRAMES) this.recent.shift()
+    this.follow(settled(this.recent), options)
     if (this.primed) return
     this.primed = true
     this.current = { ...this.target }

@@ -295,3 +295,20 @@ function text(value: unknown, fallback = '') {
 function strings(value: unknown) {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
 }
+
+/**
+ * The maps a quest's raid started on `mapId` goes on to by the quest's own transits, `mapId` first (report 297, 04.12.2026: «Спасти
+ * рядового Романа» marks on Woods, transits and marks on Lighthouse in the same raid, so Woods asks for both markers; the player:
+ * «надо сделать это с другими квестами помимо этого»). A quest without transits from that map: `mapId` alone.
+ */
+export function raidMapsByTransit(quest: Pick<Quest, 'objectiveDetails'>, mapId: string): string[] {
+  const legs = (quest.objectiveDetails ?? []).flatMap((objective) => objective.transit ? [objective.transit] : [])
+  const reached = [mapId]
+  for (let grown = true; grown;) {
+    grown = false
+    for (const leg of legs) {
+      if (reached.includes(leg.fromMapId) && !reached.includes(leg.toMapId)) { reached.push(leg.toMapId); grown = true }
+    }
+  }
+  return reached
+}

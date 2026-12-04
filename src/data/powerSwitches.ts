@@ -9,7 +9,16 @@
  * Interchange: the power station lever and the lever by the «Saferoom» exit door. The Lab: the power levers the exits
  * and the lifts list. The Labyrinth: what turns off each trap.
  */
-export interface PowerSwitch { title: string; description: string }
+export interface PowerSwitch {
+  title: string
+  description: string
+  /**
+   * The exits it turns on that the feed does not link to it (tarkov.dev lists an exit's `switches` on Customs and The Lab only):
+   * their tarkov.dev extract ids (report 296, owner 04.12.2026: «где сам выход, а где именно рубильник включается… и на
+   * остальных картах также все»).
+   */
+  exitIds?: readonly string[]
+}
 
 const D2 = { title: 'Рубильник выхода D-2', description: 'Опустите рубильник в бункере: откроется выход D-2. Затем нажмите кнопку у ворот выхода.' }
 const LAB_POWER = { title: 'Рубильник питания', description: 'Включает питание лифтов и выходов Лаборатории.' }
@@ -17,13 +26,16 @@ const LAB_LIFT = { title: 'Рубильник питания', description: 'В�
 
 export const POWER_SWITCHES: Record<string, PowerSwitch> = {
   // Reserve
-  '9cad024bc31223f02f7296c3cb1834c5f6fa2fe2': D2,
-  '2c4a9ff1d031afefbd0965b189f58e3834cdb367': { title: 'Рубильник гермозатвора', description: 'Опустите рубильник: откроется выход «Гермозатвор бункера».' },
+  // EXFIL_Bunker_D2
+  '9cad024bc31223f02f7296c3cb1834c5f6fa2fe2': { ...D2, exitIds: ['b166214093a289801ff6e25389caabe8c83792a5'] },
+  // EXFIL_Bunker
+  '2c4a9ff1d031afefbd0965b189f58e3834cdb367': { title: 'Рубильник гермозатвора', description: 'Опустите рубильник: откроется выход «Гермозатвор бункера».', exitIds: ['819ea4a9c6d61f208739c3cf866c6a17c79b4707'] },
   // Customs
   ae4bdfc1fc5b30100701158b56ae4d20840e0550: { title: 'Рубильник электричества', description: 'Включает электричество на Таможне.' },
   // Interchange
-  b6ebc39ee29cb6659334df309194b696bbfef555: { title: 'Рубильник электричества', description: 'Включает электричество в торговом центре: без него не открыть выход «Безопасная комната».' },
-  a91897cf1f9ab86c1376fec5fdf8a921e491a1a4: { title: 'Рубильник безопасной комнаты', description: 'Открывает дверь выхода «Безопасная комната». Сначала включите электричество на электростанции.' },
+  // ex_interchange_pmc_saferoom: the power station first, then the lever by its door
+  b6ebc39ee29cb6659334df309194b696bbfef555: { title: 'Рубильник электричества', description: 'Включает электричество в торговом центре: без него не открыть выход «Безопасная комната».', exitIds: ['7bdf4ff52b59f4bb8d60cc0ec90a932596b0f6ac'] },
+  a91897cf1f9ab86c1376fec5fdf8a921e491a1a4: { title: 'Рубильник безопасной комнаты', description: 'Открывает дверь выхода «Безопасная комната». Сначала включите электричество на электростанции.', exitIds: ['7bdf4ff52b59f4bb8d60cc0ec90a932596b0f6ac'] },
   // The Lab
   '014e9122e0fad99bcff6f93161712c3c6e1a2a75': LAB_POWER,
   '911ef57b76415c1d42fdba3b5c8fdb587dd229a7': LAB_LIFT,
@@ -36,4 +48,11 @@ export const POWER_SWITCHES: Record<string, PowerSwitch> = {
   bcfc84e5f79404bd840676050525ec5e44cfbb76: { title: 'Рычаг ловушки. Комната 4', description: 'Отключает обрезы.' },
   a0296ed1d29971b48190ab776b8940c57a56d4cd: { title: 'Рычаг ловушки. Комната 5', description: 'Отключает токсичную лужу.' },
   '6bfdec06869b8a511144243c319bbe63d18cb888': { title: 'Дверь под резак. Комната 5', description: 'Нужен газовый резак.' },
+}
+
+/** The drawn levers (POWER_SWITCHES) an exit needs: those the feed lists for it (`listed`) and those that name it in `exitIds`. */
+export function powerSwitchesOfExit(exitId: string, listed: readonly string[]): string[] {
+  const ids = new Set(listed.filter((id) => POWER_SWITCHES[id]))
+  for (const [id, lever] of Object.entries(POWER_SWITCHES)) if (exitId && lever.exitIds?.includes(exitId)) ids.add(id)
+  return [...ids]
 }
