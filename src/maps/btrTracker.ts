@@ -75,7 +75,7 @@ export type BtrNow =
   /** Out (or due), the route not known yet. `last`: the last departure; the next between `nextFrom` and `nextTo`. */
   | { kind: 'unknown'; last?: number; nextFrom?: number; nextTo?: number }
   /** Standing at a stop until between these times (the departure, ms). */
-  | { kind: 'stop'; stop: string; departFrom: number; departTo: number; route: string; sure: boolean; x: number; z: number }
+  | { kind: 'stop'; stop: string; departFrom: number; departTo: number; route: string; sure: boolean; x: number; z: number; heading: number }
   /** Driving from a stop to the next, there about `arrive` (ms). */
   | { kind: 'road'; from: string; to: string; arrive: number; route: string; sure: boolean; x: number; z: number; heading: number }
 
@@ -206,12 +206,14 @@ function project(map: BtrMapData, h: Hypothesis, now: number, sure: boolean): Bt
     const road = btrRoad(map, from, to)
     const drive = (road?.seconds ?? 60) * 1000
     const arrive = moving + drive
+    const points = road?.points ?? [[map.stops[from]!.x, map.stops[from]!.z], [map.stops[to]!.x, map.stops[to]!.z]] as [number, number][]
     if (now < moving) {
+      // about to leave: its nose along the road it takes
       const stop = map.stops[from]!
-      return { kind: 'stop', stop: from, departFrom: moving, departTo: moving, route: h.route.id, sure, x: stop.x, z: stop.z }
+      return { kind: 'stop', stop: from, departFrom: moving, departTo: moving, route: h.route.id, sure, x: stop.x, z: stop.z, heading: alongRoad(points, 0).heading }
     }
     if (now < arrive) {
-      const point = alongRoad(road?.points ?? [[map.stops[from]!.x, map.stops[from]!.z], [map.stops[to]!.x, map.stops[to]!.z]], (now - moving) / drive)
+      const point = alongRoad(points, (now - moving) / drive)
       return { kind: 'road', from, to, arrive, route: h.route.id, sure, x: point.x, z: point.z, heading: point.heading }
     }
     const departFrom = arrive + map.pauseSeconds[0] * 1000
@@ -219,7 +221,8 @@ function project(map: BtrMapData, h: Hypothesis, now: number, sure: boolean): Bt
     // standing at the next stop, its departure not seen yet
     if (now < departTo) {
       const stop = map.stops[to]!
-      return { kind: 'stop', stop: to, departFrom, departTo, route: h.route.id, sure: sure && guard === 0, x: stop.x, z: stop.z }
+      // come in: its nose the way it came
+      return { kind: 'stop', stop: to, departFrom, departTo, route: h.route.id, sure: sure && guard === 0, x: stop.x, z: stop.z, heading: alongRoad(points, 0.999).heading }
     }
     // no departure seen from there: carried on with a stop of the mean length (less sure with each one)
     sure = false

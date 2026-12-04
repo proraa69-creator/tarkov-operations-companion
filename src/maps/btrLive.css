@@ -7,6 +7,6 @@
 .btr-mark-near:hover { background: rgb(214 194 122 / 24%); }
 .btr-stop-mark { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
 .btr-live-marker { background: none; border: 0; }
-.btr-live-dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(28 30 18 / 92%); color: #f0dc8a;
-  border: 2px solid #d6c27a; box-shadow: 0 0 0 3px rgb(214 194 122 / 25%), 0 0 14px rgb(214 194 122 / 55%); }
-.btr-live-marker.is-guess .btr-live-dot { opacity: 0.7; border-style: dashed; box-shadow: none; }
+.btr-live-body { display: grid; place-items: center; width: 48px; height: 48px; transform-origin: 50% 50%;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%)) drop-shadow(0 0 5px rgb(214 194 122 / 55%)); }
+.btr-live-marker.is-guess .btr-live-body { opacity: 0.6; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 85%)); }

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
-import { divIcon } from 'leaflet'
-import { Marker, Polyline, Tooltip } from 'react-leaflet'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { divIcon, latLng } from 'leaflet'
+import { Marker, Polyline, Tooltip, useMap } from 'react-leaflet'
 import { BtrGlyph } from '../components/BtrGlyph'
 import { useLocale } from '../i18n/LocaleProvider'
 import { uiText } from '../i18n/renderText'
@@ -47,24 +46,53 @@ export function BtrStopMarkButton({ live, position }: { live: BtrLive; position:
   return <button type="button" className="button btr-stop-mark" onClick={() => addBtrMark(live.raid!, { at: Date.now(), stop: nearest.id })}><BtrGlyph size={15} />{uiText('БТР здесь')}</button>
 }
 
-/** The BTR on the map: where it stands or drives now, its road to the next stop; a guess drawn paler. */
+/**
+ * The BTR seen from above (owner, 05.12.2026: «переделай значок… круг вокруг значка не нужно»): eight wheels, the hull, the turret
+ * and its gun, the nose along the road it drives.
+ */
+const BTR_TOP_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="48" viewBox="0 0 22 38">
+  <g fill="#1c1d15">
+    <rect x="0" y="7" width="3.2" height="5" rx="1.2"/><rect x="0" y="13.5" width="3.2" height="5" rx="1.2"/>
+    <rect x="0" y="22.5" width="3.2" height="5" rx="1.2"/><rect x="0" y="29" width="3.2" height="5" rx="1.2"/>
+    <rect x="18.8" y="7" width="3.2" height="5" rx="1.2"/><rect x="18.8" y="13.5" width="3.2" height="5" rx="1.2"/>
+    <rect x="18.8" y="22.5" width="3.2" height="5" rx="1.2"/><rect x="18.8" y="29" width="3.2" height="5" rx="1.2"/>
+  </g>
+  <path d="M6.2 3 H15.8 L19.4 9 V35.2 Q19.4 37 17.6 37 H4.4 Q2.6 37 2.6 35.2 V9 Z" fill="#c9b76e" stroke="#2a2a1b" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M5 9.5 H17 M5 30 H17" stroke="#8f8148" stroke-width="0.9"/>
+  <rect x="6.4" y="31.4" width="9.2" height="3.6" rx="0.8" fill="#a89a58" stroke="#2a2a1b" stroke-width="0.7"/>
+  <rect x="10.25" y="0.4" width="1.5" height="15" rx="0.6" fill="#2a2a1b"/>
+  <circle cx="11" cy="17.5" r="5" fill="#b4a35f" stroke="#2a2a1b" stroke-width="1.1"/>
+  <circle cx="11" cy="17.5" r="1.6" fill="#2a2a1b"/>
+</svg>`
+
+/** The BTR on the map: where it stands or drives now, its nose along the road, its road to the next stop; a guess drawn paler. */
 export function BtrMapMarker({ live, mapId }: { live: BtrLive; mapId: string }) {
   const { locale } = useLocale()
+  const leaflet = useMap()
   const state = live.state
+  const placed = state.kind === 'stop' || state.kind === 'road' ? state : null
+  const x = placed?.x, z = placed?.z, heading = placed?.heading
+  const angle = useMemo(() => {
+    if (x === undefined || z === undefined || heading === undefined) return 0
+    const from = leaflet.options.crs!.latLngToPoint(latLng(z, x), 0)
+    const to = leaflet.options.crs!.latLngToPoint(latLng(z + Math.cos(heading) * 10, x + Math.sin(heading) * 10), 0)
+    return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90
+  }, [leaflet, x, z, heading])
+  const guess = Boolean(placed && !placed.sure)
   const icon = useMemo(() => divIcon({
-    className: `btr-live-marker${state.kind === 'stop' || state.kind === 'road' ? (state.sure ? '' : ' is-guess') : ''}`,
-    html: renderToStaticMarkup(<span className="btr-live-dot"><BtrGlyph size={18} strokeWidth={2.2} /></span>),
-    iconSize: [30, 30],
-    iconAnchor: [15, 15],
-  }), [state])
-  if (live.mapId !== mapId || (state.kind !== 'stop' && state.kind !== 'road')) return null
+    className: `btr-live-marker${guess ? ' is-guess' : ''}`,
+    html: `<div class="btr-live-body" style="transform: rotate(${angle.toFixed(1)}deg)">${BTR_TOP_SVG}</div>`,
+    iconSize: [48, 48],
+    iconAnchor: [24, 24],
+  }), [angle, guess])
+  if (live.mapId !== mapId || !placed) return null
   const map = btrMapData(mapId)
-  const road = state.kind === 'road' && map ? btrRoad(map, state.from, state.to) : undefined
+  const road = placed.kind === 'road' && map ? btrRoad(map, placed.from, placed.to) : undefined
   return (
     <>
-      {road && <Polyline positions={road.points.map(([x, z]) => [z, x] as [number, number])} pathOptions={{ color: '#d6c27a', weight: 4, opacity: state.sure ? 0.75 : 0.4, dashArray: '6 8' }} interactive={false} />}
-      <Marker position={[state.z, state.x]} icon={icon} zIndexOffset={1100}>
-        <Tooltip direction="top" offset={[0, -14]}>{btrLineText(state, mapId, live.now, locale)}</Tooltip>
+      {road && <Polyline positions={road.points.map(([px, pz]) => [pz, px] as [number, number])} pathOptions={{ color: '#d6c27a', weight: 4, opacity: placed.sure ? 0.75 : 0.4, dashArray: '6 8' }} interactive={false} />}
+      <Marker position={[placed.z, placed.x]} icon={icon} zIndexOffset={1100}>
+        <Tooltip direction="top" offset={[0, -20]}>{btrLineText(state, mapId, live.now, locale)}</Tooltip>
       </Marker>
     </>
   )
