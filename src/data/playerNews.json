@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.6.0.367",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "improved",
+        "ru": "Техническое обновление",
+        "en": "Technical update",
+        "de": "Technisches Update",
+        "ja": "技術的なアップデート",
+        "zh": "技术更新",
+        "pl": "Aktualizacja techniczna",
+        "es": "Actualización técnica",
+        "pt": "Atualização técnica",
+        "fr": "Mise à jour technique",
+        "ko": "기술 업데이트",
+        "tr": "Teknik güncelleme"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.366",
     "date": "2026-12-04",
     "items": [
