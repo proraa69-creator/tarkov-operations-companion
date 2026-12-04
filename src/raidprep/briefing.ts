@@ -2,6 +2,7 @@ import type { Item, MapMarker, ModeProgress, Quest } from '../domain/types'
 import { currentStoryStageIndex, isCurrentTrackedQuest, isStoryQuest } from '../progression/requirementEngine'
 import { questAppliesToMap } from '../progression/questLocation'
 import { keyUsed, objectiveDone } from './objectives'
+import { raidMapsByTransit } from '../data/questTransits'
 
 export interface BriefingObjective {
   id: string
@@ -90,8 +91,10 @@ export function buildRaidBriefing({ mapId, quests, items, markers, progress }: B
   const eitherKeys = new Map<string, { questName: string; ids: string[] }>()
   for (const quest of current) {
     if (isStoryQuest(quest)) continue
+    // the maps the quest's own transits lead to from here: their items go into the same raid (report 297)
+    const raidMaps = raidMapsByTransit(quest, mapId)
     for (const requirement of quest.raidRequirements ?? []) {
-      const here = requirement.mapIds.includes(mapId)
+      const here = requirement.purpose === 'find' ? requirement.mapIds.includes(mapId) : requirement.mapIds.some((id) => raidMaps.includes(id))
       const anywhere = !requirement.mapIds.length
       if (requirement.purpose === 'key' && (requirement.alternatives ?? 1) > 1 && requirement.objectiveId) {
         if (keyUsed(progress, quest.id, requirement) || !(here || (anywhere && !quest.anyMap))) continue

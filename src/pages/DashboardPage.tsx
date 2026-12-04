@@ -19,6 +19,7 @@ import { aggregateRaidNeeds, ammoPackGroupLabel, groupAlternatives } from '../sh
 import { exitFlareNeeds, exitsFiredBy, flareCardOf, flareExitsOn, GREEN_FLARE_IDS, SIGNAL_PISTOL_ID } from '../raidprep/exitFlares'
 import { useExitRequirementsShown } from '../raidprep/exitRequirementsSetting'
 import { exitShortName } from '../data/exitShortNames'
+import { raidMapsByTransit } from '../data/questTransits'
 import { storyRaidNeedsAhead } from '../progression/storyRaidNeeds'
 import { deferralTermText, questRaidItems, useDeferredQuests } from '../progression/deferredQuests'
 import { useTraderLoyalty } from '../gunsmith/useGunsmithAccess'
@@ -127,8 +128,11 @@ export function DashboardPage() {
   // too (owner, 04.11.2026: «нужно что бы в требованиях писалось актуальное количество»; «это касается не только маркеров,
   // но и всех предметов если их несколько»). A key goes once every objective it opens is ticked (owner, 06.11.2026), and its row
   // opens on the next of them.
-  const raidPrep = (quest: typeof currentQuests[number]) => (quest.raidRequirements ?? [])
-    .filter((requirement) => raidPrepPurposes.has(requirement.purpose) && (!requirement.mapIds.length || requirement.mapIds.includes(selectedMap.id)))
+  // The maps the quest's own transits lead to from here count too: their items go into the same raid (report 297).
+  const raidPrep = (quest: typeof currentQuests[number]) => {
+    const raidMaps = raidMapsByTransit(quest, selectedMap.id)
+    return (quest.raidRequirements ?? [])
+    .filter((requirement) => raidPrepPurposes.has(requirement.purpose) && (!requirement.mapIds.length || requirement.mapIds.some((id) => raidMaps.includes(id))))
     .flatMap((requirement) => {
       // an item the owner tied to a point in the quest constructor goes with that point's objective
       const objectiveId = requirement.objectiveId ?? questPointsHere.find((marker) => marker.id === requirement.curated?.pointId)?.objectiveId
@@ -141,6 +145,7 @@ export function DashboardPage() {
       const count = objectiveItemsLeft(progress, quest.id, objectiveId, requirement.count)
       return count > 0 ? [{ ...requirement, count }] : []
     })
+  }
   // A quest put aside in «Отложенные квесты» (progression/deferredQuests.ts; this profile and mode) brings nothing here
   // until it is returned or its term comes (bug report №30: «Если я отложил тот или иной квест … он все равно требует Wifi
   // камеры на рейд»).

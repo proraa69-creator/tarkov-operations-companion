@@ -6,7 +6,7 @@ import { fetchLiveCatalog } from './catalogSource'
 import { maps } from './demo'
 import { adaptLiveMapMarkers } from './mapMarkerAdapter'
 import {
-  adaptMapTransits, feedMapResolver, isTransitObjective, objectiveTransit, questTransitPoints, transitsWithoutPosition,
+  adaptMapTransits, feedMapResolver, isTransitObjective, objectiveTransit, questTransitPoints, raidMapsByTransit, transitsWithoutPosition,
 } from './questTransits'
 import {
   BENEATH_THE_STREETS, MAP_IDS, PRICE_OF_INDEPENDENCE, transitMapNames, transitMaps, transitQuestsFetcher,
@@ -216,5 +216,17 @@ describe('quest map labels', () => {
     expect(questMapsLabel({ mapId: 'customs', mapIds: ['customs', 'woods', 'reserve', 'lighthouse', 'shoreline'] }, named)).toBe('Таможня, Лес, Резерв и ещё 2')
     expect(translateUiText('Customs, Woods, Reserve и ещё 2')).toBe('Customs, Woods, Reserve and 2 more')
     expect(questMapsLabel({}, named)).toBe('')
+  })
+})
+
+describe('raidMapsByTransit (report 297)', () => {
+  const objective = (id: string, transit?: { fromMapId: string; toMapId: string }) => ({ id, type: transit ? 'extract' : 'mark', description: '', count: 1, ...(transit ? { transit } : {}) })
+  it('a raid started where the quest transits goes on to the map it leads to, and on by its next transits', () => {
+    const roman = { objectiveDetails: [objective('a'), objective('b', { fromMapId: 'woods', toMapId: 'lighthouse' }), objective('c')] }
+    expect(raidMapsByTransit(roman, 'woods')).toEqual(['woods', 'lighthouse'])
+    expect(raidMapsByTransit(roman, 'lighthouse')).toEqual(['lighthouse'])
+    const route = { objectiveDetails: [objective('a', { fromMapId: 'woods', toMapId: 'customs' }), objective('b', { fromMapId: 'customs', toMapId: 'shoreline' })] }
+    expect(raidMapsByTransit(route, 'woods')).toEqual(['woods', 'customs', 'shoreline'])
+    expect(raidMapsByTransit({ objectiveDetails: [objective('a')] }, 'woods')).toEqual(['woods'])
   })
 })
