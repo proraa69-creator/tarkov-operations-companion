@@ -98,4 +98,18 @@ export const EXTRA_KEY_SPOTS: readonly ExtraKeySpot[] = [
       en: 'Underground: the wall tool cabinet by the «Stop! Danger to life» sign',
     }],
   },
+  {
+    // Report 285 (01.12.2026, owner 04.12.2026: «Добавь точку… и скриншот вставь»): «Ключ от операционной» on the medical cabinet by
+    // the test tubes and the IV stand. The screenshot's name gives the player at x 53.37, y 6.37, z -641.53, looking south and down:
+    // the key 1.6 m ahead, a loose spot of this key in live raids' statistics (SPT looseLoot.json: x 53.52, y 5.78, z -643.03).
+    // The photo brightened (the room is dark), the interface cut off.
+    mapId: 'lighthouse',
+    itemId: '62987da96188c076bc0d8c51',
+    position: { x: 53.52, y: 5.78, z: -643.03 },
+    photos: [{
+      file: 'lighthouse-operating-room-key.webp',
+      ru: 'Медицинская тумба: рядом с пробирками и капельницей',
+      en: 'A medical cabinet: by the test tubes and the IV stand',
+    }],
+  },
 ]
