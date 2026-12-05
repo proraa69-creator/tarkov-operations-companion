@@ -56,7 +56,7 @@ export function DeferItemMenu({ menu, onOpen, onClose, onRemoveFromRaid }: { men
     <div ref={ref} className="point-menu quest-defer-menu" role="menu" aria-label={uiText('Меню предмета')} style={{ left, top }} onContextMenu={(event) => event.preventDefault()}>
       <div className="point-menu-title">{uiText(menu.title ?? request.item?.name ?? request.quests[0]?.name ?? '')}</div>
       {/* «Взял» (report 157): a green check on the item until the raid is over */}
-      <TakenMenuItem itemId={request.item?.id} onDone={onClose} />
+      <TakenMenuItem itemId={request.item?.id} questIds={request.quests.map((quest) => quest.id)} onDone={onClose} />
       {request.quests.length > 0 && <button type="button" role="menuitem" onClick={() => { onClose(); onOpen(request) }}><Hourglass size={13} aria-hidden="true" />{uiText('Отложить квест')}</button>}
       {handAdded && <button type="button" role="menuitem" onClick={() => { onClose(); onRemoveFromRaid?.(handAdded.id) }}><X size={13} aria-hidden="true" />{uiText('Убрать из требований рейда')}</button>}
     </div>,

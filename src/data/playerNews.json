@@ -1,7 +1,7 @@
 [
   {
     "version": "0.6.0.370",
-    "date": "2026-12-05",
+    "date": "2026-12-06",
     "items": [
       {
         "kind": "added",
@@ -16,6 +16,20 @@
         "fr": "Réglage de l'écran : case «Couper le préréglage dans l'inventaire» — l'inventaire ouvert en raid coupe le préréglage, fermé il revient",
         "ko": "화면 설정: 「인벤토리에서 프리셋 끄기」 — 레이드 중 인벤토리를 열면 프리셋이 꺼지고, 닫으면 다시 켜집니다",
         "tr": "Ekran ayarı: «Envanterde ön ayarı kapat» kutusu — baskında envanteri açınca ön ayar kapanır, kapatınca geri gelir"
+      },
+      {
+        "kind": "added",
+        "ru": "Квесты Смотрителя и Водителя БТР появляются в текущих сами, когда выполнены все квесты перед ними; на карте — подсказка отметить их вручную",
+        "en": "Lightkeeper's and the BTR Driver's quests now appear as current by themselves once every quest before them is done; the map reminds you to mark them by hand",
+        "de": "Quests von Lightkeeper und dem BTR-Fahrer erscheinen von selbst als aktuell, sobald alle vorherigen erledigt sind; die Karte erinnert ans manuelle Abhaken",
+        "ja": "ライトキーパーとBTRドライバーのクエストは、前のクエストをすべて終えると自動で進行中に表示。マップで手動チェックを案内します",
+        "zh": "灯塔商人和BTR司机的任务在前置任务全部完成后自动显示为进行中；地图会提醒你手动标记",
+        "pl": "Zadania Latarnika i Kierowcy BTR same pojawiają się jako bieżące po wykonaniu wszystkich wcześniejszych; mapa przypomina, by oznaczyć je ręcznie",
+        "es": "Las misiones del Farero y del conductor del BTR aparecen solas como actuales al completar todas las anteriores; el mapa recuerda marcarlas a mano",
+        "pt": "As missões do Faroleiro e do motorista do BTR aparecem sozinhas como atuais ao concluir todas as anteriores; o mapa lembra de marcá-las à mão",
+        "fr": "Les quêtes du Gardien du phare et du conducteur du BTR apparaissent seules comme en cours une fois les précédentes finies ; la carte rappelle de les cocher à la main",
+        "ko": "라이트키퍼와 BTR 운전사의 퀘스트는 이전 퀘스트를 모두 마치면 자동으로 진행 중에 표시되고, 지도에서 직접 체크하도록 알려 줍니다",
+        "tr": "Fener Bekçisi ve BTR Sürücüsü görevleri, öncekilerin hepsi bitince kendiliğinden güncel olur; harita bunları elle işaretlemeyi hatırlatır"
       }
     ]
   },

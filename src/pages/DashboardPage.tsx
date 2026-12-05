@@ -26,6 +26,7 @@ import { useTraderLoyalty } from '../gunsmith/useGunsmithAccess'
 import { gearObjectives } from '../overview/questConditions'
 import { DeferItemMenu, QuestDeferDialog, type DeferMenuState, type DeferRequest } from '../components/QuestDeferDialog'
 import { TakenItemsProvider } from '../overview/TakenItems'
+import { shownByConditionsOnly } from '../quests/unloggedQuests'
 import { FavoriteQuestLine, useFavoriteActions } from '../components/FavoriteQuests'
 import { sortQuestsChronologically } from '../progression/questChronology'
 import { MapPicker } from '../components/MapPicker'
@@ -308,6 +309,15 @@ export function DashboardPage() {
   // The keys of «Требования рейда»: «Взял» puts one not in the stash into «Ключи в схроне» (overview/TakenItems.tsx).
   const raidKeyIds = neededRows.flatMap((row) => (row.itemId && row.lines.some((line) => line.purpose === 'key') ? [row.itemId] : [])).join(',')
   const isRaidKey = useCallback((itemId: string) => raidKeyIds.split(',').includes(itemId), [raidKeyIds])
+  // «Взял» on an item of a Lightkeeper quest the app shows only by its conditions marks that quest taken (owner, 06.12.2026,
+  // report 300: «если отмечают предмет по этому квесту в требованиях рейда взял, то по нажатию взял»).
+  const { setManualQuestMark, raidMode } = state
+  const takeUnloggedQuests = useCallback((_itemId: string, questIds: string[]) => {
+    for (const id of questIds) {
+      const quest = data.quests.find((entry) => entry.id === id)
+      if (quest && shownByConditionsOnly(quest, progress)) setManualQuestMark(raidMode, id, 'active')
+    }
+  }, [data.quests, progress, setManualQuestMark, raidMode])
   const priorityStrip = <MapPriority inline filterable={!mobile} maps={data.maps} selectedId={selectedMap.id} countFor={(id) => mapWorkCounts(taskQuests.filter((quest) => !deferred.has(quest.id)), id, progress)} onOpen={(id) => { state.setSelectedMapId(id); setMapPickerOpen(false) }} />
   const statCards: Blocks = {
     // «Экран» in the place of «Текущие задания» (owner, 11.11.2026); the tasks' count stands in the map's block now.
@@ -384,7 +394,7 @@ export function DashboardPage() {
   // «Настроить блоки» and «Открыть карту» look the same (owner, 28.10.2026: «вид кнопки должен быть одинаковый»). On the phone it
   // stands at the right end of the heading (owner, 21.11.2026), «Промокоды» and «Открыть карту» share the row under it.
   const blocksButton = <button type="button" className={`button overview-blocks-button${layoutEditor.editing ? ' primary' : ''}`} aria-pressed={layoutEditor.editing} aria-label={uiLabel(layoutEditor.editing ? 'Готово' : 'Настроить блоки')} title={uiLabel(layoutEditor.editing ? 'Готово' : 'Настроить блоки')} onClick={layoutEditor.toggleEditing}>{layoutEditor.editing ? <Check size={16} /> : <LayoutDashboard size={16} />}</button>
-  return <TakenItemsProvider profileId={state.activeProfile.id} mode={state.raidMode} isKey={isRaidKey}><div className={`page${layoutEditor.editing ? ' overview-editing' : ''}${mobile ? ' overview-phone' : ''}`}>
+  return <TakenItemsProvider profileId={state.activeProfile.id} mode={state.raidMode} isKey={isRaidKey} onTake={takeUnloggedQuests}><div className={`page${layoutEditor.editing ? ' overview-editing' : ''}${mobile ? ' overview-phone' : ''}`}>
     <header className="page-header" {...(newYearSeason && garlandShown && !mobile ? { 'data-new-year-garland': '' } : {})}>
       <div><div className="eyebrow">{uiText("Оперативный штаб · ")}{uiText(new Date().toLocaleDateString(languageTag(locale), { day: 'numeric', month: 'long' }))} · {uiText(state.raidMode.toUpperCase())}</div><div className="overview-title-row"><h1 className="page-title">{uiText("Следующий рейд начинается здесь")}</h1>{!layoutEditor.editing && <><ScourgeEventButton /><HalloweenEventButton /></>}</div></div>
       {mobile && blocksButton}

@@ -22,6 +22,7 @@ const base = (extra: Partial<ReturnType<typeof createModeProgress>> = {}) => ({ 
 
 // «Задержка отправления. Часть 2»: a driver's quest that needs «Рука помощи» taken; one open objective.
 const departure = quest(DEPARTURE_2, BTR, { requirements: [{ taskId: HELPING_HAND, allowedStatuses: ['active'] }], objectiveDetails: [obj('d-visit')] })
+const myself = quest(BTR_MYSELF, BTR, { requirements: [{ taskId: DEPARTURE_2, allowedStatuses: ['complete'] }], objectiveDetails: [obj('b-kill')] })
 
 describe('the BTR driver\'s quests (reports 229/230: a player saw his quests though he never took them)', () => {
   it('its game availability is unchanged: open once «Рука помощи» is taken, locked without it', () => {
@@ -30,11 +31,13 @@ describe('the BTR driver\'s quests (reports 229/230: a player saw his quests tho
     expect(evaluateTaskAvailability(departure, base()).status).toBe('locked')
   })
 
-  it('available by the game but not confirmed: NOT current (the app no longer assumes he took it)', () => {
+  it('owner, 06.12.2026 (report 300): current by itself only with every quest before it DONE', () => {
+    // «Рука помощи» only taken: open in the game, but not shown by itself («при условии выполнения всех квестов»)
+    expect(isCurrentTrackedQuest(departure, base({ taskProgress: { [HELPING_HAND]: record(HELPING_HAND, 'active') } }))).toBe(false)
     const progress = base({ taskProgress: { [HELPING_HAND]: record(HELPING_HAND, 'completed') } })
-    expect(isCurrentTrackedQuest(departure, progress)).toBe(false)
-    // another driver's quest further down the chain, equally unconfirmed, is not current either
-    expect(isCurrentTrackedQuest(quest(BTR_MYSELF, BTR, { objectiveDetails: [obj('b-kill')] }), progress)).toBe(false)
+    expect(isCurrentTrackedQuest(departure, progress)).toBe(true)
+    // the next one in the chain waits for this one handed in
+    expect(isCurrentTrackedQuest(myself, progress)).toBe(false)
   })
 
   it('a hand tick (or any objective count) on an open objective makes it current, even with the chain unseen', () => {
@@ -44,7 +47,7 @@ describe('the BTR driver\'s quests (reports 229/230: a player saw his quests tho
     expect(isCurrentTrackedQuest(departure, { ...base(), objectiveProgress: { 'd-visit': tick('d-visit', DEPARTURE_2, 1, 2) } })).toBe(true)
   })
 
-  it('every objective ticked = done but the hand-in not logged: NOT current', () => {
+  it('every objective ticked = done but the hand-in not logged, its chain unseen: NOT current', () => {
     const done = base({ objectiveProgress: { 'd-visit': tick('d-visit', DEPARTURE_2, 1, 1) } })
     expect(isCurrentTrackedQuest(departure, done)).toBe(false)
   })
@@ -70,6 +73,6 @@ describe('the BTR driver\'s quests (reports 229/230: a player saw his quests tho
       [DEPARTURE_2]: record(DEPARTURE_2, 'active', 'screen-scan'),
     } })
     expect(isCurrentTrackedQuest(departure, progress)).toBe(true)
-    expect(isCurrentTrackedQuest(quest(BTR_MYSELF, BTR, { objectiveDetails: [obj('b-kill')] }), progress)).toBe(false)
+    expect(isCurrentTrackedQuest(myself, progress)).toBe(false)
   })
 })

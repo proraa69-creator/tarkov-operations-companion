@@ -262,7 +262,22 @@ export function isCurrentTrackedQuest(quest: { id: string } & Partial<Pick<Quest
  * «Честный отзыв» for 4, «Задержка отправления. Часть 2» for 3; a hand-in of any of his once in all, a failure of
  * «Шиномонтажка» 29 times. The rest is the screen and the players' marks.
  */
-export const UNLOGGED_START_TRADERS: ReadonlySet<string> = new Set(['656f0f98d80a697f855d34b1'])
+export const UNLOGGED_START_TRADERS: ReadonlySet<string> = new Set(['656f0f98d80a697f855d34b1', '638f541a29ffd1183d187f57'])
+
+/** Lightkeeper (Смотритель): his quests are taken on the island and the game writes no line for it either (report 300). */
+export const LIGHTKEEPER_ID = '638f541a29ffd1183d187f57'
+
+/**
+ * Traders whose quests count as current by themselves once every condition the app sees is met (owner, 06.12.2026, report
+ * 300: «проверь после какого квеста появляется смотритель и если все условия выполнены, он должен появиться сам»). Of
+ * Lightkeeper's quests the server's logs held, that day, one start of «Пропавший информатор» and one of «Захват» in all, no
+ * start of «Источник информации» and no hand-in: his line opens with Mechanic's «Сетевой провайдер. Часть 2» done, and each
+ * next one with the one before. The game logs no hand-in of his either, so a quest done stays current until the player marks
+ * it «Выполнено»: the quest says so (quests/unloggedQuests.ts) and the map asks once. The BTR driver's the same way (owner,
+ * 06.12.2026: «по водителю БТР сделай аналогично… но при условии выполнения всех квестов»): only with every quest before it
+ * DONE — «taken», which the game itself accepts for some of his, is not enough here.
+ */
+export const AUTO_OPEN_TRADERS: ReadonlySet<string> = new Set([LIGHTKEEPER_ID, '656f0f98d80a697f855d34b1'])
 
 /**
  * A BTR driver's quest no record speaks of is current only when the player's own ticks show he is on it: an objective of it
@@ -282,8 +297,10 @@ export const UNLOGGED_START_TRADERS: ReadonlySet<string> = new Set(['656f0f98d80
  * hand-in; 130 (profile, mode, quest) pairs held one by hand ticks alone, no task record — those are the players really on
  * one, and the tick keeps them.
  */
-export function opensByItself(quest: { id: string } & Partial<Pick<Quest, 'traderId' | 'objectiveDetails'>>, progress: ModeProgress) {
+export function opensByItself(quest: { id: string } & Partial<Pick<Quest, 'traderId' | 'objectiveDetails' | 'requirements' | 'previous' | 'level' | 'faction' | 'gameConditions' | 'unlock' | 'prestige'>>, progress: ModeProgress) {
   if (!quest.traderId || !UNLOGGED_START_TRADERS.has(quest.traderId) || progress.taskProgress[quest.id]) return false
+  if (AUTO_OPEN_TRADERS.has(quest.traderId) && 'level' in quest && evaluateTaskAvailability(quest as Quest, progress).status === 'available'
+    && questRequirements(quest as Quest).every((requirement) => progress.taskProgress[requirement.taskId]?.status === 'completed')) return true
   return onItByTicks(quest, progress)
 }
 

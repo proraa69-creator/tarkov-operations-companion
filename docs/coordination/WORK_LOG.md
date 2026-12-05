@@ -13253,3 +13253,13 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   «Выключать пресет в инвентаре» in `src/screen/ScreenTuningPage.tsx` beside «Включать при запуске», help `screenInventory`;
   `scene.pauseInventory` is kept now (`cleanScene(raw.scene)` in `electron/screenTuning/state.ts`) and taken by
   `screen:update`. On by default as before. Player news in 11 languages, history line. Tests: state, src/screen, news.
+- Report 300 (Lightkeeper's quests not in the logs; owner: «если все условия выполнены, он должен появиться сам… по водителю
+  БТР сделай аналогично… при условии выполнения всех квестов… окно, что эти квесты отмечаются вручную»). Server logs that
+  day: of Lightkeeper's, one start of «Пропавший информатор» and one of «Захват», no hand-in; Mechanic's «Сетевой провайдер.
+  Часть 2» 119 starts, 1 hand-in. `requirementEngine.ts`: Lightkeeper joins UNLOGGED_START_TRADERS; AUTO_OPEN_TRADERS
+  (Lightkeeper, BTR driver): a quest with no record is current when available AND every requirement is completed (reverses
+  the 25.11 rule for the driver, by the owner's word). `src/quests/unloggedQuests.ts`: the note on the quest (Quests page,
+  map sheet); «Взял» in «Требования рейда» marks such a quest «В текущие» (TakenItemsProvider `onTake`, DashboardPage);
+  `UnloggedQuestPrompt` on the map: once per quest, in a raid on its map, «Я его взял» / «Понятно». News in 11 languages.
+- Risk: the game logs no hand-in of these traders, so a quest done stays current until the player marks «Выполнено» — the note
+  and the window say so. Not seen in a live raid; tests only.

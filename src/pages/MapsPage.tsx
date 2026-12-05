@@ -1,4 +1,6 @@
 import { uiLabel, uiText } from '../i18n/renderText'
+import { UnloggedQuestPrompt } from '../quests/UnloggedQuestPrompt'
+import { isUnloggedQuest, UNLOGGED_QUEST_NOTE } from '../quests/unloggedQuests'
 import { featureEnabled } from '../app/archivedFeatures'
 import { DocumentGlyph } from '../components/DocumentGlyph'
 import { SwitchGlyph } from '../components/SwitchGlyph'
@@ -1381,6 +1383,9 @@ export function MapsPage() {
   const pointEmblems = useMemo<PointEmblem[]>(() => QUEST_POINT_ICONS.map((id) => ({ id, label: markerTypeLabel[id], icon: <LayerIcon style={markerStyle} layerId={id} active /> })), [markerStyle])
 
   return <div className="page map-page">
+    {/* Lightkeeper's quests the game does not log: asked about once, in the raid where they show up (report 300) */}
+    <UnloggedQuestPrompt quests={currentQuests} progress={progress} raidMapId={raidState?.inRaid ? keyMapId(raidState.location ?? '') || null : null} profileId={state.activeProfile.id} mode={state.raidMode}
+      onTake={(ids) => { for (const id of ids) state.setManualQuestMark(state.raidMode, id, 'active') }} />
     <div ref={shellRef} className={`map-shell${layersOpen ? ' layers-open' : ''}${expanded ? ' is-map-fullscreen' : ''}${stacked ? ' is-stacked' : ''}${leftHidden ? ' left-hidden' : ''}${rightHidden ? ' right-hidden' : ''}`}>
       <aside className={`map-sidebar${leftHidden ? ' is-hidden' : ''}`}>
         {panelsOn && <div className="map-panel-tools">
@@ -1757,6 +1762,7 @@ export function MapsPage() {
                   {uiText(!briefSheet && sheetPoint?.approximate && (
                     <p className="map-quest-sheet-note"><MapPin size={12} />{uiText(" Точное место этапа неизвестно — метка стоит приблизительно.")}</p>
                   ))}
+                  {!briefSheet && isUnloggedQuest(relatedQuest) && <p className="map-quest-sheet-note">{uiText(UNLOGGED_QUEST_NOTE)}</p>}
                   {/* The quest constructor's «Где искать» and «Требуется» (src/components/QuestCuratedInfo.tsx). */}
                   {!briefSheet && <>
                     <QuestPointHints quest={relatedQuest} stageIndex={relatedStage ? relatedStageIndex : null} unattached={Boolean(relatedSheet && !relatedStage)} mapId={activeMap.id} onEditPoint={editingTexts ? editPoint : undefined} />

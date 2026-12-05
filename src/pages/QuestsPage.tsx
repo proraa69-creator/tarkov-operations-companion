@@ -1,4 +1,5 @@
 import { uiText } from '../i18n/renderText'
+import { isUnloggedQuest, UNLOGGED_QUEST_NOTE } from '../quests/unloggedQuests'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Check, ListTree, MapPin, RefreshCw, ScanSearch, Search, Trophy, X } from 'lucide-react'
@@ -184,7 +185,9 @@ export function QuestsPage() {
   const selectQuest = (questId: string) => setParams((current) => { const next = new URLSearchParams(current); next.set('selected', questId); return next })
   const questsById = useMemo(() => new Map(data.quests.map((quest) => [quest.id, quest])), [data.quests])
   // what dates the selected quest's status: the logs, a chain, the chronology (src/progression/chronology.ts)
-  const selectedNote = selected && !isStoryQuest(selected) ? chronologyNote(selected, selectedAvailability, progress, questsById) : undefined
+  const datedNote = selected && !isStoryQuest(selected) ? chronologyNote(selected, selectedAvailability, progress, questsById) : undefined
+  // Lightkeeper's quests: the game writes nothing about them in its logs (report 300)
+  const selectedNote = [selected && isUnloggedQuest(selected) ? UNLOGGED_QUEST_NOTE : undefined, datedNote].filter(Boolean).join(' ') || undefined
   const selectedStageIndex = selected ? currentStoryStageIndex(selected, progress) : 0
   const selectedStage = selected?.stages?.[selectedStageIndex]
   const mapTarget = selectedStage?.mapIds[0] ?? selected?.mapId ?? selected?.mapIds?.[0] ?? 'customs'
