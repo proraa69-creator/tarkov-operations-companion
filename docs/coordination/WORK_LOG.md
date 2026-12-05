@@ -13199,7 +13199,7 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   and the lower levels of the same trader branch) and the story chapters: 60 of 537 PvP quests. progression/priorityQuests.ts,
   RaidRequirementsPanel, DashboardPage, 10 languages. Checked in the dev renderer (Woods, «Запасливый»).
 - 289: range targets + bare pictures of Shadow of Tagilla, Vengeful Killa, Infected Tagilla and Shadow's guard, shot in offline SPT
-  (studio, Factory raid without bots). Vengeful Zryachiy (event) and Santa left out: the offline copy dresses them as a scav.
+  (studio, Factory raid without bots). Event bosses (Infected Tagilla, Vengeful Zryachiy, Santa) left out: the event is over.
 - 300: Lightkeeper tasks are taken and handed in inside the raid; no chat notification reaches the logs then. Server events of all
   players: 21 for Lightkeeper's tasks, none «completed», two «active». Not fixed; manual adding stays.
 - Tests: range, raid needs, dashboard, i18n green; typecheck. Not pushed, not released. Player news rows not written yet.
