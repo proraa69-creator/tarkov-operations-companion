@@ -535,7 +535,7 @@ function withCatalogVersion(result: unknown, etag: string | null) {
  * build only (the server answers 404 to anybody but the owner anyway). Path parts are ids and codes only (no dots, so
  * no «..»); the CSV files are not here: they are downloaded on the site.
  */
-const OWNER_SITE_ADMIN = /^\/v1\/accounts\/me\/admin\/(?:overview|online|online-stats|phones|calendar|day|series|stats|bezebee|payments|users|streamers|streamer-settings|streamer-stats|streamer-invites|payouts|payout-limits|invite-rewards|referrals)(?:\/[A-Za-z0-9_-]{1,128}){0,4}(?:\?[A-Za-z0-9%._~=&+@-]{0,2000})?$/
+const OWNER_SITE_ADMIN = /^\/v1\/accounts\/me\/admin\/(?:overview|online|online-stats|phones|calendar|day|series|stats|bezebee|payments|users|streamers|streamer-settings|streamer-stats|streamer-invites|payouts|payout-limits|invite-rewards|referrals|owner-payouts)(?:\/[A-Za-z0-9_-]{1,128}){0,4}(?:\?[A-Za-z0-9%._~=&+@-]{0,2000})?$/
 const OWNER_SITE_METHODS: readonly Method[] = ['GET', 'POST', 'PUT']
 export function ownerSiteAdminAllowed(method: string, path: string, owner = isOwnerBuild()) {
   return owner && OWNER_SITE_METHODS.includes(method as Method) && OWNER_SITE_ADMIN.test(path)

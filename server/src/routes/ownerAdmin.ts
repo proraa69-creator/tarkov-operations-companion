@@ -18,6 +18,11 @@
  *   POST /me/admin/payments/:id/amount       { amount ₽ 0–1 000 000 (kopecks allowed), comment? ≤200 }
  *                                                    -> AdminPayment (streamer share recounted; audit payment.amount;
  *                                                       404 unknown payment, 409 archived payment)
+ *   GET  /me/admin/owner-payouts                   -> «Учёт выплат» (services/ownerPayouts.ts): { sources: [{ source, label, gross,
+ *                                                       fees, net, received, owed, payments }], total, entries }
+ *   POST /me/admin/owner-payouts           { date YYYY-MM-DD, amount ₽ > 0, source: yookassa|bezebee|boosty|other, note? ≤200 }
+ *                                                    -> the same summary (audit owner-payout.add)
+ *   POST /me/admin/owner-payouts/:id/remove          -> the same summary (audit owner-payout.remove; 404 unknown)
  *   GET  /me/admin/users?q&filter&region&country&payRegion&payer&expiresBefore&registeredFrom&registeredTo&seenSince
  *                       &autopay&sort=created|paidUntil|lastSeen|payments&order=asc|desc&limit&offset
  *                                                    -> { users, total, regions: { all, cis, europe, other, none } }
@@ -87,6 +92,7 @@ import { z } from 'zod'
 import { AccountError, bearer, FixedWindowRateLimiter, type AccountStore } from '../services/accountStore.js'
 import { BULK_GRANT_MAX, BulkGrantLimitError, userQueryDetails, type AdminStore, type PaymentFilter, type UserQuery } from '../services/adminStore.js'
 import { PaymentError } from '../services/paymentStore.js'
+import { OwnerPayoutLedger, PAYOUT_SOURCES } from '../services/ownerPayouts.js'
 import type { PresenceTracker } from '../services/presence.js'
 import UPDATE_HISTORY from '../../../src/data/updateHistory.json'
 
@@ -277,6 +283,29 @@ export function createOwnerAdminRouter(accounts: AccountStore, admin: AdminStore
     res.set('Content-Type', 'text/csv; charset=utf-8')
     res.set('Content-Disposition', `attachment; filename="raidos-payments-${new Date().toISOString().slice(0, 10)}.csv"`)
     res.send(csv)
+  }))
+
+  // «Учёт выплат» (owner, 05.12.2026): the payouts that reached the owner's card against what the payment services owe him.
+  const payoutLedger = new OwnerPayoutLedger(accounts.database)
+  const payoutSchema = z.object({
+    date: z.string().regex(DAY),
+    amount: z.number().positive().max(100_000_000),
+    source: z.enum(PAYOUT_SOURCES),
+    note: z.string().max(200).optional(),
+  })
+  router.get('/me/admin/owner-payouts', owner('read', (_req, res) => { res.json(payoutLedger.summary()) }))
+  router.post('/me/admin/owner-payouts', owner('write', (req, res, actor) => {
+    const input = payoutSchema.parse(req.body)
+    if (Number.isNaN(Date.parse(`${input.date}T00:00:00Z`))) throw new AccountError(400, 'Некорректная дата')
+    payoutLedger.add(actor, input)
+    admin.audit(actor, 'owner-payout.add', undefined, { date: input.date, amount: input.amount, source: input.source })
+    res.status(201).json(payoutLedger.summary())
+  }))
+  router.post('/me/admin/owner-payouts/:id/remove', owner('write', (req, res, actor) => {
+    const id = z.coerce.number().int().positive().parse(req.params.id)
+    if (!payoutLedger.remove(id)) throw new AccountError(404, 'Запись не найдена')
+    admin.audit(actor, 'owner-payout.remove', undefined, { id })
+    res.json(payoutLedger.summary())
   }))
 
   router.get('/me/admin/users', owner('read', (req, res) => {

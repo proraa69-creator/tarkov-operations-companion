@@ -201,7 +201,7 @@ button.admin-user-row { font: inherit; cursor: pointer; }
 /* The bottom bar of the admin app (owner, 20.10.2026: «снизу панель управления … кнопки не вылезали за края экрана»):
    five equal tabs above the home indicator, a red dot with the count of new requests and unread chats. */
 .admin-mobile-page.has-tabbar { padding-bottom: calc(86px + var(--safe-bottom, 0px)); }
-.admin-tabbar { position: fixed; z-index: 80; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + var(--safe-bottom, 0px)) max(6px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surf-1) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.admin-tabbar { position: fixed; z-index: 80; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + var(--safe-bottom, 0px)) max(6px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surf-1) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .admin-tabbar button { min-width: 0; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-dim); font: inherit; font-size: 9.5px; font-weight: 650; letter-spacing: -.01em; cursor: pointer; transition: color .16s ease, background-color .16s ease; }
 .admin-tabbar button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-tabbar button.active { color: var(--admin-green); background: color-mix(in srgb, var(--admin-green) 10%, transparent); }
@@ -435,3 +435,17 @@ button.admin-user-row { font: inherit; cursor: pointer; }
 /* «Найти по почте» of «Чаты». */
 .admin-chat-search { margin-top: 0; }
 .admin-chat-searching { display: flex; justify-content: center; padding: 14px; color: var(--muted, #9aa39c); }
+
+/* «Учёт выплат» */
+.admin-payout-total { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-payout-source { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.admin-payout-source:last-child { border-bottom: 0; }
+.admin-payout-source-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.admin-payout-source-head small { color: var(--text-dim); font-size: 11px; }
+.admin-payout-source dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; font-size: 13px; }
+.admin-payout-source dt { color: var(--text-dim); }
+.admin-payout-source dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-payout-source .admin-payout-owed { color: var(--admin-green); font-weight: 700; }
+.admin-payout-add { grid-column: 1 / -1; }
+.admin-payout-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.admin-payout-empty { margin: 0; padding: 14px 16px; color: var(--text-dim); font-size: 13px; }
