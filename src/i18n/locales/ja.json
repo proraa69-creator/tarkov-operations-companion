@@ -8525,5 +8525,8 @@
 "The exit and the switch are on different floors": "脱出地点とスイッチは別の階にあります",
 "Turns on the exits": "これらの脱出地点を起動",
 "Turns on the exit": "この脱出地点を起動",
-"To the exit": "脱出地点へ"
+"To the exit": "脱出地点へ",
+"Priority quest": "優先タスク",
+"Priority quests:": "優先タスク：",
+"Kappa and story line quests on this map": "このマップのKappaとストーリーのタスク"
 }

@@ -103,3 +103,21 @@ describe('an item added by hand', () => {
     expect(onDefer.mock.lastCall?.[0].request).not.toHaveProperty('addedByHand')
   })
 })
+
+// Report 299 (owner, 05.12.2026): «под каждым предметом должно писаться приоритетный квест… и сверху возле требований рейда писать
+// количество приоритетных квестов на выбраной карте».
+describe('priority quests', () => {
+  it('marks an item of a priority quest and counts the priority quests by the title', () => {
+    const plain: RaidNeedRow = { ...either, key: 'plain', name: 'Обычный', alternatives: undefined }
+    const priority: RaidNeedRow = { ...plain, key: 'priority', name: 'Нужный', priority: true }
+    const { container } = render(<MemoryRouter><RaidRequirementsPanel rows={[plain, priority]} priorityCount={3} /></MemoryRouter>)
+    expect(screen.getByText('Нужный').closest('.raid-need')).toHaveTextContent('Приоритетный квест')
+    expect(screen.getByText('Обычный').closest('.raid-need')?.textContent).not.toContain('Приоритетный')
+    expect(container.querySelector('.raid-needs-priority')).toHaveTextContent('Приоритетных квестов: 3')
+  })
+
+  it('says no count with no priority quest on the map', () => {
+    const { container } = render(<MemoryRouter><RaidRequirementsPanel rows={[{ ...either, alternatives: undefined }]} /></MemoryRouter>)
+    expect(container.querySelector('.raid-needs-priority')).toBeNull()
+  })
+})

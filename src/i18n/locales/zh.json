@@ -8527,5 +8527,8 @@
 "The exit and the switch are on different floors": "出口和开关在不同楼层",
 "Turns on the exits": "开启这些出口",
 "Turns on the exit": "开启此出口",
-"To the exit": "前往出口"
+"To the exit": "前往出口",
+"Priority quest": "优先任务",
+"Priority quests:": "优先任务：",
+"Kappa and story line quests on this map": "本地图的Kappa和主线任务"
 }

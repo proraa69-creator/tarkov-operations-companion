@@ -1423,6 +1423,9 @@ a.quest-stage:hover { color: var(--text); }
 .raid-need-copy .raid-need-stock { font-weight: 750; }
 .raid-need-copy .raid-need-stock.is-owned { color: var(--success, #7fb88a); }
 .raid-need-copy .raid-need-stock.is-missing { color: #d78a6e; }
+/* «Приоритетный квест» (report 299): dark orange, under the item and by the block's title */
+.raid-need-copy .raid-need-priority { color: #c26a1f; font-weight: 750; }
+.raid-needs-priority { color: #c26a1f; border-color: rgb(194 106 31 / 45%); background: rgb(194 106 31 / 10%); }
 /* «either key» (report №90): the picture of each key fades in on its turn */
 .raid-need .raid-need-turn { animation: raid-need-turn .45s var(--ease-soft) both; }
 @keyframes raid-need-turn { from { opacity: 0; transform: scale(.9); } }

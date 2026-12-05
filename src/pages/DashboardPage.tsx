@@ -64,6 +64,7 @@ import { ScourgeEventButton } from '../events/ScourgeEventButton'
 import { HalloweenEventButton } from '../events/HalloweenEventButton'
 import { useGarlandShown, useNewYearSeason } from '../newYear/newYear'
 import { PromoCodesButton } from '../promo/PromoCodesButton'
+import { priorityQuestIds } from '../progression/priorityQuests'
 import '../styles/overviewEdit.css'
 
 type Blocks = Record<string, { label: string; node: ReactNode }>
@@ -105,6 +106,7 @@ export function DashboardPage() {
   // Earliest tasks first, so the three rows of the collapsed list are the ones the game handed out first.
   const mapQuests = sortQuestsChronologically(planQuests, data.quests)
   const itemById = useMemo(() => new Map(data.items.map((item) => [item.id, item])), [data.items])
+  const priorityIds = useMemo(() => priorityQuestIds(data.quests), [data.quests])
   // A current task opens on the map of this raid plan, focused on its point (a story chapter on its current stage);
   // `objectiveId`: on the point of that objective.
   const questOnMap = (quest: typeof currentQuests[number], objectiveId?: string) => {
@@ -271,8 +273,12 @@ export function DashboardPage() {
   const raidNeedRows = [...neededRows, ...exitFlareRows].map((row): RaidNeedRow => {
     const ids = [row.itemId, ...(row.alternatives?.items.map((item) => item.id) ?? [])]
     const flare = flareCardOf(ids.flatMap((id) => (id ? raidItem(id) ?? [] : [])), signalPistol, lang)
-    return flare ? { ...row, flare } : row
+    // «Приоритетный квест» under an item a Kappa or story quest needs (report 299)
+    const priority = row.lines.some((line) => line.quests?.some((quest) => priorityIds.has(quest.id)))
+    return { ...row, ...(flare ? { flare } : {}), ...(priority ? { priority } : {}) }
   })
+  // How many priority quests have work left on this map, next to the block's title (report 299).
+  const priorityHere = planQuests.filter((quest) => !deferred.has(quest.id) && priorityIds.has(quest.id)).length
   const favorites = state.favoriteItemIds.map((id) => data.items.find((item) => item.id === id)).filter(Boolean)
   const favoriteActions = useFavoriteActions()
   // «Условия квестов» (owner, 15.10.2026) in the place of «Прогресс»: the quests of this map with a weapon or gear condition;
@@ -342,7 +348,7 @@ export function DashboardPage() {
       </section>,
     },
     squad: { label: 'Отряд', node: <SquadRaidCard mode={state.raidMode} data={data} selectedMapId={selectedMap.id} onPickMap={(id) => state.setSelectedMapId(id)} /> },
-    requirements: { label: 'Требования рейда', node: <RaidRequirementsPanel rows={raidNeedRows} deferredQuests={deferredHere} onDefer={setDeferMenu} compactRows={mobile ? 2 : undefined} /> },
+    requirements: { label: 'Требования рейда', node: <RaidRequirementsPanel rows={raidNeedRows} priorityCount={priorityHere} deferredQuests={deferredHere} onDefer={setDeferMenu} compactRows={mobile ? 2 : undefined} /> },
   }
   const rightBlocks: Blocks = {
     tasks: { label: 'Список текущих заданий', node: <CurrentTasksPanel map={selectedMap} quests={listedQuests} anyMapQuests={listedAnyMap} questLink={questOnMap} details={questCard} compactRows={mobile ? 4 : undefined}

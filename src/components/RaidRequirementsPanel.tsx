@@ -34,6 +34,8 @@ export interface RaidNeedRow {
   stock?: 'owned' | 'known' | 'missing'
   /** A flare of any colour: its hover card shows the pistol it is fired from and the calibre (raidprep/exitFlares.ts). */
   flare?: FlareCard
+  /** A quest of the row is a priority one, for Kappa or the story line (report 299, progression/priorityQuests.ts). */
+  priority?: boolean
 }
 
 /** How long each key of «either key» stays on its card (owner, 07.11.2026: «каждые 3 секунды менялась картинка, тот и тот ключ»). */
@@ -60,11 +62,11 @@ const PURPOSES: Record<string, string> = {
  * «Отложенные квесты», whose items are not counted, with the term they come back at. `onDefer`: a right click on an item
  * of a quest — «Отложить квест» (components/QuestDeferDialog.tsx).
  */
-export function RaidRequirementsPanel({ rows, deferredQuests = [], onDefer, compactRows }: { rows: RaidNeedRow[]; deferredQuests?: Array<{ name: string; term?: string }>; onDefer?: (menu: DeferMenuState) => void; compactRows?: number }) {
+export function RaidRequirementsPanel({ rows, priorityCount = 0, deferredQuests = [], onDefer, compactRows }: { rows: RaidNeedRow[]; priorityCount?: number; deferredQuests?: Array<{ name: string; term?: string }>; onDefer?: (menu: DeferMenuState) => void; compactRows?: number }) {
   const title = useBlockTitle('Требования рейда')
   // The phone (owner, 11.11.2026: «два ряда по два предмета… справа будет ползунок»): two columns, `compactRows` rows in sight.
   return <section className={`panel raid-needs${compactRows ? ' is-compact' : ''}`}>
-    <div className="panel-header"><div className="panel-title">{title}</div><span className="tag"><PackageCheck size={11} /> {rows.length}</span><RaidBlocksSettings /></div>
+    <div className="panel-header"><div className="panel-title">{title}</div><span className="tag"><PackageCheck size={11} /> {rows.length}</span>{priorityCount > 0 && <span className="tag raid-needs-priority" title={uiText('Квесты для Каппы и сюжетной линии на этой карте')}>{uiText('Приоритетных квестов:')} {priorityCount}</span>}<RaidBlocksSettings /></div>
     <div className="panel-body">
       {/* «Взять медицину», «Взять патроны», «Взять гранаты» first (owner, 30.11.2026), each switched in the panel's settings */}
       <ThumbScroll rows={compactRows}><div className="raid-needs-grid">
@@ -152,6 +154,7 @@ function RaidNeed({ row, onDefer, compact = false }: { row: RaidNeedRow; onDefer
         {/* A key ticked «Взял» is with the player now (owner, 15.11.2026: «статус «Нет в наличии» снимается, ставится «Есть в наличии»»),
             and in «Ключи в схроне» too; «Не взял» leaves it there (owner, 16.11.2026: «ключ должен остаться «в наличии»»). */}
         {row.stock && <small className={`raid-need-stock is-${taken || row.stock === 'known' ? 'owned' : row.stock}`}>{uiText(taken || row.stock === 'known' ? 'Есть в наличии' : row.stock === 'owned' ? 'Есть в схроне' : 'Нет в наличии')}</small>}
+        {row.priority && <small className="raid-need-priority">{uiText('Приоритетный квест')}</small>}
         {row.fromRaidListOnly
           ? <small>{uiText('Добавлено с барахолки')}</small>
           : row.lines.map((line) => (split && line.quests?.length
