@@ -265,6 +265,14 @@ export function ScreenTuningPage() {
             </label>
             <SettingHelp id="screenAutoOn" />
           </span>
+          {/* owner, 05.12.2026: «галочка на включение» of the preset going off while the inventory is open */}
+          <span className="setting-help-with">
+            <label className="screen-switch">
+              <input type="checkbox" checked={view?.settings.scene?.pauseInventory !== false} disabled={!view || !status?.available} onChange={(event) => void update({ scene: { pauseInventory: event.target.checked } })} />
+              <span>{uiText('Выключать пресет в инвентаре')}</span>
+            </label>
+            <SettingHelp id="screenInventory" />
+          </span>
           <span className="screen-state">{stateLine}{refusedHint ? <span className="screen-state-hint">{refusedHint}</span> : null}</span>
           <PresetTriggers view={view} onView={setView} />
         </section>

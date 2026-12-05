@@ -1,5 +1,25 @@
 [
   {
+    "version": "0.6.0.370",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "added",
+        "ru": "Настройка экрана: галочка «Выключать пресет в инвентаре» — открыли инвентарь в рейде, пресет выключается, закрыли — включается снова",
+        "en": "Screen tuning: the «Turn the preset off in the inventory» box — open the inventory in a raid and the preset goes off, close it and it comes back",
+        "de": "Bildschirm-Einstellung: Häkchen «Preset im Inventar ausschalten» — Inventar im Raid öffnen schaltet das Preset aus, Schließen wieder ein",
+        "ja": "画面設定：「インベントリでプリセットをオフ」— レイド中にインベントリを開くとプリセットがオフ、閉じると再びオン",
+        "zh": "屏幕设置：新增「在背包中关闭预设」选项——突袭中打开背包时预设关闭，关闭背包后自动恢复",
+        "pl": "Ustawienia ekranu: pole «Wyłączaj preset w ekwipunku» — otwarcie ekwipunku w rajdzie wyłącza preset, zamknięcie włącza go z powrotem",
+        "es": "Ajuste de pantalla: casilla «Apagar el preajuste en el inventario»: al abrir el inventario en la incursión se apaga y al cerrarlo vuelve",
+        "pt": "Ajuste de tela: opção «Desligar a predefinição no inventário» — abrir o inventário na incursão a desliga, fechar a liga de novo",
+        "fr": "Réglage de l'écran : case «Couper le préréglage dans l'inventaire» — l'inventaire ouvert en raid coupe le préréglage, fermé il revient",
+        "ko": "화면 설정: 「인벤토리에서 프리셋 끄기」 — 레이드 중 인벤토리를 열면 프리셋이 꺼지고, 닫으면 다시 켜집니다",
+        "tr": "Ekran ayarı: «Envanterde ön ayarı kapat» kutusu — baskında envanteri açınca ön ayar kapanır, kapatınca geri gelir"
+      }
+    ]
+  },
+  {
     "version": "0.6.0.369",
     "date": "2026-12-05",
     "items": [

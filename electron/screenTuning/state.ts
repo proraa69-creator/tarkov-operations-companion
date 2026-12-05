@@ -65,8 +65,10 @@ export interface SceneSettings {
 export const DEFAULT_SCENE: SceneSettings = { daylightOff: false, pauseInventory: true, zone: DEFAULT_ZONE, rate: 4 }
 
 /** «Подстройка под сцену» is the app's own now (owner, 04.12.2026): no switch on the page, a stored one is not kept. */
-export function cleanScene(): SceneSettings {
-  return { ...DEFAULT_SCENE }
+/** The scene's settings are the app's own; only «Выключать пресет в инвентаре» is the player's (owner, 05.12.2026). */
+export function cleanScene(raw?: unknown): SceneSettings {
+  const saved = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+  return { ...DEFAULT_SCENE, pauseInventory: saved.pauseInventory !== false }
 }
 
 export interface BuiltInChange {
@@ -132,7 +134,7 @@ export function cleanSettings(value: unknown): ScreenTuningSettings {
   const cycleKey = key(raw.cycleKey) === hotkey ? '' : key(raw.cycleKey)
   const known = new Set([...BUILT_IN_PRESETS.map((preset) => preset.id), ...presets.map((preset) => preset.id)])
   const order = cleanOrder(raw.order, known)
-  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, presetKeys: {}, builtIns, order, scene: cleanScene(), hdr: raw.hdr !== false }
+  const result: ScreenTuningSettings = { presets, activeId: '', enabled: raw.enabled === true, autoOn: raw.autoOn === true, display, hotkey, cycleKey, presetKeys: {}, builtIns, order, scene: cleanScene(raw.scene), hdr: raw.hdr !== false }
   const ids = new Set(allPresets(result).map((preset) => preset.id))
   result.presetKeys = cleanPresetKeys(raw.presetKeys, ids, [hotkey, cycleKey])
   const fallback = allPresets(result)[0]?.id ?? BUILT_IN_PRESETS[0]!.id

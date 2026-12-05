@@ -35,6 +35,7 @@ export const SCREEN_PHRASES: Array<[string, string]> = [
   ['Оптимизировать компьютер', 'Optimize the PC'],
   ['Включить в игре', 'Turn on in the game'],
   ['Включать при запуске', 'Turn on at start'],
+  ['Выключать пресет в инвентаре', 'Turn the preset off in the inventory'],
   ['Windows не даёт менять гамму монитора на этом компьютере.', 'Windows does not allow changing the monitor gamma on this PC.'],
   ['Снимок из игры', 'Frame from the game'],
   ['Окно игры не видно: откройте игру на экране или вставьте её скриншот (Ctrl+V).', 'The game window is not visible: bring the game on screen or paste its screenshot (Ctrl+V).'],

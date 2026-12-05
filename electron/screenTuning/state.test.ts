@@ -272,3 +272,12 @@ describe('a key of its own for each preset (owner, 03.12.2026)', () => {
     expect(settings.presetKeys).toEqual({ 'builtin-night-1': 'Alt+N' })
   })
 })
+
+describe('«Выключать пресет в инвентаре» (owner, 05.12.2026)', () => {
+  it('is on by default and the player\'s «off» is kept; the scene\'s other settings stay the app\'s own', () => {
+    expect(cleanSettings({}).scene.pauseInventory).toBe(true)
+    const off = cleanSettings({ scene: { pauseInventory: false, rate: 30 } })
+    expect(off.scene.pauseInventory).toBe(false)
+    expect(off.scene.rate).toBe(DEFAULT_SETTINGS.scene.rate)
+  })
+})

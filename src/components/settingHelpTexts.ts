@@ -252,6 +252,10 @@ export const SETTING_HELP = {
     ru: 'Добавляет в пресет цифровую интенсивность из драйвера NVIDIA: пока пресет работает, цвета насыщеннее. Потом драйвер возвращается к прежней.',
     en: 'Adds NVIDIA digital vibrance to the preset: colours are richer while the preset works. Then the driver goes back to its own value.',
   },
+  screenInventory: {
+    ru: 'Открыли инвентарь в рейде — пресет выключается, закрыли — включается снова.',
+    en: 'Open the inventory in a raid and the preset goes off; close it and the preset comes back.',
+  },
   // «Подстройка под сцену», HDR, OBS (owner, 03.12.2026)
   screenHdr: {
     ru: 'С HDR Windows не даёт менять гамму. Тогда пресет идёт через цветовые профили Windows. Их нужно установить один раз, с правами администратора.',

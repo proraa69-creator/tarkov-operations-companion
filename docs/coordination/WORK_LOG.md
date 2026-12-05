@@ -13248,3 +13248,8 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   (`add YYYY-MM-DD <₽> <yookassa|bezebee|boosty|other> [note]`, `remove <id>`, no arguments = summary; audited as
   «Claude (по просьбе владельца)»), and the open tab asks again every 15 s.
 - Risk: no payouts entered yet, so «ещё должны» is everything paid until the owner enters what reached his card.
+
+- Same release, screen tuning (owner: «галочка на включение» of the preset going off in the inventory): the switch
+  «Выключать пресет в инвентаре» in `src/screen/ScreenTuningPage.tsx` beside «Включать при запуске», help `screenInventory`;
+  `scene.pauseInventory` is kept now (`cleanScene(raw.scene)` in `electron/screenTuning/state.ts`) and taken by
+  `screen:update`. On by default as before. Player news in 11 languages, history line. Tests: state, src/screen, news.

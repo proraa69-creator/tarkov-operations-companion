@@ -774,6 +774,9 @@ export function startScreenTuning(options: { inRaid?: () => boolean } = {}) {
       ...('autoOn' in raw ? { autoOn: raw.autoOn === true } : {}),
       ...('display' in raw ? { display: String(raw.display ?? '') } : {}),
       ...('hdr' in raw ? { hdr: raw.hdr === true } : {}),
+      // «Выключать пресет в инвентаре» (owner, 05.12.2026): the inventory open in a raid turns the preset off, closed back on
+      ...(raw.scene && typeof raw.scene === 'object' && 'pauseInventory' in raw.scene
+        ? { scene: { ...bound.scene, pauseInventory: (raw.scene as Record<string, unknown>).pauseInventory === true } } : {}),
     })
   })
   ipcMain.handle('screen:hdr-setup', () => setupHdr())
