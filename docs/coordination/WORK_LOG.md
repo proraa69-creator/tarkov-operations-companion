@@ -13243,4 +13243,8 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   − payouts entered. The streamers' share is not taken off (the services pay the owner the whole sum).
 - Tests: `ownerPayouts.test.ts` (server), `AdminPayoutsSection.test.tsx`, src/admin vitest, typecheck, server tsc and tests
   (702/703: `supportChat.test.ts` timed out under load, passes alone twice), updateHistory test. Technical row only.
+- c3dc120b: ЮKassa and BZB owed apart on top, each service's payments by Bangkok month. Then (owner: «я буду кидать
+  скриншоты или суммы… ты будешь вносить… расчёты должны считаться моментально»): `server/src/cli/ownerPayout.ts`
+  (`add YYYY-MM-DD <₽> <yookassa|bezebee|boosty|other> [note]`, `remove <id>`, no arguments = summary; audited as
+  «Claude (по просьбе владельца)»), and the open tab asks again every 15 s.
 - Risk: no payouts entered yet, so «ещё должны» is everything paid until the owner enters what reached his card.

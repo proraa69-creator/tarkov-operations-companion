@@ -13,6 +13,8 @@ const SOURCES: Array<{ id: OwnerPayoutSource; label: string }> = [
   { id: 'other', label: 'Другое' },
 ]
 const SOURCE_LABEL = Object.fromEntries(SOURCES.map((source) => [source.id, source.label])) as Record<OwnerPayoutSource, string>
+/** How often the open tab asks again (owner, 05.12.2026: «расчёты должны считаться моментально»). */
+const REFRESH_MS = 15_000
 const kopecks = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const rub = (value: number) => `${kopecks.format(value)} ₽`
 const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -41,6 +43,11 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
     return () => { active = false }
   }, [])
   useEffect(() => load(), [load, refreshKey])
+  // The payouts entered elsewhere (the other admin app, the server's ownerPayout.ts) show up by themselves.
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') load() }, REFRESH_MS)
+    return () => window.clearInterval(timer)
+  }, [load])
 
   const value = Number(amount.replace(/\s/g, '').replace(',', '.'))
   const valid = Number.isFinite(value) && value > 0 && /^\d{4}-\d{2}-\d{2}$/.test(date)
