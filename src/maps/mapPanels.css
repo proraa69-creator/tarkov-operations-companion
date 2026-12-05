@@ -58,7 +58,7 @@
   :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-side-layers > .map-side-title:first-child { margin-top: 4px !important; column-span: all; }
   :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-layer-group { break-inside: avoid-column; }
   :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-detail { height: clamp(170px, 30vh, 400px); border-left: 0; border-top: 1px solid var(--line); }
-  :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-detail .detail-section { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 10px; align-content: start; }
+  :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-detail .detail-section { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); column-gap: 10px; align-content: start; }
   :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-detail .detail-section > :is(h4, .quest-raid-note, p) { grid-column: 1 / -1; }
   :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-sidebar.is-hidden { height: auto; display: block; padding: 8px 12px; }
   :root:not([data-layout="mobile"]) .map-shell.is-stacked .map-sidebar.is-hidden .map-panel-tools { margin: 0; }

@@ -58,7 +58,7 @@
 
 /* «Личный кабинет» / «Кабинет стримера» on the profile page */
 .account-cabinet { margin-top: 14px; }
-.account-cabinet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.account-cabinet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; }
 .account-cabinet-cell { display: grid; gap: 5px; align-content: start; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf-1); }
 .account-cabinet-cell > span:first-child { color: var(--text-dim); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .account-cabinet-cell strong { overflow-wrap: anywhere; font-size: 14px; }

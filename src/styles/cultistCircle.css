@@ -1,5 +1,5 @@
 /* «Круг сектантов» (pages/CultistCirclePage.tsx). The toolbar is the stash's (.hs-toolbar, hideoutStash.css). */
-.circle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.circle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; }
 .circle-tile {
   position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 10px 8px;
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surf-2, var(--surf-1)); color: var(--text); font: inherit; text-align: center; cursor: pointer;

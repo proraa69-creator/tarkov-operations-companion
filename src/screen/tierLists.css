@@ -40,7 +40,7 @@
 .tier-categories button, .tier-basis button { font-size: 12.5px; }
 
 /* The category blocks on top (owner, 02.11.2026). */
-.tier-category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.tier-category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr)); gap: 8px; margin-bottom: 14px; }
 .tier-category { display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf-1); color: inherit; font: inherit; font-size: 13px; font-weight: 650; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .tier-category svg { flex: none; width: 18px; height: 18px; color: var(--text-dim); }
 .tier-category:hover { border-color: var(--line-strong, var(--line)); background: var(--surf-2, var(--surf-1)); }

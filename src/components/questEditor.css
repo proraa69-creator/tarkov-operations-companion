@@ -94,7 +94,7 @@
 .event-quest-objective .quest-req-actions { grid-column: auto; margin-left: auto; }
 
 /* «Где искать» pictures of a curated quest (QuestCuratedInfo.tsx `QuestGuideImages`). */
-.quest-guide-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.quest-guide-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; margin: 8px 0; }
 .quest-guide-image { display: grid; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surf-0, transparent); color: var(--text-muted); text-align: left; cursor: zoom-in; }
 .quest-guide-image img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; background: #000; }
 .quest-guide-image span { display: flex; gap: 4px; align-items: flex-start; font-size: 11.5px; line-height: 1.35; }
@@ -134,7 +134,7 @@
 .point-window .input { width: 100%; min-height: 30px; padding: 5px 8px; font-size: 12px; line-height: 1.4; }
 .point-window textarea.input { resize: vertical; }
 .point-window .button { justify-self: start; }
-.point-emblems { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; }
+.point-emblems { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr)); gap: 4px; }
 .point-emblems button {
   display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px; border: 1px solid var(--line-soft); border-radius: 8px; background: none;
   color: var(--text-muted); font-size: 11px; text-align: left; cursor: pointer;
@@ -172,7 +172,7 @@
 .point-photo-choice { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgb(255 255 255 / 2%); }
 .point-photo-choice-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-dim); font-size: 11px; font-weight: 700; }
 .point-photo-choice-head .icon-button { width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0; }
-.point-photo-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; max-height: 260px; overflow: auto; }
+.point-photo-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); gap: 6px; max-height: 260px; overflow: auto; }
 .point-photo-choice-tile { display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #0c0f0d; color: var(--text-dim); cursor: pointer; }
 .point-photo-choice-tile img { width: 100%; height: 100%; object-fit: cover; }
 .point-photo-choice-tile:hover, .point-photo-choice-tile:focus-visible { border-color: var(--brass); }

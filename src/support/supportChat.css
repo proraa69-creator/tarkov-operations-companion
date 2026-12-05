@@ -177,7 +177,7 @@ button.support-chat-reaction { cursor: pointer; }
   display: grid; gap: 2px; max-height: 196px; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--surf-2, #0b0d0c);
 }
-.support-chat-picker.is-emoji { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
+.support-chat-picker.is-emoji { grid-template-columns: repeat(auto-fill, minmax(min(36px, 100%), 1fr)); }
 /* «Отправить шаблон» (owner, 30.11.2026): a row per ready answer, its picture, a press sends it. */
 .support-chat-picker.is-templates { gap: 4px; }
 .support-chat-picker.is-templates button {
@@ -202,9 +202,9 @@ button.support-chat-reaction { cursor: pointer; }
 }
 .support-chat-sticker-tabs button[aria-selected="true"] { border-color: var(--brass); background: rgb(255 255 255 / 6%); color: var(--text); }
 .support-chat-sticker-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(92px, 100%), 1fr)); gap: 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
-.support-chat-sticker-grid.is-owner { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); }
+.support-chat-sticker-grid.is-owner { grid-template-columns: repeat(auto-fill, minmax(min(80px, 100%), 1fr)); }
 .support-chat-sticker-grid button {
   display: grid; justify-items: center; gap: 3px; padding: 6px 4px; border: 1px solid transparent; border-radius: 10px;
   background: transparent; color: var(--text); font: inherit; font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer;

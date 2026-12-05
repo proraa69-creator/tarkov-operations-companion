@@ -106,7 +106,7 @@
 }
 
 /* «Квесты по картам»: a card per map, every member's quest count there and the quests they share */
-.squad-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+.squad-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 10px; }
 .squad-board-map { display: grid; align-content: start; gap: 9px; min-width: 0; padding: 11px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surf-1); }
 .squad-board-map.has-shared { border-color: var(--squad-line); background: var(--squad-bg); }
 .squad-board-map header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

@@ -81,7 +81,7 @@
   .rt-main, .rt-author, .rt-status-cell { grid-column: 1 / -1; }
   .rt-table td.rt-author, .rt-table td.rt-status-cell { padding-top: 6px; border-top: 1px dashed var(--line); }
   .rt-table td[data-label]:not(.rt-number)::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--text-dim); font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
-  .rt-actions { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+  .rt-actions { grid-template-columns: repeat(auto-fit, minmax(min(118px, 100%), 1fr)); }
   .rt-shot { height: 84px; min-width: 96px; }
   .rt-shot img { max-width: 200px; }
 }

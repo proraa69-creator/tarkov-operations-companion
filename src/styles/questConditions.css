@@ -149,7 +149,7 @@
 .quest-conditions-dialog .qc-block h5 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--brass-strong); }
 .quest-conditions-dialog .qc-block h5::after { content: ''; flex: 1 1 auto; height: 1px; background: linear-gradient(90deg, var(--line-strong), transparent); }
 .qc-block h5 small { margin-left: 6px; color: var(--text-muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.qc-weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.qc-weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 8px; }
 .qc-weapons.is-single { grid-template-columns: minmax(0, 460px); }
 /* The weapon on its stand: the bench's blurred backdrop of the colour scheme under it (as «Сборка оружия»), a vignette, the
    weapon's shadow, its name on a plate in the corner. */
@@ -174,7 +174,7 @@
 .qc-part-picture .is-empty { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 7px; background: var(--surf-0); color: var(--text-dim); }
 /* Parts and gear in the dialog: slots — the game's icon in its own cell, rounded, its short name under it, its full name below
    (one frame per item picture). */
-.quest-conditions-dialog .gs-parts { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 12px 10px; }
+.quest-conditions-dialog .gs-parts { grid-template-columns: repeat(auto-fill, minmax(min(86px, 100%), 1fr)); gap: 12px 10px; }
 .quest-conditions-dialog .gs-part {
   grid-template-columns: none; justify-items: center; align-content: start; gap: 6px; padding: 0; min-width: 0;
   border: 0; background: none; text-align: center;
@@ -189,7 +189,7 @@
 .quest-conditions-dialog .gs-part > span:last-child { display: grid; gap: 1px; width: 100%; min-width: 0; }
 .quest-conditions-dialog .gs-part strong { font-size: 12px; }
 .quest-conditions-dialog .gs-part small { display: -webkit-box; margin: 0; white-space: normal; line-height: 1.25; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.qc-parts-small { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.qc-parts-small { grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr)); }
 .qc-show-all { margin-top: 8px; }
 /* The conditions of the kill as chips, each with its icon. */
 .qc-facts { display: flex; flex-wrap: wrap; gap: 7px 8px; margin: 0; }
@@ -221,7 +221,7 @@
 }
 .qc-variants.is-placed { opacity: 1; transition: opacity .12s var(--ease-out); }
 .qc-variants-title { color: var(--text-dim); font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.qc-variants-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.qc-variants-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
 /* Compact (owner, 03.11.2026: «аккуратные окна оружия и предметов, и сделай более компактно»): three weapons a row. */
 .qc-variants-grid.is-weapons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .qc-variants-sets { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -258,10 +258,10 @@
   .qc-pop { max-height: 70dvh; }
   .qc-stand.has-weapon.has-side { grid-template-columns: minmax(0, 1fr); }
   .qc-weapon-card { min-height: 132px; }
-  .qc-variants-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+  .qc-variants-grid { grid-template-columns: repeat(auto-fill, minmax(min(124px, 100%), 1fr)); }
   .qc-variants-grid.is-weapons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quest-conditions-dialog .panel-header { flex-wrap: wrap; }
-  .qc-weapons { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .qc-weapons { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

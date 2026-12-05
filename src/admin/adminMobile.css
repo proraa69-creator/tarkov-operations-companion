@@ -244,7 +244,7 @@ button.admin-user-row { font: inherit; cursor: pointer; }
 
 /* «Сводка» as on the site (owner, 03.11.2026): «Стримеры» / «Пригласи друга», four tiles with «Новые за …» chosen by a
    tap, the revenue of today / this month / all time, squads in four, the calendar of registrations and payments. */
-.admin-quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.admin-quick-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; margin-bottom: 12px; }
 .admin-quick-links button { min-height: 50px; padding: 0 14px; display: flex; align-items: center; gap: 9px; border: 1px solid color-mix(in srgb, var(--admin-green) 40%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--admin-green) 9%, var(--surf-1)); color: var(--text); font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; transition: transform .12s ease-out; }
 .admin-quick-links button:active { transform: scale(.98); }
 .admin-quick-links button > svg:first-child { flex: none; color: var(--admin-green); }

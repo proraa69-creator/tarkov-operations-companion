@@ -21,7 +21,7 @@
 .raid-kit-close:hover { background: rgb(255 255 255 / 8%); color: var(--text); }
 .raid-kit-dialog-body { overflow: auto; padding: 14px; }
 .raid-kit-hint { margin: 0 0 12px; font-size: 12px; }
-.raid-kit-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.raid-kit-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; }
 .raid-kit-choice { display: grid; align-content: start; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: 8px; background: rgb(255 255 255 / 2%); }
 .raid-kit-choice.is-chosen { border-color: color-mix(in srgb, var(--brass, #c9b26a) 70%, var(--line-soft)); background: color-mix(in srgb, var(--brass, #c9b26a) 7%, transparent); }
 .raid-kit-choice > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
@@ -29,7 +29,7 @@
 .raid-kit-piece:hover { background: rgb(255 255 255 / 5%); }
 .raid-kit-piece img { width: 40px; height: 40px; object-fit: contain; border-radius: 5px; background: var(--surf-0, #0c0f0d); }
 .raid-kit-piece span { display: grid; gap: 1px; min-width: 0; font-size: 12px; }
-.raid-kit-calibres { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.raid-kit-calibres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
 .raid-kit-calibre { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: 8px; }
 .raid-kit-calibre > strong { color: var(--brass-strong, #e6cf8a); font-size: 12px; }
 

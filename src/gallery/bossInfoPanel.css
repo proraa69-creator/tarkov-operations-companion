@@ -40,12 +40,12 @@
 .body-figure-value { position: absolute; inset: 0; display: grid; place-items: center; color: #f4f2ea; font-size: clamp(7px, 2.5cqi, 10px); font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 1px rgb(0 0 0 / 85%); }
 
 /* weapons and loot: picture tiles */
-.boss-info-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.boss-info-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(98px, 100%), 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
 .boss-info-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 6px 6px 7px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--bg) 35%, transparent); }
 .boss-info-item-image { display: grid; place-items: center; height: 58px; border-radius: 6px; background: radial-gradient(ellipse 70% 70% at 50% 50%, color-mix(in srgb, var(--text) 10%, transparent), color-mix(in srgb, var(--text) 3%, transparent)); color: var(--text-dim); overflow: hidden; }
 .boss-info-item-image img { max-width: 100%; max-height: 54px; object-fit: contain; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 35%)); }
 /* weapons: wider tiles for the whole gun (the default preset picture is long and low) */
-.boss-info-items.is-guns { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.boss-info-items.is-guns { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
 .boss-info-items.is-guns .boss-info-item-image { height: 64px; }
 .boss-info-items.is-guns .boss-info-item-image img { width: 92%; height: 58px; max-height: 58px; }
 /* how often, what for (reports 188, 189) */
@@ -57,7 +57,7 @@
 
 @media (max-width: 900px) {
   .gallery-viewer-body:has(.boss-info) { grid-template-columns: 1fr; }
-  .boss-info-items { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+  .boss-info-items { grid-template-columns: repeat(auto-fill, minmax(min(88px, 100%), 1fr)); }
 }
 
 /* report 178: rounds under each gun, plate classes front / back / sides, a kit per map (Black Division) */

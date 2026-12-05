@@ -4,7 +4,7 @@
 .nearby-keys header { display: flex; align-items: center; gap: 8px; color: var(--brass-strong); }
 .nearby-keys header strong { flex: 1; min-width: 0; overflow: hidden; color: var(--text); font-size: 13px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
 .nearby-keys header .icon-button { width: 28px; height: 28px; }
-.nearby-keys ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px; max-height: 96px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.nearby-keys ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 4px; max-height: 96px; margin: 0; padding: 0; overflow: auto; list-style: none; }
 .nearby-keys li button { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .nearby-keys li button:hover, .nearby-keys li button:focus-visible { border-color: var(--line-strong); background: rgb(255 255 255 / 5%); }
 .nearby-keys-picture { display: grid; place-items: center; width: 32px; height: 32px; }

@@ -36,7 +36,7 @@
 .story-all-needs svg { vertical-align: -2px; }
 .story-all-branch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 10px; border: 1px dashed var(--line-strong); border-radius: 9px; color: var(--brass); font-size: 12.5px; font-weight: 700; }
 .story-all-branch.is-common { color: var(--text-dim); border-style: dotted; }
-.story-all-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; margin: 8px 0 0 36px; }
+.story-all-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 6px; margin: 8px 0 0 36px; }
 .story-all-block > .story-all-items, .story-all-reward .story-all-items { margin-left: 0; }
 .story-all-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px; border: 1px solid var(--line); border-radius: 9px; background: var(--surf-1); color: var(--text); text-decoration: none; }
 a.story-all-item:hover { border-color: var(--line-strong); background: var(--panel-3); }
@@ -47,7 +47,7 @@ a.story-all-item:hover { border-color: var(--line-strong); background: var(--pan
 .story-all-maps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 36px; }
 .story-all-maps .button { max-width: 100%; white-space: normal; text-align: left; }
 .story-all-objective .story-decision-hint { margin-left: 36px; }
-.story-all-rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.story-all-rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px; }
 .story-all-reward { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf-1); }
 .story-all-reward > strong { display: block; margin-bottom: 4px; font-size: 13px; }
 .story-all-reward p { margin: 2px 0; color: var(--text-dim); font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }

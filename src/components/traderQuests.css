@@ -58,14 +58,14 @@ button.quest-full-link:hover, button.quest-full-link:focus-visible { border-colo
 .quest-full-link.is-done { opacity: .6; }
 .quest-full-link.is-done > span { text-decoration: line-through; }
 .quest-full-link.is-done svg { color: var(--green); }
-.quest-full-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.quest-full-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 8px; }
 .quest-full-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--surf-1); color: var(--text); text-decoration: none; }
 .quest-full-item:hover { border-color: var(--line-strong); background: var(--panel-3); }
 .quest-full-item img, .quest-full-item-empty { width: 52px; height: 52px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surf-0); object-fit: contain; }
 .quest-full-item-empty { display: grid; place-items: center; color: var(--text-dim); }
 .quest-full-item strong { display: block; font-size: 12.5px; line-height: 1.3; }
 .quest-full-item small { display: block; margin-top: 3px; color: var(--text-dim); font-size: 11px; line-height: 1.35; }
-.quest-full-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.quest-full-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px; }
 .quest-full-place { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: var(--surf-1); }
 .quest-full-place .mini-map { height: 160px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
 .quest-full-place figcaption { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 9px; }

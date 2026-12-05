@@ -96,7 +96,7 @@
 .hv-requirements { padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .hv-requirements.is-next { border-color: color-mix(in srgb, var(--brass) 55%, transparent); }
 /* the levels side by side under the picture (one under another on a narrow screen) */
-.hv-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; align-items: start; }
+.hv-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 10px; align-items: start; }
 .hv-locked-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); font-size: 12px; }
 /* the Christmas tree's switch, at the picture's top right */
 .hv { position: relative; }

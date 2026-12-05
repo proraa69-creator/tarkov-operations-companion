@@ -212,10 +212,13 @@ export function MarkerPlacePhoto({ questId, objectiveId, position, points = [], 
     return () => { kinds.forEach((kind) => element.removeEventListener(kind, stop)); element.removeEventListener('click', click) }
   }, [urls, onOpen])
   const [first] = photos
-  if (!found || !first) return null
+  // a picture that did not load (an old build asking for a photo the server no longer keeps): no empty frame on the map
+  const [broken, setBroken] = useState('')
+  const shot = found && first ? pictureUrl(found.data, first.id, true) : ''
+  if (!found || !first || broken === shot) return null
   const caption = (locale === 'en' ? first.captionEn ?? first.caption : first.caption) || uiText('Фото места')
   return <div ref={box} className="mmt-place-photo" data-testid="marker-place-photo" role="button" tabIndex={-1} title={caption}>
-    <img className="mmt-shot" src={pictureUrl(found.data, first.id, true)} alt={caption} decoding="async" />
+    <img className="mmt-shot" src={shot} alt={caption} decoding="async" onError={() => setBroken(shot)} />
     {photos.length > 1 && <b data-more="">+{photos.length - 1}</b>}
   </div>
 }

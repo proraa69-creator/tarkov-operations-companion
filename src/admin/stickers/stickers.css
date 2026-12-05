@@ -18,7 +18,7 @@
 .sticker-pack-publish.is-on { border-color: color-mix(in srgb, var(--admin-green, #4caf50) 45%, var(--line)); }
 .sticker-pack-publish small { color: var(--text-dim); }
 .sticker-pack-add { width: 100%; justify-content: center; min-height: 46px; margin: 4px 0 12px; }
-.sticker-pack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.sticker-pack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(84px, 100%), 1fr)); gap: 8px; }
 .sticker-pack-grid button {
   aspect-ratio: 1; padding: 6px; display: grid; place-items: center; border: 2px solid transparent; border-radius: 12px;
   background: repeating-conic-gradient(#2b2f2c 0 25%, #3a3f3b 0 50%) 0 0 / 16px 16px; cursor: pointer;

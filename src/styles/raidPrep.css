@@ -34,7 +34,7 @@ a.keep-reason:hover { color: var(--text); border-color: #6a755b; }
 .keep-hideout { margin-top: 14px; }
 .keep-hideout > summary { cursor: pointer; list-style: none; display: flex; gap: 12px; align-items: baseline; }
 .keep-hideout > summary::-webkit-details-marker { display: none; }
-.keep-hideout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.keep-hideout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; }
 .keep-station { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surf-1); font-size: 12px; }
 
 .briefing-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
@@ -48,7 +48,7 @@ a.keep-reason:hover { color: var(--text); border-color: #6a755b; }
 .raid-briefing-head { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--brass); }
 .raid-briefing-title { color: var(--text); font-weight: 800; font-size: 15px; }
 .raid-briefing-empty { padding: 14px 16px; margin: 0; }
-.raid-briefing-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px 22px; padding: 14px 16px 18px; }
+.raid-briefing-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px 22px; padding: 14px 16px 18px; }
 .raid-briefing-trader-name { margin-bottom: 6px; color: var(--brass); font-size: 10px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
 .raid-briefing-quest { margin-bottom: 10px; }
 .raid-briefing-quest-name { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--text); font-weight: 750; text-decoration: none; }

@@ -40,7 +40,7 @@
 .economy-levels-toggle .dim { flex: 1; font-size: 12px; }
 .economy-levels-toggle svg { transition: transform .2s var(--ease-soft); }
 .economy-levels-toggle svg.open { transform: rotate(180deg); }
-.economy-levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 0 16px 16px; }
+.economy-levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px; padding: 0 16px 16px; }
 .economy-levels-grid label { display: grid; gap: 5px; color: var(--text-muted); font-size: 12px; }
 .economy-levels-grid .select { height: 34px; }
 
