@@ -336,6 +336,17 @@ export const adminPaths = {
   ads: (period: StatsPeriod) => `/v1/accounts/me/admin/ads?period=${period}`,
   rangeStats: (from: string, to: string) => `/v1/accounts/me/admin/stats?from=${from}&to=${to}`,
   referrals: (search: string, sort: ReferralSort) => `/v1/accounts/me/admin/referrals${query({ q: search.trim(), sort })}`,
+  ownerPayouts: () => '/v1/accounts/me/admin/owner-payouts',
+}
+
+/** «Учёт выплат»: what each payment service owes the owner after its fee and the payouts he entered (roubles). */
+export type OwnerPayoutSource = 'yookassa' | 'bezebee' | 'boosty' | 'other'
+export interface OwnerPayoutRow { source: OwnerPayoutSource; label: string; gross: number; fees: number; net: number; received: number; owed: number; payments: number }
+export interface OwnerPayoutSummary {
+  generatedAt: string
+  sources: OwnerPayoutRow[]
+  total: Omit<OwnerPayoutRow, 'source' | 'label'>
+  entries: Array<{ id: number; date: string; amount: number; source: OwnerPayoutSource; note?: string; createdAt: string }>
 }
 
 /**
@@ -446,6 +457,9 @@ export const adminApi = {
   /** «Отметить возврат»: the money went back past ЮKassa; the paid days, the streamer's share and the friend's reward go. */
   markRefunded: (id: string) => request<{ ok: true }>('POST', `/v1/accounts/me/admin/payments/${encodeURIComponent(id)}/refunded`, {}),
   calendar: (month: string) => request<AdminCalendar>('GET', adminPaths.calendar(month), undefined, keep),
+  ownerPayouts: () => request<OwnerPayoutSummary>('GET', adminPaths.ownerPayouts(), undefined, keep),
+  addOwnerPayout: (entry: { date: string; amount: number; source: OwnerPayoutSource; note?: string }) => request<OwnerPayoutSummary>('POST', adminPaths.ownerPayouts(), entry),
+  removeOwnerPayout: (id: number) => request<OwnerPayoutSummary>('POST', `${adminPaths.ownerPayouts()}/${id}/remove`, {}),
   day: (date: string) => request<AdminDay>('GET', `/v1/accounts/me/admin/day?date=${date}`),
   series: (period: StatsPeriod) => request<{ period: StatsPeriod; rows: AdminSeriesRow[] }>('GET', adminPaths.series(period), undefined, keep),
   /** «Новые за …»: the owner's days `from`..`to`. */

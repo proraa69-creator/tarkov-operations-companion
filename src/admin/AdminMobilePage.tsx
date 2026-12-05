@@ -4,7 +4,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import {
-  Activity, ArrowLeft, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, CreditCard, Flag, Gift, ImagePlus, LayoutGrid, LineChart, LoaderCircle,
+  Activity, ArrowLeft, Banknote, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Clock3, CreditCard, Flag, Gift, ImagePlus, LayoutGrid, LineChart, LoaderCircle,
   Maximize2, Megaphone, MessagesSquare, MessageSquareWarning, Newspaper, Paperclip, Power, Radio, RefreshCw, Search, Send, Shield, ShieldCheck, Smartphone, Sticker, Trash2, UserPlus, UserRound, Users, Wifi, WifiOff, X,
 } from 'lucide-react'
 import { uiLabel, uiText } from '../i18n/renderText'
@@ -33,6 +33,7 @@ import { AdsSheet } from './AdminAdsSheet'
 import { StreamersSheet } from './AdminStreamersSheet'
 import { AdminNewsSheet } from './AdminNewsEditor'
 import { AdminBezebeeBlock } from './AdminBezebeeBlock'
+import { AdminPayoutsSection } from './AdminPayoutsSection'
 import { useAdminAnswer, type AdminAnswer } from './useAdminAnswer'
 import { ChatPersonMenu } from './ChatPersonMenu'
 import { usePersonMenu } from './personMenu'
@@ -61,7 +62,7 @@ const PROGRAM_BUTTONS: ReadonlyArray<{ id: ProgramSheet; label: string; icon: ty
  * The admin app's sections, one bottom bar (owner, 20.10.2026: «снизу панель управления: сводка, платежи, пользователи,
  * заявки, чаты»; 05.11.2026: «блок заявки переделай на блок отчеты»); the app opens on «Сводка».
  */
-type Section = 'summary' | 'payments' | 'users' | 'requests' | 'chats' | 'alerts'
+type Section = 'summary' | 'payments' | 'payouts' | 'users' | 'requests' | 'chats' | 'alerts'
 /**
  * How often the open app looks for new requests and chat messages (the red dots of the bottom bar): with the
  * notifications' 20 s (useAdminNotifications.ts), so both share one request (adminApi.ts).
@@ -369,6 +370,7 @@ export function AdminMobilePage() {
   const TABS: Array<{ id: Section; label: string; icon: typeof Users; badge?: number }> = [
     { id: 'summary', label: 'Сводка', icon: Activity },
     { id: 'payments', label: 'Платежи', icon: CreditCard },
+    { id: 'payouts', label: 'Учёт выплат', icon: Banknote },
     { id: 'users', label: 'Пользователи', icon: Users },
     { id: 'requests', label: 'Отчёты', icon: MessageSquareWarning, badge: badges?.requests },
     { id: 'chats', label: 'Чаты', icon: MessagesSquare, badge: badges?.chats },
@@ -426,7 +428,7 @@ export function AdminMobilePage() {
           else if (notice.kind === 'chat' && notice.accountId) openChat(notice.accountId)
           else setSection(NOTICE_SECTION[notice.kind])
         }} />
-      ) : !shown.data ? (shown.error ? <AdminFailure text={shown.error} onRetry={refresh} /> : <AdminLoading />)
+      ) : section === 'payouts' ? <AdminPayoutsSection refreshKey={version} /> : !shown.data ? (shown.error ? <AdminFailure text={shown.error} onRetry={refresh} /> : <AdminLoading />)
         : section === 'users' && users.data ? (
           <UsersSection users={users.data.users} total={users.data.total} region={userRegion} regions={users.data.regions} filter={userFilter} search={search} onRegion={setUserRegion} onFilter={setUserFilter} onSearch={setSearch} onOpen={openUser} />
         ) : section === 'payments' && payments.data ? (
