@@ -26,7 +26,7 @@ describe('«Учёт выплат» in the admin app', () => {
     mocks.addOwnerPayout.mockResolvedValue(summary(1000.5))
     render(<AdminPayoutsSection refreshKey={0} />)
     expect((await screen.findAllByText(/1\s922,30 ₽/)).length).toBeGreaterThan(0)
-    expect(screen.getByText('ЮKassa должна')).toBeTruthy()
+    expect(screen.getByText('ЮKassa: ждём')).toBeTruthy()
     expect(screen.getByText('декабрь 2026 г.')).toBeTruthy()
     expect(screen.getByText('Выплат пока не записано')).toBeTruthy()
 

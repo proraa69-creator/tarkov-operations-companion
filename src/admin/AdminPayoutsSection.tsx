@@ -83,8 +83,8 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
     {error && <div className="admin-inline-error" role="alert">{uiText(error)}</div>}
     {/* Each service apart (owner, 05.12.2026: «разделяя ещё, сколько мне должны BZB и сколько мне должны ЮKassa»). */}
     <div className="admin-overview admin-payout-total">
-      {data.sources.map((row) => <article key={row.source}><span><Banknote size={16} />{uiText(`${row.label} должна`)}</span><strong>{rub(row.owed)}</strong><small>{uiText(`чистыми · пришло ${rub(row.received)}`)}</small></article>)}
-      <article><span>{uiText('Всего должны')}</span><strong>{rub(data.total.owed)}</strong><small>{uiText(`выплат записано: ${count.format(data.entries.length)}`)}</small></article>
+      {data.sources.map((row) => <article key={row.source}><span><Banknote size={16} />{uiText(`${row.label}: ждём`)}</span><strong>{rub(row.owed)}</strong><small>{uiText(`доход ${rub(row.net)} · выплачено ${rub(row.received)}`)}</small></article>)}
+      <article><span>{uiText('В ожидании выплаты')}</span><strong>{rub(data.total.owed)}</strong><small>{uiText(`доход ${rub(data.total.net)} · выплачено ${rub(data.total.received)}`)}</small></article>
     </div>
 
     <section className="admin-block">
@@ -95,14 +95,14 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
           <dl>
             <dt>{uiText('Оплатили игроки')}</dt><dd>{rub(row.gross)}</dd>
             <dt>{uiText('Комиссия')}</dt><dd>−{rub(row.fees)}</dd>
-            <dt>{uiText('Чистыми')}</dt><dd>{rub(row.net)}</dd>
-            <dt>{uiText('Пришло')}</dt><dd>−{rub(row.received)}</dd>
-            <dt className="admin-payout-owed">{uiText('Ещё должны')}</dt><dd className="admin-payout-owed">{rub(row.owed)}</dd>
+            <dt>{uiText('Доход (после комиссии)')}</dt><dd>{rub(row.net)}</dd>
+            <dt>{uiText('Выплачено')}</dt><dd>−{rub(row.received)}</dd>
+            <dt className="admin-payout-owed">{uiText('В ожидании выплаты')}</dt><dd className="admin-payout-owed">{rub(row.owed)}</dd>
           </dl>
           {row.months && row.months.length > 0 && <details className="admin-payout-months">
             <summary>{uiText('Оплаты по месяцам')}</summary>
             <table>
-              <thead><tr><th>{uiText('Месяц')}</th><th>{uiText('Оплат')}</th><th>{uiText('Оплатили')}</th><th>{uiText('Чистыми')}</th></tr></thead>
+              <thead><tr><th>{uiText('Месяц')}</th><th>{uiText('Оплат')}</th><th>{uiText('Оплатили')}</th><th>{uiText('Доход')}</th></tr></thead>
               <tbody>{row.months.map((month) => <tr key={month.month}><td>{monthName(month.month)}</td><td>{count.format(month.payments)}</td><td>{rub(month.gross)}</td><td>{rub(month.net)}</td></tr>)}</tbody>
             </table>
           </details>}
@@ -112,7 +112,7 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
     </section>
 
     <section className="admin-block">
-      <div className="admin-block-title"><div><span>{uiText('Пришла выплата')}</span></div></div>
+      <div className="admin-block-title"><div><span>{uiText('Добавить выплату')}</span></div></div>
       <form className="admin-filter-grid" onSubmit={(event) => { event.preventDefault(); void add() }}>
         <label>{uiText('Сумма, ₽')}<input className="input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0" aria-label={uiText('Сумма, ₽')} /></label>
         <label>{uiText('Дата')}<input className="input" type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label={uiText('Дата')} /></label>
@@ -125,7 +125,7 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
     </section>
 
     <section className="admin-block">
-      <div className="admin-block-title"><div><span>{uiText('Пришло на карту')}</span></div></div>
+      <div className="admin-block-title"><div><span>{uiText('Выплачено')}</span></div></div>
       <div className="admin-list">
         {data.entries.map((entry) => <div className="admin-payout-entry" key={entry.id}>
           <div className="admin-row-copy"><strong>{rub(entry.amount)}</strong><small>{uiText(SOURCE_LABEL[entry.source] ?? entry.source)}{entry.note ? ` · ${entry.note}` : ''}</small></div>
