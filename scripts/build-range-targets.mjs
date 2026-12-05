@@ -43,6 +43,11 @@ const TARGETS = [
   ['bossboar', 'boss', 'Кабан', 'Kaban'],
   ['bosskolontay', 'boss', 'Коллонтай', 'Kollontay'],
   ['bosspartisan', 'boss', 'Партизан', 'Partisan'],
+  // Report 289 (05.12.2026): the bosses the range had not yet — the Labyrinth's two and the infected Tagilla. The event ones
+  // (Vengeful Zryachiy, Santa) are left out: the offline copy dresses them as a plain scav, and that Zryachiy has 9999 HP.
+  ['bosstagillaagro', 'boss', 'Тень Тагиллы', 'Shadow of Tagilla'],
+  ['bosskillaagro', 'boss', 'Мстительный Килла', 'Vengeful Killa'],
+  ['infectedtagilla', 'boss', 'Заражённый Тагилла', 'Infected Tagilla'],
   ['sectantpriest', 'boss', 'Жрец', 'Cultist Priest'],
   ['sectantpredvestnik', 'boss', 'Предвестник', 'Harbinger'],
   ['sectantprizrak', 'boss', 'Призрак', 'Ghost'],
@@ -61,6 +66,7 @@ const TARGETS = [
   ['followerkolontayassault', 'follower', 'Охрана Коллонтая: штурмовик', 'Kollontay\'s assault guard'],
   ['followerkolontaysecurity', 'follower', 'Охрана Коллонтая: охранник', 'Kollontay\'s security guard'],
   ['sectantwarrior', 'follower', 'Сектант-воин', 'Cultist warrior'],
+  ['tagillahelperagro', 'follower', 'Охрана Тени Тагиллы', "Shadow of Tagilla's guard"],
 ]
 
 const BODY_PARTS = ['Head', 'Chest', 'Stomach', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg']
