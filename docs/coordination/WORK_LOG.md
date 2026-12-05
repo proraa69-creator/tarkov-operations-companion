@@ -13203,3 +13203,16 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - 300: Lightkeeper tasks are taken and handed in inside the raid; no chat notification reaches the logs then. Server events of all
   players: 21 for Lightkeeper's tasks, none «completed», two «active». Not fixed; manual adding stays.
 - Tests: range, raid needs, dashboard, i18n green; typecheck. Not pushed, not released. Player news rows not written yet.
+
+## 2026-12-05 — release 0.6.0.368 (claude/priority-quests → release/production, owner: «Публикуем»)
+
+- In it: 299 priority quests, 289 range targets (Infected Tagilla removed again, 499a51ea), frames (8c1b9cc7) and «Автообновление»
+  on by default (2e74c94e).
+- Frames (a player's support chat, v0.6.0.300 with «Увеличенный» font in a narrow window): every grid of repeat(auto-fit|auto-fill,
+  minmax(Npx, 1fr)) is now minmax(min(Npx, 100%), 1fr) — 52 rules in 30 files; the quest window's «В рейде» stage pushed its lines
+  37 px past its frame. MarkerPlacePhoto hides itself when its picture does not load. The player's empty place photos are his old
+  build: the server keeps only the current list's photos (243 of the ~875 v300 asks for); he has to update.
+- Auto-update: DEFAULT_SETTINGS.autoInstall true; a saved file without autoInstallOn: 1 reads as on once, a later «off» is kept
+  (electron/appUpdateDefault.test.ts).
+- News (11 languages) and updateHistory row (reports 289, 299). electron/appUpdate.ownerExe.test.ts fails on this PC only: it makes
+  its temp folder in \tmp. Live after the next 13:00/20:00 window.
