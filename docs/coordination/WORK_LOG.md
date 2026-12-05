@@ -13191,3 +13191,15 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   and dark rows over and under the lit tab; fixture of the owner's quick-slots frame. presetByKey turns off whenever the
   preset is the one on (HDR had no written ramp).
 - Tests 732/732, typecheck, eslint. Not pushed, not released, not verified in a raid.
+
+## 2026-12-05 — reports 299, 289, 300 (claude/priority-quests, bc84a253, 93ffed30)
+
+- 299: «Требования рейда» says «Приоритетный квест» (dark orange) under an item of a priority quest and «Приоритетных квестов: N»
+  by the title for the chosen map. Priority = the Kappa line (Fence's four key tasks, the catalog's Kappa flag, every earlier quest
+  and the lower levels of the same trader branch) and the story chapters: 60 of 537 PvP quests. progression/priorityQuests.ts,
+  RaidRequirementsPanel, DashboardPage, 10 languages. Checked in the dev renderer (Woods, «Запасливый»).
+- 289: range targets + bare pictures of Shadow of Tagilla, Vengeful Killa, Infected Tagilla and Shadow's guard, shot in offline SPT
+  (studio, Factory raid without bots). Vengeful Zryachiy (event) and Santa left out: the offline copy dresses them as a scav.
+- 300: Lightkeeper tasks are taken and handed in inside the raid; no chat notification reaches the logs then. Server events of all
+  players: 21 for Lightkeeper's tasks, none «completed», two «active». Not fixed; manual adding stays.
+- Tests: range, raid needs, dashboard, i18n green; typecheck. Not pushed, not released. Player news rows not written yet.
