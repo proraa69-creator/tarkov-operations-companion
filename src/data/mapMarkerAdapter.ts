@@ -18,7 +18,7 @@ import { BATTLE_PASS_DOCUMENT_ITEM_IDS, BATTLE_PASS_DOCUMENT_KINDS, BATTLE_PASS_
 import { heightRange, markerFloor, markerPosition, outlineToLatLng, pointHeight } from './mapProjection'
 import { resolveSupplementArea, supplementBossesFor, supplementChanceText, type LiveBossZone } from './bossSpawnSupplement'
 import { adaptMapTransits, questTransitPoints, questTransitTexts } from './questTransits'
-import { POWER_SWITCHES, powerSwitchesOfExit } from './powerSwitches'
+import { POWER_SWITCHES, exitLeversOverridden, powerSwitchesOfExit } from './powerSwitches'
 import { minesRemoved } from './removedMines'
 import { SCAV_TWIN_SUFFIX } from '../domain/mapLayers'
 
@@ -178,7 +178,7 @@ function adaptExtracts(map: GameMap, rawMap: JsonRecord, items: Map<string, Item
         title: localizeMapCopy(text(extract.name, factionLabel)),
         description: extractDescription(faction, extract, items),
         meta: factionLabel,
-        requiresPower: strings(extract.switches).length > 0 || Boolean(text(extract.switch)) || levers.length > 0,
+        requiresPower: levers.length > 0 || (!exitLeversOverridden(text(extract.id)) && feedNeedsSwitch(extract)),
         ...(levers.length ? { powerSwitchIds: levers } : {}),
         requiresCoop: faction === 'coop',
         source: 'json.tarkov.dev/maps',
@@ -1447,9 +1447,12 @@ function baseMarker(
   }
 }
 
+/** The feed says the exit needs a switch (set aside for the Lab's exits, src/data/powerSwitches.ts LAB_EXIT_LEVERS). */
+const feedNeedsSwitch = (extract: JsonRecord) => strings(extract.switches).length > 0 || Boolean(text(extract.switch))
+
 function extractDescription(faction: string, extract: JsonRecord, items: Map<string, Item>) {
   const parts = [faction === 'pmc' ? 'Выход ЧВК.' : faction === 'scav' ? 'Выход Диких.' : 'Совместный выход.']
-  if (strings(extract.switches).length || text(extract.switch)) parts.push('Может требовать активации.')
+  if (exitLeversOverridden(text(extract.id)) ? powerSwitchesOfExit(text(extract.id), []).length : feedNeedsSwitch(extract)) parts.push('Может требовать активации.')
   const transfer = asRecord(extract.transferItem)
   const itemId = text(transfer.item)
   if (itemId) {

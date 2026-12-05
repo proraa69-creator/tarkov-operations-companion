@@ -13216,3 +13216,18 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   (electron/appUpdateDefault.test.ts).
 - News (11 languages) and updateHistory row (reports 289, 299). electron/appUpdate.ownerExe.test.ts fails on this PC only: it makes
   its temp folder in \tmp. Live after the next 13:00/20:00 window.
+
+## 2026-12-05 — release 0.6.0.369: the Lab's exit levers (report 301), 0.6.0.368 re-released
+
+- 0.6.0.368 never went out: its «История обновлений» row had lines over 110 characters, `src/data/updateHistory.test.ts`
+  stopped the gate, version.json stayed at 0.6.0-367 after the 13:00 window. Its content goes out as 0.6.0.369 (same news,
+  the row shortened to four lines of ≤110).
+- Report 301 (owner: «для каждого выхода свой рубильник… отдельно… не в одном списке»): tarkov.dev lists one chain (the
+  medical block lift's power lever, call and floor buttons) for all seven Lab exits, so one lever showed every exit.
+  `src/data/powerSwitches.ts` LAB_EXIT_LEVERS gives each exit its own: the three lifts their power levers, Hangar and Parking
+  their consoles, the Sewage Conduit the pump button; the Ventilation Shaft none. Read off the switches' own chains and
+  places in json.tarkov.dev `regular/maps` (the same ids in `pve/maps`). `mapMarkerAdapter.ts`: the feed's list is set
+  aside for these exits. English lines in `src/i18n/uiEnglish.ts`. Technical row only, no player news.
+- Tests: powerSwitches, mapMarkerAdapter, i18n; typecheck, electron tsc, release-policy, website build; full vitest as the gate.
+  Checked in the preview: «Ангар» → «Пульт ворот ангара · 2 уровень», the console's card names only «Ангар».
+- Risk: the pairs come from the feed's switch chains and places, not from a raid; the gate consoles' floors as the feed gives them.
