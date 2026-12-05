@@ -28,11 +28,13 @@ const SCHEMA = `
 `
 
 export interface OwnerPayoutEntry { id: number; date: string; amount: number; source: PayoutSource; note?: string; createdAt: string }
-export interface OwnerPayoutRow { source: PayoutSource; label: string; gross: number; fees: number; net: number; received: number; owed: number; payments: number }
+/** One month of a service's paid payments (owner, 05.12.2026: «отдельно по платежам смотри»), Bangkok months. */
+export interface OwnerPayoutMonth { month: string; gross: number; fees: number; net: number; payments: number }
+export interface OwnerPayoutRow { source: PayoutSource; label: string; gross: number; fees: number; net: number; received: number; owed: number; payments: number; months: OwnerPayoutMonth[] }
 export interface OwnerPayoutSummary {
   generatedAt: string
   sources: OwnerPayoutRow[]
-  total: Omit<OwnerPayoutRow, 'source' | 'label'>
+  total: Omit<OwnerPayoutRow, 'source' | 'label' | 'months'>
   entries: OwnerPayoutEntry[]
 }
 
@@ -54,19 +56,28 @@ export class OwnerPayoutLedger {
   }
 
   summary(): OwnerPayoutSummary {
-    const due = new Map<PayoutSource, { gross: number; fees: number; payments: number }>()
+    const due = new Map<PayoutSource, { gross: number; fees: number; payments: number; months: Map<string, { gross: number; fees: number; payments: number }> }>()
     const hasPayments = Boolean(this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'payments'").get())
     if (hasPayments) {
-      const groups = this.db.prepare(`SELECT COALESCE(provider, 'yookassa') AS provider, method, COALESCE(SUM(amount), 0) AS gross, COUNT(*) AS n
-        FROM payments WHERE status = 'succeeded' AND COALESCE(test_mode, 0) = 0 GROUP BY 1, 2`).all() as Array<Record<string, unknown>>
+      // The month of the payment in Bangkok (UTC+7), as everywhere in the admin panel.
+      const groups = this.db.prepare(`SELECT COALESCE(provider, 'yookassa') AS provider, method,
+          strftime('%Y-%m', COALESCE(paid_at, created_at) / 1000 + 25200, 'unixepoch') AS month, COALESCE(SUM(amount), 0) AS gross, COUNT(*) AS n
+        FROM payments WHERE status = 'succeeded' AND COALESCE(test_mode, 0) = 0 GROUP BY 1, 2, 3`).all() as Array<Record<string, unknown>>
       for (const group of groups) {
         const provider = String(group.provider)
         const source: PayoutSource = (PAYOUT_SOURCES as readonly string[]).includes(provider) ? provider as PayoutSource : 'other'
         const gross = Number(group.gross)
-        const row = due.get(source) ?? { gross: 0, fees: 0, payments: 0 }
+        const fee = providerFee(provider, group.method == null ? null : String(group.method), gross)
+        const row = due.get(source) ?? { gross: 0, fees: 0, payments: 0, months: new Map() }
         row.gross += gross
-        row.fees += providerFee(provider, group.method == null ? null : String(group.method), gross)
+        row.fees += fee
         row.payments += Number(group.n)
+        const monthKey = group.month == null ? '—' : String(group.month)
+        const month = row.months.get(monthKey) ?? { gross: 0, fees: 0, payments: 0 }
+        month.gross += gross
+        month.fees += fee
+        month.payments += Number(group.n)
+        row.months.set(monthKey, month)
         due.set(source, row)
       }
     }
@@ -75,11 +86,13 @@ export class OwnerPayoutLedger {
       received.set(String(row.source), Number(row.n))
     }
     const sources = PAYOUT_SOURCES.flatMap((source): OwnerPayoutRow[] => {
-      const owed = due.get(source) ?? { gross: 0, fees: 0, payments: 0 }
+      const owed = due.get(source) ?? { gross: 0, fees: 0, payments: 0, months: new Map<string, { gross: number; fees: number; payments: number }>() }
       const got = received.get(source) ?? 0
       if (!owed.payments && !got) return []
       const net = owed.gross - owed.fees
-      return [{ source, label: LABEL[source], gross: rub(owed.gross), fees: rub(owed.fees), net: rub(net), received: rub(got), owed: rub(net - got), payments: owed.payments }]
+      const months = [...owed.months].sort(([a], [b]) => b.localeCompare(a))
+        .map(([month, row]) => ({ month, gross: rub(row.gross), fees: rub(row.fees), net: rub(row.gross - row.fees), payments: row.payments }))
+      return [{ source, label: LABEL[source], gross: rub(owed.gross), fees: rub(owed.fees), net: rub(net), received: rub(got), owed: rub(net - got), payments: owed.payments, months }]
     })
     const sum = (key: 'gross' | 'fees' | 'net' | 'received' | 'owed' | 'payments') => Math.round(sources.reduce((total, row) => total + row[key], 0) * 100) / 100
     const entries = (this.db.prepare('SELECT id, received_on, amount, source, note, created_at FROM owner_payouts_received ORDER BY received_on DESC, id DESC').all() as Array<Record<string, unknown>>)
