@@ -277,6 +277,20 @@ describe('live map catalog resilience', () => {
     expect(result.find((marker) => marker.questId === 'signal')).toBeUndefined()
   })
 
+  it('«Подозрительный подрядчик»: the car is one point, the zone whose point is off its outline drawn at the outline (owner, 06.12.2026)', () => {
+    const quests: Quest[] = [{ id: 'contractor', name: 'Подозрительный подрядчик', trader: 'Механик', mapId: 'ground-zero', mapIds: ['ground-zero'], level: 1, kappa: false, description: '', objectives: ['Найти машину'], rewards: [] }]
+    const context = { maps, quests, items: new Map(), mapNameByApiId: new Map([['653e6760052c01c1c805532f', 'ground-zero'], ['65b8d6f5cdde2479cb2a3125', 'ground-zero']]) }
+    const outline = [{ x: 85.59, y: 23.79, z: 221.36 }, { x: 92.8, y: 23.79, z: 221.36 }, { x: 92.8, y: 23.79, z: 228.36 }, { x: 85.59, y: 23.79, z: 228.36 }]
+    const result = adaptLiveMapMarkers({ maps: {} }, { tasks: { contractor: { objectives: [{ id: 'car', description: 'Найти машину', zones: [
+      { id: 'event_labyrinth_01_mech_place_01', map: '65b8d6f5cdde2479cb2a3125', position: { x: 55.26, y: 23.79, z: 252.75 }, outline, top: 27.29, bottom: 20.29 },
+      { id: 'event_labyrinth_01_mech_place_01', map: '653e6760052c01c1c805532f', position: { x: 89.19, y: 23.79, z: 224.86 }, outline, top: 27.29, bottom: 20.29 },
+    ] }] } } }, context)
+    const car = result.filter((marker) => marker.questId === 'contractor' && marker.mapId === 'ground-zero')
+    expect(car).toHaveLength(1)
+    expect(car[0]!.position[0]).toBeCloseTo(224.86, 0)
+    expect(car[0]!.position[1]).toBeCloseTo(89.19, 0)
+  })
+
   it('does not invent fake pins for any-map quests without zones', () => {
     const quests: Quest[] = [
       { id: 'grenadier', name: 'Гренадёр', trader: 'Прапор', anyMap: true, level: 15, kappa: false, description: '', objectives: ['Устранить любую цель гранатами'], rewards: [] },

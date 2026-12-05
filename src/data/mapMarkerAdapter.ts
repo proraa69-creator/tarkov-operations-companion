@@ -1197,7 +1197,7 @@ function adaptQuestZones(taskRoot: JsonRecord, context: MarkerContext): MapMarke
       for (const zone of asArray(objective.zones)) {
         const map = resolveMap(text(zone.map) || strings(objective.maps)[0], context, maps)
         if (!map) continue
-        const center = asRecord(zone.position)
+        const center = zonePlace(zone)
         // a stand-in zone at the map's 0, 0, 0 is no place («Разведка боем» on Labyrinth)
         if (!number(center.x) && !number(center.z) && !number(center.y)) continue
         const name = text(zone.id, objectiveId)
@@ -1311,6 +1311,28 @@ function pointCoords(position: JsonRecord) {
 
 function sameFloor(a: { y?: number }, b: { y?: number }, metres: number) {
   return a.y == null || b.y == null || Math.abs(a.y - b.y) <= metres
+}
+
+/**
+ * Zones whose point the data puts away from their own outline: the outline is right, the point is drawn at its centre. Owner,
+ * 06.12.2026, «Подозрительный подрядчик» on Ground Zero: «машина в одном месте, а точки две, первую точку перенеси ко второй» —
+ * one of the car's two zones has its point 39 m off its outline. Not for every such zone: Woods' «bunker1» has the point right
+ * and the outline off the map.
+ */
+const ZONE_POINT_FROM_OUTLINE: ReadonlySet<string> = new Set(['event_labyrinth_01_mech_place_01'])
+const OUTLINE_SLACK_METRES = 10
+
+function zonePlace(zone: JsonRecord): JsonRecord {
+  const position = asRecord(zone.position)
+  const outline = asArray(zone.outline).map(asRecord).filter((point) => Number.isFinite(number(point.x)) && Number.isFinite(number(point.z)))
+  if (!ZONE_POINT_FROM_OUTLINE.has(text(zone.id)) || !outline.length) return position
+  const xs = outline.map((point) => number(point.x))
+  const zs = outline.map((point) => number(point.z))
+  const x = number(position.x)
+  const z = number(position.z)
+  const off = Math.hypot(Math.max(Math.min(...xs) - x, 0, x - Math.max(...xs)), Math.max(Math.min(...zs) - z, 0, z - Math.max(...zs)))
+  if (off <= OUTLINE_SLACK_METRES) return position
+  return { ...position, x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 }
 }
 
 /** Drops repeated points of one objective (tarkov.dev lists some zones twice, e.g. once per map variant). */

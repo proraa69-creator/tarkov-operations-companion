@@ -13274,3 +13274,12 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   Most likely the player's «Совместные выходы» layer is off. Not closed by this release.
 - Tests: src/news, updateHistory, unloggedQuests pass. Release 0.6.0.370 pushed to release/production by the owner's word
   («по её готовности выпускай»): it goes out in the next window.
+
+## 2026-12-06 03:40 Bangkok — «Подозрительный подрядчик»: one point at the car (Claude)
+
+- Owner (phone screenshot, Ground Zero PvE): «машина в одном месте, а точки две, первую точку перенеси ко второй». The objective's
+  zone `event_labyrinth_01_mech_place_01` is listed twice; one listing has its point 39 m off its own outline.
+  `src/data/mapMarkerAdapter.ts` `ZONE_POINT_FROM_OUTLINE`: that zone's point goes to its outline's centre, so the two listings
+  are one point at the car. Not a rule for every such zone: Woods' `bunker1` has the point right and the outline off the map.
+- Test in `mapMarkerAdapter.test.ts`; src/data, src/maps, src/news, updateHistory pass; typecheck clean. Checked in the
+  renderer: one point at the car. History row added to 0.6.0.370; pushed to release/production for the next window.
