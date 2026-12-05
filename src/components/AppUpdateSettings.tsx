@@ -72,7 +72,7 @@ export function AppUpdateSettings() {
   else if (status.state === 'available') line += ` · ${uiText('Доступна новая версия')}${status.version ? ` ${displayVersion(status.version)}` : ''}${status.ready ? ` · ${uiText('уже загружена')}` : ''}${status.ownerExe ? ` · ${uiText(OUTCOME_TEXT['owner-exe'])}` : ''}`
   else if (result) line += ` · ${uiText(OUTCOME_TEXT[result.outcome])} (${time})`
   const autoCheck = settings?.autoCheck ?? true
-  const autoInstall = settings?.autoInstall ?? false
+  const autoInstall = settings?.autoInstall ?? true
   const noSwitches = !api?.setSettings || !settings
 
   return (

@@ -82,7 +82,13 @@ const CHECK_EVERY_MS = 5 * 60_000
 const LIVE_CHECK_EVERY_MS = 15_000
 /** ...and for this long in a row (a quick alt-tab to the game is not «not in use»). */
 const LIVE_IDLE_GRACE_MS = 60_000
-const DEFAULT_SETTINGS: UpdateSettings = { autoCheck: true, autoInstall: false }
+/**
+ * «Автообновление» on by default for everyone (owner, 05.12.2026: «сделай что бы по умолчанию автообновление было включено у
+ * всех»): a new copy starts with it on, and a saved choice from before that day is switched on once. The file then carries
+ * AUTO_INSTALL_ON_FOR_ALL, and a player's later «off» is kept.
+ */
+const DEFAULT_SETTINGS: UpdateSettings = { autoCheck: true, autoInstall: true }
+const AUTO_INSTALL_ON_FOR_ALL = 1
 
 let status: UpdateStatus = { state: 'idle' }
 let remote: Remote | null = null
@@ -304,8 +310,9 @@ function settingsFile() {
 export function updateSettings(): UpdateSettings {
   if (settings) return settings
   try {
-    const saved = JSON.parse(readFileSync(settingsFile(), 'utf8')) as Partial<UpdateSettings>
-    settings = { autoCheck: saved.autoCheck !== false, autoInstall: saved.autoInstall === true }
+    const saved = JSON.parse(readFileSync(settingsFile(), 'utf8')) as Partial<UpdateSettings> & { autoInstallOn?: number }
+    const chosenSince = saved.autoInstallOn === AUTO_INSTALL_ON_FOR_ALL
+    settings = { autoCheck: saved.autoCheck !== false, autoInstall: chosenSince ? saved.autoInstall !== false : true }
   } catch { settings = { ...DEFAULT_SETTINGS } }
   return settings
 }
@@ -318,7 +325,7 @@ export function setUpdateSettings(patch: unknown): UpdateSettings {
   settings = next
   try {
     mkdirSync(dirname(settingsFile()), { recursive: true })
-    writeFileSync(settingsFile(), JSON.stringify(next))
+    writeFileSync(settingsFile(), JSON.stringify({ ...next, autoInstallOn: AUTO_INSTALL_ON_FOR_ALL }))
   } catch { /* kept for this session */ }
   schedule()
   set(status)
