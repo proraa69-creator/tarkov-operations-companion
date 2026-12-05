@@ -13263,3 +13263,14 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
   `UnloggedQuestPrompt` on the map: once per quest, in a raid on its map, «Я его взял» / «Понятно». News in 11 languages.
 - Risk: the game logs no hand-in of these traders, so a quest done stays current until the player marks «Выполнено» — the note
   and the window say so. Not seen in a live raid; tests only.
+
+## 2026-12-06 03:30 Bangkok — news wording for report 300; report 303 checked (Claude)
+
+- `src/data/playerNews.json` 0.6.0.370, owner's words: Lightkeeper's and the BTR Driver's quests are not in the game's logs, so
+  they are marked by hand in the quest window (11 languages).
+- Report 303 («на карте нет выхода Подвал в Pinewood (совм)», Streets, PvE): checked, no code change. The feed lists it
+  (Exit_E10_coop, 85a39576…), our mirror has it in every mode, the adapter draws it as a co-op exit at the player's spot, the game's
+  list line «ВЫХОД05 Подвал в Pinewood (Совм.)» matches it, and the renderer shows «Подвал Pinewood» on Streets in PvP and PvE.
+  Most likely the player's «Совместные выходы» layer is off. Not closed by this release.
+- Tests: src/news, updateHistory, unloggedQuests pass. Release 0.6.0.370 pushed to release/production by the owner's word
+  («по её готовности выпускай»): it goes out in the next window.
