@@ -13,7 +13,7 @@ const { AdminPayoutsSection } = await import('./AdminPayoutsSection')
 
 const summary = (received: number): OwnerPayoutSummary => ({
   generatedAt: '2026-12-05T12:00:00.000Z',
-  sources: [{ source: 'yookassa', label: 'ЮKassa', gross: 2000, fees: 77.7, net: 1922.3, received, owed: 1922.3 - received, payments: 2 }],
+  sources: [{ source: 'yookassa', label: 'ЮKassa', gross: 2000, fees: 77.7, net: 1922.3, received, owed: 1922.3 - received, payments: 2, months: [{ month: '2026-12', gross: 2000, fees: 77.7, net: 1922.3, payments: 2 }] }],
   total: { gross: 2000, fees: 77.7, net: 1922.3, received, owed: 1922.3 - received, payments: 2 },
   entries: received ? [{ id: 1, date: '2026-12-05', amount: received, source: 'yookassa', createdAt: '2026-12-05T12:00:00.000Z' }] : [],
 })
@@ -26,6 +26,8 @@ describe('«Учёт выплат» in the admin app', () => {
     mocks.addOwnerPayout.mockResolvedValue(summary(1000.5))
     render(<AdminPayoutsSection refreshKey={0} />)
     expect((await screen.findAllByText(/1\s922,30 ₽/)).length).toBeGreaterThan(0)
+    expect(screen.getByText('ЮKassa должна')).toBeTruthy()
+    expect(screen.getByText('декабрь 2026 г.')).toBeTruthy()
     expect(screen.getByText('Выплат пока не записано')).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Сумма, ₽'), { target: { value: '1 000,50' } })

@@ -15,6 +15,8 @@ const SOURCES: Array<{ id: OwnerPayoutSource; label: string }> = [
 const SOURCE_LABEL = Object.fromEntries(SOURCES.map((source) => [source.id, source.label])) as Record<OwnerPayoutSource, string>
 const kopecks = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const rub = (value: number) => `${kopecks.format(value)} ₽`
+const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthName = (month: string) => /^\d{4}-\d{2}$/.test(month) ? monthFormat.format(new Date(`${month}-15T12:00:00Z`)) : month
 
 /**
  * «Учёт выплат» (owner, 05.12.2026: «я буду вручную забивать, сколько мне пришло на Сбер… ты будешь показывать, сколько мне
@@ -72,9 +74,10 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
   if (!data) return error ? <div className="admin-inline-error" role="alert">{uiText(error)}</div> : <AdminLoading />
   return <>
     {error && <div className="admin-inline-error" role="alert">{uiText(error)}</div>}
+    {/* Each service apart (owner, 05.12.2026: «разделяя ещё, сколько мне должны BZB и сколько мне должны ЮKassa»). */}
     <div className="admin-overview admin-payout-total">
-      <article><span><Banknote size={16} />{uiText('Ещё должны')}</span><strong>{rub(data.total.owed)}</strong><small>{uiText('чистыми, после комиссий')}</small></article>
-      <article><span>{uiText('Пришло на карту')}</span><strong>{rub(data.total.received)}</strong><small>{uiText(`записей: ${count.format(data.entries.length)}`)}</small></article>
+      {data.sources.map((row) => <article key={row.source}><span><Banknote size={16} />{uiText(`${row.label} должна`)}</span><strong>{rub(row.owed)}</strong><small>{uiText(`чистыми · пришло ${rub(row.received)}`)}</small></article>)}
+      <article><span>{uiText('Всего должны')}</span><strong>{rub(data.total.owed)}</strong><small>{uiText(`выплат записано: ${count.format(data.entries.length)}`)}</small></article>
     </div>
 
     <section className="admin-block">
@@ -89,6 +92,13 @@ export function AdminPayoutsSection({ refreshKey }: { refreshKey: number }) {
             <dt>{uiText('Пришло')}</dt><dd>−{rub(row.received)}</dd>
             <dt className="admin-payout-owed">{uiText('Ещё должны')}</dt><dd className="admin-payout-owed">{rub(row.owed)}</dd>
           </dl>
+          {row.months && row.months.length > 0 && <details className="admin-payout-months">
+            <summary>{uiText('Оплаты по месяцам')}</summary>
+            <table>
+              <thead><tr><th>{uiText('Месяц')}</th><th>{uiText('Оплат')}</th><th>{uiText('Оплатили')}</th><th>{uiText('Чистыми')}</th></tr></thead>
+              <tbody>{row.months.map((month) => <tr key={month.month}><td>{monthName(month.month)}</td><td>{count.format(month.payments)}</td><td>{rub(month.gross)}</td><td>{rub(month.net)}</td></tr>)}</tbody>
+            </table>
+          </details>}
         </div>)}
         {!data.sources.length && <p className="admin-payout-empty">{uiText('Оплат пока нет')}</p>}
       </div>

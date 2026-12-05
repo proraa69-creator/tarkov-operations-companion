@@ -341,11 +341,12 @@ export const adminPaths = {
 
 /** «Учёт выплат»: what each payment service owes the owner after its fee and the payouts he entered (roubles). */
 export type OwnerPayoutSource = 'yookassa' | 'bezebee' | 'boosty' | 'other'
-export interface OwnerPayoutRow { source: OwnerPayoutSource; label: string; gross: number; fees: number; net: number; received: number; owed: number; payments: number }
+export interface OwnerPayoutMonth { month: string; gross: number; fees: number; net: number; payments: number }
+export interface OwnerPayoutRow { source: OwnerPayoutSource; label: string; gross: number; fees: number; net: number; received: number; owed: number; payments: number; months?: OwnerPayoutMonth[] }
 export interface OwnerPayoutSummary {
   generatedAt: string
   sources: OwnerPayoutRow[]
-  total: Omit<OwnerPayoutRow, 'source' | 'label'>
+  total: Omit<OwnerPayoutRow, 'source' | 'label' | 'months'>
   entries: Array<{ id: number; date: string; amount: number; source: OwnerPayoutSource; note?: string; createdAt: string }>
 }
 

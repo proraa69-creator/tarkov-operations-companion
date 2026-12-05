@@ -444,6 +444,13 @@ button.admin-user-row { font: inherit; cursor: pointer; }
 
 /* «Учёт выплат» */
 .admin-payout-total { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-payout-total article strong { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-payout-months { margin-top: 10px; }
+.admin-payout-months summary { cursor: pointer; color: var(--admin-green); font-size: 12px; font-weight: 650; }
+.admin-payout-months table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.admin-payout-months th { color: var(--text-dim); font-weight: 600; text-align: right; padding: 4px 0 4px 8px; }
+.admin-payout-months td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px solid var(--line); white-space: nowrap; }
+.admin-payout-months :is(th, td):first-child { text-align: left; padding-left: 0; }
 .admin-payout-source { padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .admin-payout-source:last-child { border-bottom: 0; }
 .admin-payout-source-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
