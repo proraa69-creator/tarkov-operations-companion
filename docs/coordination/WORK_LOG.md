@@ -13231,3 +13231,16 @@ bd32aabb, 5ae7e9e7, dbba3865 (+ the admin notification commit).
 - Tests: powerSwitches, mapMarkerAdapter, i18n; typecheck, electron tsc, release-policy, website build; full vitest as the gate.
   Checked in the preview: «Ангар» → «Пульт ворот ангара · 2 уровень», the console's card names only «Ангар».
 - Risk: the pairs come from the feed's switch chains and places, not from a raid; the gate consoles' floors as the feed gives them.
+
+## 2026-12-05 — release 0.6.0.370: «Учёт выплат» in the admin app
+
+- Owner: «вкладку «Учёт выплат»… вручную забивать, сколько мне пришло на Сбер… показывать, сколько мне ещё должны… чистыми,
+  с учётом процентов». Commit 2e4160b5: `server/src/services/ownerPayouts.ts` (table `owner_payouts_received`, kopecks),
+  routes GET/POST `/v1/accounts/me/admin/owner-payouts` and POST `/:id/remove` in `ownerAdmin.ts` (owner only, audit
+  `owner-payout.add/remove`), `owner-payouts` allowed in `electron/serviceGateway.ts`; tab in `src/admin/AdminMobilePage.tsx`
+  (`AdminPayoutsSection.tsx`), shared by the phone and Windows/Mac admin apps (they take src/admin from `claude/admin-apps`).
+- Owed per service = succeeded non-test payments − the fee of `src/shared/revenue.ts` (ЮKassa by method, BZB 5 %, Boosty 0)
+  − payouts entered. The streamers' share is not taken off (the services pay the owner the whole sum).
+- Tests: `ownerPayouts.test.ts` (server), `AdminPayoutsSection.test.tsx`, src/admin vitest, typecheck, server tsc and tests
+  (702/703: `supportChat.test.ts` timed out under load, passes alone twice), updateHistory test. Technical row only.
+- Risk: no payouts entered yet, so «ещё должны» is everything paid until the owner enters what reached his card.
